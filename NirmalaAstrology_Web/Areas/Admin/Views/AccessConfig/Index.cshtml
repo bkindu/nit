@@ -1,0 +1,83 @@
+@model System.Collections.Generic.List<NirmalaAstrology_Web.Models.FieldTierRuleModel>
+@using NirmalaAstrology_Web.Models
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Free vs Paid Matrix & Menu Config";
+    var menus = ViewBag.Menus as System.Collections.Generic.List<PortalMenuItem> ?? new System.Collections.Generic.List<PortalMenuItem>();
+    var tiers = new[] { "Public", "Guest", "RegisteredFree", "Paid", "Admin" };
+}
+
+<div class="mb-3">
+    <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-sliders text-danger me-2"></i>Free vs Paid Field Matrix &amp; Menu Access Mapping</h1>
+    <small class="text-muted">Toggle any astrology section between <strong>Free</strong> and <strong>Premium</strong> in real time, and control sidebar menu hierarchy.</small>
+</div>
+
+<div class="row g-4">
+    <div class="col-xl-5">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);">Free vs Paid Field Visibility (<code>tbl_field_tier_config</code>)</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead><tr><th>Module</th><th>Field / Section</th><th>Tier</th></tr></thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td><span class="badge bg-light text-dark border">@r.ModuleCode</span></td>
+                                <td><strong>@r.FieldLabel</strong><div class="text-muted" style="font-size:0.72rem;">@r.FieldKey</div></td>
+                                <td>
+                                    @using (Html.BeginForm("UpdateFieldRule", "AccessConfig", new { area = "Admin" }, FormMethod.Post, new { @class = "d-flex gap-1" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="configId" value="@r.ConfigId" />
+                                        <select name="tierLevel" class="form-select form-select-sm" style="width:110px;">
+                                            <option value="Free" @(r.TierLevel == "Free" ? "selected" : "")>Free</option>
+                                            <option value="Premium" @(r.TierLevel == "Premium" ? "selected" : "")>Premium</option>
+                                        </select>
+                                        <button type="submit" class="btn btn-sm btn-outline-danger py-0">Set</button>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-7">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);">Sidebar Menu Hierarchy &amp; Role Mapping (<code>tbl_menu</code>)</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead><tr><th>Group</th><th>Menu (EN / HI)</th><th>Min Tier</th><th>Order</th><th>On</th><th></th></tr></thead>
+                    <tbody>
+                        @foreach (var m in menus)
+                        {
+                            <tr>
+                                @using (Html.BeginForm("UpdateMenu", "AccessConfig", new { area = "Admin" }, FormMethod.Post))
+                                {
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="menuId" value="@m.MenuId" />
+                                    <td><span class="badge bg-secondary">@m.MenuGroup</span></td>
+                                    <td><strong>@m.TitleEn</strong> <span class="text-muted">(@m.TitleHi)</span></td>
+                                    <td>
+                                        <select name="minTier" class="form-select form-select-sm" style="width:130px;">
+                                            @foreach (var t in tiers)
+                                            {
+                                                <option value="@t" @(m.MinTier == t ? "selected" : "")>@t</option>
+                                            }
+                                        </select>
+                                    </td>
+                                    <td style="width:72px;"><input type="number" name="sortOrder" value="@m.SortOrder" class="form-control form-control-sm" /></td>
+                                    <td class="text-center"><input type="checkbox" name="isEnabled" value="true" @(m.IsEnabled ? "checked" : "") /></td>
+                                    <td><button type="submit" class="btn btn-sm btn-gold py-0">Save</button></td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,85 @@
+@model System.Collections.Generic.List<NirmalaAstrology_Web.Models.PortalPlanModel>
+@using NirmalaAstrology_Web.Helpers
+@using NirmalaAstrology_Web.Models
+@{
+    ViewBag.Title = "Pricing & Subscription Plans";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    var access = ViewBag.Access as UserAccessContext ?? Html.PortalAccess();
+    string gwMode = (ViewBag.PaymentGatewayMode as string) ?? "ManualUpi";
+}
+
+<div class="text-center mb-4">
+    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 mb-2"><i class="bi bi-award-fill me-1"></i>Transparent Jyotish Plans</span>
+    <h1 class="h3 fw-bold" style="color:var(--maroon);">Choose Your Vedic Astrology Plan</h1>
+    <p class="text-muted small mb-0">Current Plan: <strong>@access.PlanName</strong> (@access.TierCode) &bull; Instant activation via @gwMode / Razorpay / Stripe</p>
+</div>
+
+<div class="row g-4 justify-content-center">
+    @foreach (var plan in Model)
+    {
+        bool isPro = plan.TierLevel == "Paid";
+        bool highlight = plan.PlanCode == "YEARLY";
+        <div class="col-md-6 col-xl-4">
+            <div class="portal-card h-100 d-flex flex-column justify-content-between @(highlight ? "border-danger border-2" : "")">
+                <div>
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <span class="badge @(isPro ? "bg-danger" : "bg-secondary")">@plan.TierLevel</span>
+                        @if (highlight)
+                        {
+                            <span class="badge bg-warning text-dark">Best Value</span>
+                        }
+                    </div>
+                    <h2 class="h5 fw-bold mb-1" style="color:var(--maroon);">@plan.PlanName</h2>
+                    <div class="display-6 fw-bold my-2" style="color:var(--primary);">
+                        @(plan.PriceInr <= 0 ? "Free" : "₹" + plan.PriceInr.ToString("N0"))
+                        @if (plan.PriceInr > 0)
+                        {
+                            <span class="fs-6 fw-normal text-muted">@(plan.DurationDays == 0 ? "/ lifetime" : "/ " + plan.DurationDays + " days")</span>
+                        }
+                    </div>
+                    <div class="small text-muted mb-3">
+                        Daily Calcs: <strong>@(plan.DailyCalcLimit == 0 ? "Unlimited" : plan.DailyCalcLimit + "/day")</strong> &bull;
+                        Profiles: <strong>@(plan.MaxSavedProfiles == 0 ? "Unlimited" : plan.MaxSavedProfiles.ToString())</strong> &bull;
+                        PDF: <strong>@(plan.AllowPdfExport ? "Yes" : "No")</strong>
+                    </div>
+                    <ul class="list-unstyled small mb-4">
+                        @foreach (var f in plan.Features)
+                        {
+                            <li class="mb-2"><i class="bi bi-check-circle-fill text-success me-2"></i>@f</li>
+                        }
+                    </ul>
+                </div>
+
+                <div>
+                    @if (plan.PlanCode == "GUEST")
+                    {
+                        <button type="button" class="btn btn-outline-secondary w-100" data-start-guest-trial>Start Guest Trial (3/day)</button>
+                    }
+                    else if (plan.PlanCode == "FREE")
+                    {
+                        <a href="@(access.IsAuthenticated ? "/Account" : "/Account/Register")" class="btn btn-outline-danger w-100">
+                            @(access.IsAuthenticated ? "Active Free Account" : "Create Free Account")
+                        </a>
+                    }
+                    else
+                    {
+                        using (Html.BeginForm("Subscribe", "Pricing", FormMethod.Post))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="planId" value="@plan.PlanId" />
+                            <div class="input-group input-group-sm mb-2">
+                                <select name="gateway" class="form-select">
+                                    <option value="Razorpay" @(gwMode == "Razorpay" ? "selected" : "")>Razorpay (UPI / Card)</option>
+                                    <option value="Stripe" @(gwMode == "Stripe" ? "selected" : "")>Stripe (Global Card)</option>
+                                    <option value="ManualUpi" @(gwMode == "ManualUpi" ? "selected" : "")>Manual UPI</option>
+                                </select>
+                                <input type="text" name="txnRef" class="form-control" placeholder="UTR / Ref (optional)" />
+                            </div>
+                            <button type="submit" class="btn btn-gold w-100"><i class="bi bi-lightning-charge-fill me-1"></i>Activate @plan.PlanName</button>
+                        }
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>

@@ -19,6 +19,11 @@ namespace NirmalaAstrology_Web
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Auth bootstrap] " + ex.Message); }
             try { new CommerceSchemaService().EnsureSchemaAndSeed(); }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Commerce bootstrap] " + ex.Message); }
+            try { new PortalSchemaService().EnsureSchemaAndSeed(); }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Portal bootstrap] " + ex.Message); }
+            SwissEphemerisHost.Initialize(
+                System.Web.Hosting.HostingEnvironment.MapPath("~/bin"),
+                System.Web.Hosting.HostingEnvironment.MapPath("~/App_Data/ephe"));
         }
 
         protected void Application_PostAuthenticateRequest(object sender, EventArgs e)

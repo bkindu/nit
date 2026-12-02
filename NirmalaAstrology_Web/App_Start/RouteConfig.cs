@@ -36,6 +36,25 @@ namespace NirmalaAstrology_Web
             );
 
             routes.MapRoute(
+                name: "ExportKundliPdf",
+                url: "api/export-pdf",
+                defaults: new { controller = "Kundli", action = "ExportPdf" },
+                namespaces: rootNs
+            );
+
+            // Versioned REST API (/api/v1/*)
+            routes.MapRoute(name: "ApiV1Panchang", url: "api/v1/panchang", defaults: new { controller = "PortalApi", action = "Panchang" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Mantras", url: "api/v1/mantras", defaults: new { controller = "PortalApi", action = "Mantras" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Location", url: "api/v1/location", defaults: new { controller = "PortalApi", action = "Location" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1GuestTrial", url: "api/v1/guest-trial", defaults: new { controller = "PortalApi", action = "GuestTrial" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1AuthToken", url: "api/v1/auth/token", defaults: new { controller = "PortalApi", action = "AuthToken" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Kundli", url: "api/v1/kundli", defaults: new { controller = "PortalApi", action = "Kundli" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Numerology", url: "api/v1/numerology", defaults: new { controller = "PortalApi", action = "Numerology" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Vastu", url: "api/v1/vastu", defaults: new { controller = "PortalApi", action = "Vastu" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Match", url: "api/v1/match", defaults: new { controller = "PortalApi", action = "Match" }, namespaces: rootNs);
+            routes.MapRoute(name: "ApiV1Profiles", url: "api/v1/profiles", defaults: new { controller = "PortalApi", action = "Profiles" }, namespaces: rootNs);
+
+            routes.MapRoute(
                 name: "Default",
                 url: "{controller}/{action}/{id}",
                 defaults: new { controller = "Home", action = "Index", id = UrlParameter.Optional },

@@ -1,0 +1,267 @@
+@model NirmalaAstrology_Web.Models.MatchMakingResult
+@using NirmalaAstrology_Web.Services
+@using System
+@using System.Linq
+@{
+    var r = Model;
+    var m = r.Male;
+    var f = r.Female;
+    var mh = m != null ? m.Hora : null;
+    var fh = f != null ? f.Hora : null;
+    var viewerRole = ViewData["MatchRole"] as string;
+    if (string.IsNullOrEmpty(viewerRole))
+    {
+        viewerRole = AuthService.RoleAdmin;
+    }
+    Func<string, bool> canSee = key => MatchMakingSectionCatalog.CanSee(viewerRole, key);
+    var printMode = false;
+    if (ViewData["PrintMode"] != null)
+    {
+        printMode = Convert.ToBoolean(ViewData["PrintMode"]);
+    }
+    var tableClass = printMode ? "print-table" : "table table-dark table-bordered table-sm app-table";
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.BirthParticulars) && m != null && f != null)
+{
+    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.BirthParticulars">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Birth particulars</h2>
+        <div class="table-responsive">
+            <table class="@tableClass">
+                <thead>
+                    <tr><th>Particular</th><th>@(m.Name ?? "Male")</th><th>@(f.Name ?? "Female")</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>DATE OF BIRTH</td><td>@m.BirthDateText</td><td>@f.BirthDateText</td></tr>
+                    <tr><td>TIME OF BIRTH</td><td>@m.BirthTimeText</td><td>@f.BirthTimeText</td></tr>
+                    <tr><td>PLACE OF BIRTH</td><td>@m.Place</td><td>@f.Place</td></tr>
+                    <tr><td>LAGNA</td><td>@m.LagnaRashiName (@m.LagnaRakv)</td><td>@f.LagnaRashiName (@f.LagnaRakv)</td></tr>
+                    <tr><td>AYANAMSA</td><td>@m.AyanamsaRak</td><td>@f.AyanamsaRak</td></tr>
+                    <tr><td>RASHI</td><td>@(mh != null ? mh.RashiName : "-")</td><td>@(fh != null ? fh.RashiName : "-")</td></tr>
+                    <tr><td>RASHIPATI</td><td>@(mh != null ? mh.RashiLord : "-")</td><td>@(fh != null ? fh.RashiLord : "-")</td></tr>
+                    <tr><td>VARNA</td><td>@(mh != null ? mh.Varna : "-")</td><td>@(fh != null ? fh.Varna : "-")</td></tr>
+                    <tr><td>VASYA</td><td>@(mh != null ? mh.Vashya : "-")</td><td>@(fh != null ? fh.Vashya : "-")</td></tr>
+                    <tr><td>HANSAK</td><td>@(mh != null ? mh.Hansak : "-")</td><td>@(fh != null ? fh.Hansak : "-")</td></tr>
+                    <tr><td>MOON (RAKV)</td><td>@m.MoonRakv</td><td>@f.MoonRakv</td></tr>
+                    <tr><td>NAKSHATARA</td><td>@(mh != null ? mh.NakshatraName : "-")</td><td>@(fh != null ? fh.NakshatraName : "-")</td></tr>
+                    <tr><td>CHARAN</td><td>@r.MaleCharanDisplay</td><td>@r.FemaleCharanDisplay</td></tr>
+                    <tr><td>YONI</td><td>@(mh != null ? mh.Yoni : "-")</td><td>@(fh != null ? fh.Yoni : "-")</td></tr>
+                    <tr><td>GANA</td><td>@(mh != null ? mh.Gana : "-")</td><td>@(fh != null ? fh.Gana : "-")</td></tr>
+                    <tr><td>NADI</td><td>@(mh != null ? mh.Nadi : "-")</td><td>@(fh != null ? fh.Nadi : "-")</td></tr>
+                    <tr><td>YUNJA</td><td>@(mh != null ? mh.Yunja : "-")</td><td>@(fh != null ? fh.Yunja : "-")</td></tr>
+                    <tr><td>MANGLIK (Lagna)</td><td>@(m.IsManglik ? "Yes (Hs " + m.MarsHouse + ")" : "No")</td><td>@(f.IsManglik ? "Yes (Hs " + f.MarsHouse + ")" : "No")</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.Charts) && m != null && f != null)
+{
+    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.Charts">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Kundli charts</h2>
+        <div class="row g-3 match-charts">
+            <div class="col-md-6">
+                <div class="kundli-chart-shell match-chart-shell">
+                    <div class="text-center small mb-1">@(m.Name ?? "Male") — Lagna chart</div>
+                    <div id="matchChartMale" class="kundli-chart-host" data-lagna="@m.LagnaRashi"
+                         data-planets='@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject((m.Planets ?? new System.Collections.Generic.List<PlanetPosition>()).Select(p => new { name = p.Name, rashi = p.Rashi, house = p.House, isRetrograde = p.IsRetrograde })))'></div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="kundli-chart-shell match-chart-shell">
+                    <div class="text-center small mb-1">@(f.Name ?? "Female") — Lagna chart</div>
+                    <div id="matchChartFemale" class="kundli-chart-host" data-lagna="@f.LagnaRashi"
+                         data-planets='@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject((f.Planets ?? new System.Collections.Generic.List<PlanetPosition>()).Select(p => new { name = p.Name, rashi = p.Rashi, house = p.House, isRetrograde = p.IsRetrograde })))'></div>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.PlanetTables) && m != null && f != null)
+{
+    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.PlanetTables">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Planetary positions</h2>
+        <div class="row g-3">
+            <div class="col-md-6">
+                <h3 class="@(printMode ? "h6" : "h6 text-gold")">@(m.Name ?? "Male")</h3>
+                <div class="table-responsive">
+                    <table class="@tableClass">
+                        <thead><tr><th>Planet</th><th>Rashi</th><th>House</th><th>Longitude</th><th>R/D</th></tr></thead>
+                        <tbody>
+                        @foreach (var p in (m.Planets ?? Enumerable.Empty<PlanetPosition>()).Where(x => !string.Equals(x.Name, "Lagna", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            <tr>
+                                <td>@p.Name</td>
+                                <td>@p.RashiName</td>
+                                <td>@p.House</td>
+                                <td>@AstroMath.FormatRakv(p.TotalDegrees)</td>
+                                <td>@(p.IsRetrograde ? "R" : "D")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <h3 class="@(printMode ? "h6" : "h6 text-gold")">@(f.Name ?? "Female")</h3>
+                <div class="table-responsive">
+                    <table class="@tableClass">
+                        <thead><tr><th>Planet</th><th>Rashi</th><th>House</th><th>Longitude</th><th>R/D</th></tr></thead>
+                        <tbody>
+                        @foreach (var p in (f.Planets ?? Enumerable.Empty<PlanetPosition>()).Where(x => !string.Equals(x.Name, "Lagna", StringComparison.OrdinalIgnoreCase)))
+                        {
+                            <tr>
+                                <td>@p.Name</td>
+                                <td>@p.RashiName</td>
+                                <td>@p.House</td>
+                                <td>@AstroMath.FormatRakv(p.TotalDegrees)</td>
+                                <td>@(p.IsRetrograde ? "R" : "D")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.KootTable) && r.Koots != null)
+{
+    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.KootTable">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">ASATA KOOT MILAN</h2>
+        <div class="table-responsive">
+            <table class="@tableClass">
+                <thead>
+                    <tr>
+                        <th>Koot</th>
+                        <th>Boy</th>
+                        <th>Girl</th>
+                        <th>Max</th>
+                        <th>Obtained</th>
+                        <th>Modified</th>
+                        <th>Dosha</th>
+                        <th>Area of life</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var k in r.Koots)
+                    {
+                        <tr>
+                            <td>@k.Name</td>
+                            <td>@k.MaleValue</td>
+                            <td>@k.FemaleValue</td>
+                            <td>@k.MaxPoints.ToString("0.##")</td>
+                            <td>@k.Normal.ToString("0.##")</td>
+                            <td>@k.Modified.ToString("0.##")</td>
+                            <td>@(k.HasDosha ? "Yes" : "No")</td>
+                            <td>@k.LifeArea</td>
+                        </tr>
+                    }
+                    <tr>
+                        <td colspan="3"><strong>GUN YOGA</strong></td>
+                        <td><strong>36</strong></td>
+                        <td><strong>@r.TotalNormal.ToString("0.##")</strong></td>
+                        <td><strong>@r.TotalModified.ToString("0.##")</strong></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.TotalsVerdict))
+{
+    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.TotalsVerdict">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Result</h2>
+        <p>Normal gunas: <strong>@r.TotalNormal.ToString("0.##")</strong> / 36 &nbsp;|&nbsp; After parihar: <strong>@r.TotalModified.ToString("0.##")</strong></p>
+        <p>Verdict: <strong>@r.Verdict</strong> &nbsp;|&nbsp; Manglik maitri: <strong>@r.ManglikMaitri</strong></p>
+        <p class="small">Rashish maitri: @r.RashiMaitri &nbsp;|&nbsp; Navamsa maitri: @r.NavamsaMaitri &nbsp;|&nbsp; Bhakoot: @r.BhakootName &nbsp;|&nbsp; Tara M/F: @r.MaleTara / @r.FemaleTara</p>
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.ManglikSummary))
+{
+    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.ManglikSummary">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">MANGLIK MATCHING</h2>
+        <p class="mb-2">
+            Male: <strong>@(m != null && m.IsManglik ? "Manglik (Hs " + m.MarsHouse + ")" : "Non-Manglik")</strong>
+            &nbsp;|&nbsp;
+            Female: <strong>@(f != null && f.IsManglik ? "Manglik (Hs " + f.MarsHouse + ")" : "Non-Manglik")</strong>
+            &nbsp;|&nbsp;
+            Maitri: <strong>@(string.IsNullOrEmpty(r.ManglikMaitri) ? "-" : r.ManglikMaitri)</strong>
+            @if (r.ManglikBhangYes)
+            {
+                <span>(dosha cancelled)</span>
+            }
+        </p>
+        @if (r.ManglikLines != null && r.ManglikLines.Count > 0)
+        {
+            <div class="match-narrative @(printMode ? "print-reading-card" : "")">
+                @foreach (var line in r.ManglikLines)
+                {
+                    if (string.IsNullOrEmpty(line))
+                    {
+                        <br />
+                    }
+                    else
+                    {
+                        <div class="match-narrative-line">@line</div>
+                    }
+                }
+            </div>
+        }
+        else if (!string.IsNullOrWhiteSpace(r.ManglikNote))
+        {
+            <p>@r.ManglikNote</p>
+        }
+        else
+        {
+            <p class="text-warning">Manglik analysis was not generated. Recalculate the match.</p>
+        }
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.DoshaParihar) && r.Cancellations != null && r.Cancellations.Length > 0)
+{
+    <section class="@(printMode ? "print-section print-reading-stack" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.DoshaParihar">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Dosha / Parihar</h2>
+        <ul>@foreach (var c in r.Cancellations) { <li>@c</li> }</ul>
+    </section>
+}
+
+@{
+    var narratives = r.NarrativeLines;
+    var showGuna = canSee(MatchMakingSectionCatalog.Keys.GunaNarratives) && narratives != null;
+    var showOther = canSee(MatchMakingSectionCatalog.Keys.OtherMatchingTerms) && narratives != null;
+}
+@if (showGuna || showOther)
+{
+    <section class="@(printMode ? "print-section print-reading-stack" : "mb-4")" data-section="@(showGuna ? MatchMakingSectionCatalog.Keys.GunaNarratives : MatchMakingSectionCatalog.Keys.OtherMatchingTerms)">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Detailed readings (legacy text)</h2>
+        <div class="match-narrative @(printMode ? "print-reading-card" : "")">
+            @foreach (var line in narratives)
+            {
+                if (string.IsNullOrEmpty(line))
+                {
+                    <br />
+                }
+                else
+                {
+                    <div class="match-narrative-line">@line</div>
+                }
+            }
+        </div>
+    </section>
+}
+
+@if (canSee(MatchMakingSectionCatalog.Keys.FinalConclusion))
+{
+    <section class="@(printMode ? "print-section" : "mb-2")" data-section="@MatchMakingSectionCatalog.Keys.FinalConclusion">
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Final conclusion</h2>
+        <p>Ashtakoot gunas <strong>@r.TotalNormal.ToString("0.##")</strong> / 36 — <strong>@r.Verdict</strong>. Manglik: <strong>@r.ManglikMaitri</strong>.</p>
+    </section>
+}

@@ -1,0 +1,77 @@
+@model NirmalaAstrology_Web.ViewModels.MatchMakingPrintViewModel
+@using NirmalaAstrology_Web.Services
+@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Match Making — @Model.MaleName &amp; @Model.FemaleName</title>
+    <link href="~/Content/css/matchmaking-print.css?v=1.0" rel="stylesheet" />
+</head>
+<body data-role="@Model.Role" data-autoprint="@(Model.AutoPrint ? "1" : "0")">
+    <div class="print-toolbar no-print">
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+        <button type="button" onclick="window.close()">Close</button>
+        <span class="role-badge">Role: @Model.Role@(Model.LimitedPublic ? " (limited)" : " (full)")</span>
+    </div>
+
+    <div class="print-shell">
+        <header class="print-header-meta">
+            <h1>Nirmala Astrology — Match Making</h1>
+            <div class="meta">
+                <strong>@Model.MaleName</strong> &amp; <strong>@Model.FemaleName</strong>
+            </div>
+            <div class="meta role-badge no-print">Role: @Model.Role · @(Model.LimitedPublic ? "limited sections" : "full detailed report")</div>
+        </header>
+
+        @if (Model.Result != null)
+        {
+            ViewData["MatchRole"] = Model.Role;
+            ViewData["PrintMode"] = true;
+            Html.RenderPartial("_MatchReport", Model.Result);
+        }
+    </div>
+
+    <script src="~/Scripts/jquery-3.7.1.min.js"></script>
+    <script src="~/Scripts/Custom/kundli-chart-svg.js?v=4.0"></script>
+    <script>
+        function mountMatchChart(hostId, title) {
+            var el = document.getElementById(hostId);
+            if (!el || typeof renderNorthIndianChart !== 'function') return Promise.resolve();
+            var lagna = parseInt(el.getAttribute('data-lagna'), 10) || 1;
+            var planets = [];
+            try { planets = JSON.parse(el.getAttribute('data-planets') || '[]'); } catch (e) { planets = []; }
+            return renderNorthIndianChart(el, title, lagna, planets, {
+                templateUrl: '@Url.Content("~/Content/Kun.svg")'
+            });
+        }
+
+        function setupPageNumbers() {
+            // CSS counters for "Page X of Y" via @@page margin boxes where supported;
+            // fallback footer spans for Chromium print.
+            var shell = document.querySelector('.print-shell');
+            if (!shell) return;
+            var footer = document.createElement('div');
+            footer.className = 'print-page-footer';
+            footer.setAttribute('aria-hidden', 'true');
+            footer.innerHTML = '<span class="names">@Model.MaleName / @Model.FemaleName</span><span class="pages"></span>';
+            shell.appendChild(footer);
+        }
+
+        document.fonts.ready.then(function () {
+            return Promise.all([
+                mountMatchChart('matchChartMale', 'Male'),
+                mountMatchChart('matchChartFemale', 'Female')
+            ]);
+        }).then(function () {
+            setupPageNumbers();
+            if (document.body.getAttribute('data-autoprint') === '1') {
+                setTimeout(function () { window.print(); }, 400);
+            }
+        });
+    </script>
+</body>
+</html>

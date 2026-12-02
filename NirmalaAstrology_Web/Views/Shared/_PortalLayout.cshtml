@@ -1,0 +1,320 @@
+@using System.Linq
+@using NirmalaAstrology_Web.Helpers
+@using NirmalaAstrology_Web.Models
+@{
+    var access = Html.PortalAccess();
+    var loc = (ViewBag.SelectedLocation as PlaceModel) ?? Html.SelectedLocation();
+    var lang = Html.Lang();
+    var isHi = lang == "hi";
+    var menuItems = Html.PortalMenu();
+    var currentPath = (Request.Url != null ? Request.Url.AbsolutePath : "/").ToLowerInvariant();
+    var currentQuery = (Request.Url != null ? Request.Url.Query : "").ToLowerInvariant();
+    var currentFull = currentPath + currentQuery;
+    var coreItems = menuItems.Where(m => m.MenuGroup == "Core").ToList();
+    var desktopItems = menuItems.Where(m => m.MenuGroup == "Desktop").ToList();
+    var accountItems = menuItems.Where(m => m.MenuGroup == "Account").ToList();
+    var adminItems = menuItems.Where(m => m.MenuGroup == "Admin").ToList();
+    string pageTitle = string.IsNullOrWhiteSpace(ViewBag.Title as string)
+        ? Html.T("brand.name", "Nirmala Astrology")
+        : (ViewBag.Title + " — " + Html.T("brand.name", "Nirmala Astrology"));
+    string metaDesc = (ViewBag.MetaDescription as string) ?? "Authentic Vedic Astrology Portal — Live Panchang, Kundali, Match Making, Numerology, Palmistry, Vastu & Sacred Mantras.";
+    string toggleLang = isHi ? "en" : "hi";
+    string toggleLangUrl = Request.Url != null ? (Request.Url.AbsolutePath + "?lang=" + toggleLang) : ("/?lang=" + toggleLang);
+}
+<!DOCTYPE html>
+<html lang="@(isHi ? "hi" : "en")" data-theme="light">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@pageTitle</title>
+    <meta name="description" content="@metaDesc" />
+    <meta property="og:title" content="@pageTitle" />
+    <meta property="og:description" content="@metaDesc" />
+    <meta property="og:type" content="website" />
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('nirmala_theme');
+                if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+            } catch (e) { }
+        })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/bootstrap.min.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/vendor/bootstrap-icons/bootstrap-icons.min.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/vendor/fontawesome/css/all.min.css")" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/site.css")?v=3.0" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/portal.css")?v=3.1" rel="stylesheet" />
+    @RenderSection("styles", required: false)
+</head>
+<body class="portal-body">
+    <div id="preloader" style="display:none;"><div class="spinner-border text-danger" role="status"></div></div>
+    <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;"></div>
+
+    <div id="portalShell" class="portal-shell">
+        <!-- Mobile Sidebar Backdrop -->
+        <div id="sidebarBackdrop" class="portal-sidebar-backdrop"></div>
+
+        <!-- Left Collapsible Sidebar -->
+        <aside id="portalSidebar" class="portal-sidebar" aria-label="Portal Navigation">
+            <div class="portal-sidebar-brand">
+                <a href="/" class="d-flex align-items-center gap-2 text-decoration-none overflow-hidden">
+                    <img src="~/Content/images/logo.png" alt="Nirmala Astrology" class="portal-brand-logo" onerror="this.style.display='none'" />
+                    <div class="portal-brand-text">
+                        <span class="brand-title">@Html.T("brand.name", "Nirmala Astrology")</span>
+                        <span class="brand-sub">@Html.T("brand.tagline", "Vedic Jyotish Suite")</span>
+                    </div>
+                </a>
+            </div>
+
+            <div class="portal-sidebar-scroll">
+                @if (coreItems.Any())
+                {
+                    <div class="portal-nav-group-label">@Html.T("nav.core", "Core Portal")</div>
+                    <nav class="portal-nav-list">
+                        @foreach (var item in coreItems)
+                        {
+                            var active = item.RouteUrl == "/" ? (currentPath == "/" || currentPath == "/home" || currentPath == "/home/index") : currentFull.StartsWith(item.RouteUrl.ToLowerInvariant());
+                            var lbl = isHi ? item.TitleHi : item.TitleEn;
+                            <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
+                                <i class="bi @item.IconClass portal-nav-icon"></i>
+                                <span class="portal-nav-label">@lbl</span>
+                                @if (item.IsLockedForUser)
+                                {
+                                    <i class="bi bi-lock-fill portal-nav-lock" title="Pro"></i>
+                                }
+                            </a>
+                        }
+                    </nav>
+                }
+
+                @if (desktopItems.Any())
+                {
+                    <div class="portal-nav-group-label">@Html.T("nav.desktop", "Jyotish Software Suite")</div>
+                    <nav class="portal-nav-list">
+                        @foreach (var item in desktopItems)
+                        {
+                            var active = currentFull.StartsWith(item.RouteUrl.ToLowerInvariant());
+                            var lbl = isHi ? item.TitleHi : item.TitleEn;
+                            <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
+                                <i class="bi @item.IconClass portal-nav-icon"></i>
+                                <span class="portal-nav-label">@lbl</span>
+                                @if (item.IsLockedForUser)
+                                {
+                                    <i class="bi bi-lock-fill portal-nav-lock" title="Pro"></i>
+                                }
+                            </a>
+                        }
+                    </nav>
+                }
+
+                @if (accountItems.Any())
+                {
+                    <div class="portal-nav-group-label">@Html.T("nav.account", "Account & Plans")</div>
+                    <nav class="portal-nav-list">
+                        @foreach (var item in accountItems)
+                        {
+                            var active = currentPath.StartsWith(item.RouteUrl.ToLowerInvariant());
+                            var lbl = isHi ? item.TitleHi : item.TitleEn;
+                            <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
+                                <i class="bi @item.IconClass portal-nav-icon"></i>
+                                <span class="portal-nav-label">@lbl</span>
+                            </a>
+                        }
+                    </nav>
+                }
+
+                @if (adminItems.Any())
+                {
+                    <div class="portal-nav-group-label portal-nav-group-admin">@Html.T("nav.admin", "Admin Console")</div>
+                    <nav class="portal-nav-list">
+                        @foreach (var item in adminItems)
+                        {
+                            var active = currentPath.StartsWith(item.RouteUrl.ToLowerInvariant());
+                            var lbl = isHi ? item.TitleHi : item.TitleEn;
+                            <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
+                                <i class="bi @item.IconClass portal-nav-icon"></i>
+                                <span class="portal-nav-label">@lbl</span>
+                            </a>
+                        }
+                    </nav>
+                }
+            </div>
+
+            <div class="portal-sidebar-footer">
+                @if (!access.IsPaid && !access.IsAdmin)
+                {
+                    <a href="/Pricing" class="btn btn-gold btn-sm w-100 portal-upgrade-btn" data-bs-title="@Html.T("nav.upgrade", "Upgrade to Pro")">
+                        <i class="bi bi-stars"></i>
+                        <span class="portal-nav-label ms-1">@Html.T("nav.upgrade", "Upgrade to Pro")</span>
+                    </a>
+                }
+                else
+                {
+                    <div class="portal-tier-pill text-center">
+                        <i class="bi bi-shield-fill-check text-warning"></i>
+                        <span class="portal-nav-label ms-1 small fw-semibold">@access.TierCode</span>
+                    </div>
+                }
+            </div>
+        </aside>
+
+        <!-- Main Column: Sticky Full-Width Top Bar + Content + Footer -->
+        <div class="portal-main">
+            <header class="portal-topbar">
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="sidebarToggleBtn" class="btn btn-icon-ghost d-none d-lg-inline-flex" title="Toggle Sidebar">
+                        <i class="bi bi-layout-sidebar-inset"></i>
+                    </button>
+                    <button type="button" id="mobileSidebarBtn" class="btn btn-icon-ghost d-inline-flex d-lg-none" title="Open Menu">
+                        <i class="bi bi-list fs-4"></i>
+                    </button>
+                    <button type="button" class="btn btn-location-pill" data-bs-toggle="modal" data-bs-target="#globalLocationModal" title="Change Location">
+                        <i class="bi bi-geo-alt-fill text-danger me-1"></i>
+                        <span id="globalLocationLabel">@loc.PlaceName</span>
+                        <i class="bi bi-chevron-down ms-1 small opacity-75"></i>
+                    </button>
+                </div>
+
+                <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                    @if (access.DailyCalcLimit > 0 && !access.IsAdmin && !access.IsPaid)
+                    {
+                        <span class="badge rounded-pill portal-quota-badge d-none d-md-inline-flex align-items-center gap-1" title="Daily calculation quota">
+                            <i class="bi bi-lightning-charge-fill"></i> @access.DailyCalcUsed / @access.DailyCalcLimit
+                        </span>
+                    }
+
+                    <a href="@toggleLangUrl" class="btn btn-icon-pill" title="Switch Language (English / Hindi)">
+                        <i class="bi bi-translate me-1"></i>@(isHi ? "EN" : "हिं")
+                    </a>
+
+                    <button type="button" id="themeToggleBtn" class="btn btn-icon-ghost" title="Toggle Light / Dark Mode">
+                        <i id="themeToggleIcon" class="bi bi-moon-stars-fill"></i>
+                    </button>
+
+                    @if (access.IsAuthenticated)
+                    {
+                        <div class="dropdown">
+                            <button class="btn btn-user-pill dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                <span class="user-avatar-dot">@((access.DisplayName ?? "U").Substring(0, 1).ToUpperInvariant())</span>
+                                <span class="d-none d-sm-inline">@access.DisplayName</span>
+                                <span class="badge @(access.IsAdmin ? "bg-danger" : (access.IsPaid ? "bg-warning text-dark" : "bg-secondary")) ms-1">@access.TierCode</span>
+                            </button>
+                            <ul class="dropdown-menu dropdown-menu-end shadow-sm">
+                                <li><a class="dropdown-item" href="/Account"><i class="bi bi-person-circle me-2"></i>My Account &amp; Profiles</a></li>
+                                <li><a class="dropdown-item" href="/Pricing"><i class="bi bi-award me-2"></i>Plan: @access.PlanName</a></li>
+                                @if (access.IsAdmin)
+                                {
+                                    <li><hr class="dropdown-divider" /></li>
+                                    <li><a class="dropdown-item text-danger fw-semibold" href="/Admin/Dashboard"><i class="bi bi-speedometer2 me-2"></i>Admin Console</a></li>
+                                }
+                                <li><hr class="dropdown-divider" /></li>
+                                <li>
+                                    @using (Html.BeginForm("Logout", "Auth", new { area = "" }, FormMethod.Post, new { @class = "m-0" }))
+                                    {
+                                        @Html.AntiForgeryToken()
+                                        <button type="submit" class="dropdown-item"><i class="bi bi-box-arrow-right me-2"></i>@Html.T("nav.logout", "Sign Out")</button>
+                                    }
+                                </li>
+                            </ul>
+                        </div>
+                    }
+                    else
+                    {
+                        if (!access.IsGuest)
+                        {
+                            <button type="button" class="btn btn-outline-secondary btn-sm d-none d-md-inline-flex align-items-center gap-1" data-start-guest-trial>
+                                <i class="bi bi-sparkles"></i> @Html.T("nav.guestTrial", "Try as Guest")
+                            </button>
+                        }
+                        else
+                        {
+                            <span class="badge bg-warning text-dark d-none d-sm-inline-block">Guest Trial</span>
+                        }
+                        <a href="/Auth/Login" class="btn btn-outline-danger btn-sm">@Html.T("nav.login", "Sign In")</a>
+                        <a href="/Account/Register" class="btn btn-gold btn-sm d-none d-sm-inline-block">@Html.T("nav.register", "Sign Up")</a>
+                    }
+                </div>
+            </header>
+
+            <main class="portal-content container-fluid">
+                @if (TempData["SuccessMessage"] != null)
+                {
+                    <div class="alert alert-success alert-dismissible fade show shadow-sm mb-3" role="alert">
+                        <i class="bi bi-check-circle-fill me-2"></i>@TempData["SuccessMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+                @if (TempData["ErrorMessage"] != null)
+                {
+                    <div class="alert alert-danger alert-dismissible fade show shadow-sm mb-3" role="alert">
+                        <i class="bi bi-exclamation-triangle-fill me-2"></i>@TempData["ErrorMessage"]
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                }
+
+                @RenderBody()
+            </main>
+
+            <footer class="portal-footer">
+                <div class="container-fluid d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small">
+                        <strong>@Html.T("brand.name", "Nirmala Astrology")</strong> &copy; @DateTime.Now.Year &bull; Lahiri Chitra Paksha Vedic Calculations
+                    </div>
+                    <div class="d-flex flex-wrap gap-3 small">
+                        <a href="/Panchang">Panchang</a>
+                        <a href="/Kundli">Kundali</a>
+                        <a href="/Vastu">Vastu</a>
+                        <a href="/Mantras">Mantras</a>
+                        <a href="/Articles">Articles</a>
+                        <a href="/Pricing">Pricing</a>
+                        <a href="/Contact">Contact</a>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- Global Location Picker Modal -->
+    <div class="modal fade" id="globalLocationModal" tabindex="-1" aria-labelledby="globalLocationModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="globalLocationModalLabel"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Select Location for Panchang &amp; Horoscope</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="input-group mb-3">
+                        <span class="input-group-text"><i class="bi bi-search"></i></span>
+                        <input type="text" id="globalPlaceSearch" class="form-control" placeholder="Search city (e.g., Delhi, Patiala, Mumbai, Varanasi)..." autocomplete="off" />
+                        <button type="button" id="useMyLocationBtn" class="btn btn-outline-danger" title="Use Browser GPS">
+                            <i class="bi bi-crosshair"></i> GPS
+                        </button>
+                    </div>
+                    <div id="globalPlaceResults" class="list-group mb-3"></div>
+                    <div class="small text-muted mb-2 fw-semibold">Popular Cities</div>
+                    <div class="d-flex flex-wrap gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="New Delhi" data-lat="28.6139" data-lon="77.2090" data-tz="5.5">New Delhi</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Patiala" data-lat="30.3398" data-lon="76.3869" data-tz="5.5">Patiala</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Mumbai" data-lat="19.0760" data-lon="72.8777" data-tz="5.5">Mumbai</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Varanasi" data-lat="25.3176" data-lon="82.9739" data-tz="5.5">Varanasi</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Jaipur" data-lat="26.9124" data-lon="75.7873" data-tz="5.5">Jaipur</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Bengaluru" data-lat="12.9716" data-lon="77.5946" data-tz="5.5">Bengaluru</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Kolkata" data-lat="22.5726" data-lon="88.3639" data-tz="5.5">Kolkata</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="London" data-lat="51.5074" data-lon="-0.1278" data-tz="0">London</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="New York" data-lat="40.7128" data-lon="-74.0060" data-tz="-5">New York</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="@Url.Content("~/Scripts/jquery-3.7.0.min.js")"></script>
+    <script src="@Url.Content("~/Scripts/bootstrap.bundle.min.js")"></script>
+    <script src="@Url.Content("~/Scripts/Custom/site.js")?v=3.0"></script>
+    <script src="@Url.Content("~/Scripts/Custom/portal-shell.js")?v=3.2"></script>
+    @RenderSection("scripts", required: false)
+</body>
+</html>

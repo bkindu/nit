@@ -1,0 +1,73 @@
+@model System.Collections.Generic.List<NirmalaAstrology_Web.Models.MantraItem>
+@using NirmalaAstrology_Web.Helpers
+@{
+    ViewBag.Title = "Sacred Mantras Library";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    string selectedDay = (ViewBag.SelectedDay as string) ?? "All";
+    string todayDay = (ViewBag.TodayDay as string) ?? DateTime.Today.DayOfWeek.ToString();
+    var days = new[] { "All", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Any" };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-music-note-beamed text-danger me-2"></i>Sacred Vedic Mantras</h1>
+        <small class="text-muted">Click any card to flip for meaning &amp; spiritual benefit. Today is <strong>@todayDay</strong>.</small>
+    </div>
+    <div class="d-flex flex-wrap gap-1">
+        @foreach (var d in days)
+        {
+            <a href="/Mantras@(d == "All" ? "" : "?day=" + d)" class="btn btn-sm @(selectedDay == d ? "btn-danger" : "btn-outline-secondary")">@d</a>
+        }
+    </div>
+</div>
+
+<div class="row g-4">
+    @foreach (var m in Model)
+    {
+        <div class="col-md-6 col-xl-4">
+            <div class="mantra-flip-scene" onclick="this.querySelector('.mantra-flip-card').classList.toggle('is-flipped')">
+                <div class="mantra-flip-card">
+                    <div class="mantra-face mantra-face-front">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <span class="badge bg-warning text-dark">@m.day</span>
+                            <span class="small opacity-75"><i class="bi bi-repeat me-1"></i>@m.count Chants</span>
+                        </div>
+                        <div class="text-center my-2">
+                            <div class="small text-uppercase opacity-75">@m.deity</div>
+                            <h2 class="h6 fw-bold text-white mb-2">@m.title</h2>
+                            <div class="mantra-sanskrit mb-2">@m.sanskrit</div>
+                            <div class="small fst-italic opacity-90">@m.transliteration</div>
+                        </div>
+                        <div class="text-center small opacity-75"><i class="bi bi-arrow-repeat me-1"></i>Tap to view meaning &amp; benefit</div>
+                    </div>
+                    <div class="mantra-face mantra-face-back">
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <span class="badge bg-danger">@m.title</span>
+                                <span class="small text-muted">@m.deity</span>
+                            </div>
+                            <div class="mb-2">
+                                <div class="small fw-bold text-uppercase text-muted">Meaning</div>
+                                <p class="small mb-0">@m.meaning</p>
+                            </div>
+                            <div class="mb-2">
+                                <div class="small fw-bold text-uppercase text-muted">Benefit</div>
+                                <p class="small mb-0">@m.benefit</p>
+                            </div>
+                            @if (!string.IsNullOrWhiteSpace(m.audioUrl))
+                            {
+                                <audio controls src="@m.audioUrl" class="w-100 mt-2" style="height:32px;" onclick="event.stopPropagation();"></audio>
+                            }
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center pt-2 border-top">
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="event.stopPropagation(); var s=this.querySelector('span'); s.textContent=(parseInt(s.textContent,10)+1);">
+                                <i class="bi bi-plus-circle me-1"></i>Japa: <span>0</span>/@m.count
+                            </button>
+                            <small class="text-muted">Tap to flip back</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+</div>

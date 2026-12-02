@@ -1,28 +1,57 @@
 using System;
 using System.Web.Mvc;
 using System.Web.SessionState;
-using NirmalaAstrology_Web.Filters;
 using NirmalaAstrology_Web.Models;
 using NirmalaAstrology_Web.Services;
 using NirmalaAstrology_Web.ViewModels;
 
 namespace NirmalaAstrology_Web.Controllers
 {
-    [AdminAuthorize]
+    /// <summary>
+    /// /MatchMaking — Ashtakoot milan from VB6 nMatchMaking (role-filtered report + print/PDF).
+    /// </summary>
     [SessionState(SessionStateBehavior.Required)]
+    [AllowAnonymous]
     public class MatchMakingController : Controller
     {
         public const string FemaleSessionKey = "NirmalaAstrology.BirthData.Female";
+        public const string ResultSessionKey = "NirmalaAstrology.MatchMaking.Result";
+
+        private readonly PdfExportClient _pdfClient = new PdfExportClient();
 
         [HttpGet]
         public ActionResult Index()
         {
             ViewBag.Title = "Match Making";
             var model = new MatchMakingViewModel();
+            ApplyRole(model);
             var male = BirthDataSessionStore.Get(Session);
             if (male != null) model.Male = ToView(male, "M");
             var female = Session[FemaleSessionKey] as BirthDataSessionModel;
             if (female != null) model.Female = ToView(female, "F");
+            var cached = Session[ResultSessionKey] as MatchMakingResult;
+            if (cached != null)
+            {
+                // Older session payloads may lack ManglikLines — rebuild once from birth data.
+                if (cached.ManglikLines == null || cached.ManglikLines.Count == 0)
+                {
+                    try
+                    {
+                        var maleS = BirthDataSessionStore.Get(Session);
+                        var femaleS = Session[FemaleSessionKey] as BirthDataSessionModel;
+                        if (maleS != null && femaleS != null && maleS.Year >= 1900 && femaleS.Year >= 1900)
+                        {
+                            cached = new MatchMakingService().Compare(ToInput(maleS), ToInput(femaleS));
+                            Session[ResultSessionKey] = cached;
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        System.Diagnostics.Trace.WriteLine("[MatchMaking.Index rebuild] " + ex);
+                    }
+                }
+                model.Result = CloneForRole(cached, model.Role);
+            }
             return View(model);
         }
 
@@ -33,6 +62,7 @@ namespace NirmalaAstrology_Web.Controllers
             ViewBag.Title = "Match Making";
             if (model.Male == null) model.Male = new BirthDataViewModel { Gender = "M" };
             if (model.Female == null) model.Female = new BirthDataViewModel { Gender = "F" };
+            ApplyRole(model);
 
             if (!model.Male.DateOfBirth.HasValue) ModelState.AddModelError("Male.DateOfBirth", "Male date of birth is required.");
             if (!model.Female.DateOfBirth.HasValue) ModelState.AddModelError("Female.DateOfBirth", "Female date of birth is required.");
@@ -47,9 +77,10 @@ namespace NirmalaAstrology_Web.Controllers
 
             try
             {
-                var scriptPath = Server.MapPath("~/Scripts/Custom/kundli-reference-engine.js");
-                var service = new MatchMakingService(scriptPath);
-                model.Result = service.Compare(ToInput(model.Male), ToInput(model.Female));
+                var service = new MatchMakingService();
+                var full = service.Compare(ToInput(model.Male), ToInput(model.Female));
+                Session[ResultSessionKey] = full;
+                model.Result = CloneForRole(full, model.Role);
             }
             catch (Exception ex)
             {
@@ -57,6 +88,127 @@ namespace NirmalaAstrology_Web.Controllers
                 ModelState.AddModelError("", "Match making could not be completed. Confirm tbl_match_det has been migrated.");
             }
             return View(model);
+        }
+
+        /// <summary>Print-only HTML (role-filtered). Used by browser Print and Puppeteer PDF.</summary>
+        [HttpGet]
+        public ActionResult Print(bool autoprint = false)
+        {
+            var role = MatchMakingSectionCatalog.ResolveRole(User);
+            var result = Session[ResultSessionKey] as MatchMakingResult;
+            if (result == null)
+            {
+                var male = BirthDataSessionStore.Get(Session);
+                var female = Session[FemaleSessionKey] as BirthDataSessionModel;
+                if (male == null || female == null || male.Year < 1900 || female.Year < 1900)
+                    return RedirectToAction("Index");
+                try
+                {
+                    result = new MatchMakingService().Compare(ToInput(male), ToInput(female));
+                    Session[ResultSessionKey] = result;
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.WriteLine("[MatchMaking.Print] " + ex);
+                    return RedirectToAction("Index");
+                }
+            }
+
+            var filtered = CloneForRole(result, role);
+            var vm = new MatchMakingPrintViewModel
+            {
+                Role = role,
+                LimitedPublic = !MatchMakingSectionCatalog.IsAdmin(role),
+                AutoPrint = autoprint,
+                VisibleSections = MatchMakingSectionCatalog.GetVisibleSections(role),
+                Result = filtered,
+                MaleName = filtered.Male != null ? filtered.Male.Name : "Male",
+                FemaleName = filtered.Female != null ? filtered.Female.Name : "Female"
+            };
+            return View(vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ExportPdf()
+        {
+            if (Session[ResultSessionKey] == null)
+            {
+                return Json(new { success = false, message = "Calculate Match Making first." });
+            }
+
+            var printUrl = Url.Action("Print", "MatchMaking", null, Request.Url.Scheme);
+            if (_pdfClient.IsConfigured)
+            {
+                string err;
+                var cookie = Request.Headers["Cookie"] ?? "";
+                var bytes = _pdfClient.RenderPdf(printUrl, cookie, out err);
+                if (bytes != null && bytes.Length > 0)
+                {
+                    var fileName = "NirmalaAstrology_MatchMaking_" + DateTime.Now.ToString("yyyyMMdd") + ".pdf";
+                    return File(bytes, "application/pdf", fileName);
+                }
+                return Json(new
+                {
+                    success = false,
+                    message = "PDF service failed: " + (err ?? "unknown") + ". Opening print view instead.",
+                    printUrl = Url.Action("Print", "MatchMaking", new { autoprint = true })
+                });
+            }
+
+            return Json(new
+            {
+                success = true,
+                mode = "print",
+                printUrl = Url.Action("Print", "MatchMaking", new { autoprint = true })
+            });
+        }
+
+        private void ApplyRole(MatchMakingViewModel model)
+        {
+            model.Role = MatchMakingSectionCatalog.ResolveRole(User);
+            model.VisibleSections = MatchMakingSectionCatalog.GetVisibleSections(model.Role);
+        }
+
+        private static MatchMakingResult CloneForRole(MatchMakingResult source, string role)
+        {
+            if (source == null) return null;
+            // Shallow copy of result bag so session keeps full admin payload.
+            var copy = new MatchMakingResult
+            {
+                Male = source.Male,
+                Female = source.Female,
+                GunaString = source.GunaString,
+                MatrixRow = source.MatrixRow,
+                MatrixColumn = source.MatrixColumn,
+                MatrixIX = source.MatrixIX,
+                MatrixIY = source.MatrixIY,
+                BhakootName = source.BhakootName,
+                MaleTara = source.MaleTara,
+                FemaleTara = source.FemaleTara,
+                MaleTaraNumber = source.MaleTaraNumber,
+                FemaleTaraNumber = source.FemaleTaraNumber,
+                MaleCharanDisplay = source.MaleCharanDisplay,
+                FemaleCharanDisplay = source.FemaleCharanDisplay,
+                RashiMaitri = source.RashiMaitri,
+                NavamsaMaitri = source.NavamsaMaitri,
+                Koots = source.Koots,
+                TotalNormal = source.TotalNormal,
+                TotalModified = source.TotalModified,
+                Verdict = source.Verdict,
+                ManglikNote = source.ManglikNote,
+                ManglikMaitri = source.ManglikMaitri,
+                ManglikBhangYes = source.ManglikBhangYes,
+                ManglikLines = source.ManglikLines != null
+                    ? new System.Collections.Generic.List<string>(source.ManglikLines)
+                    : null,
+                Cancellations = source.Cancellations,
+                NarrativeLines = source.NarrativeLines != null
+                    ? new System.Collections.Generic.List<string>(source.NarrativeLines)
+                    : null
+            };
+            MatchMakingSectionCatalog.ApplyRoleFilter(copy, role);
+            return copy;
         }
 
         private static BirthDataViewModel ToView(BirthDataSessionModel session, string gender)
@@ -124,6 +276,23 @@ namespace NirmalaAstrology_Web.Controllers
                 Longitude = Convert.ToDouble(model.Longitude.GetValueOrDefault()),
                 Timezone = model.Timezone == 0 ? 5.5 : model.Timezone,
                 Place = model.PlaceName
+            };
+        }
+
+        private static MatchPersonInput ToInput(BirthDataSessionModel session)
+        {
+            return new MatchPersonInput
+            {
+                Name = session.Name,
+                Day = session.Day,
+                Month = session.Month,
+                Year = session.Year,
+                Hour = session.Hours,
+                Minute = session.Minutes,
+                Latitude = session.Latitude,
+                Longitude = session.Longitude,
+                Timezone = session.Timezone == 0 ? 5.5 : session.Timezone,
+                Place = session.Place
             };
         }
     }

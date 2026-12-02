@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Configuration;
 using System.Data;
 using System.IO;
@@ -31,27 +32,48 @@ namespace NirmalaAstrology_Web.DAL
         /// </summary>
         private static string ResolveConnectionString()
         {
-            try
+            foreach (var path in ConnectionConfigCandidates())
             {
-                var path = HostingEnvironment.MapPath("~/App_Data/connection.local.config");
-                if (!string.IsNullOrEmpty(path) && File.Exists(path))
+                try
                 {
+                    if (string.IsNullOrEmpty(path) || !File.Exists(path)) continue;
                     var doc = new XmlDocument();
                     doc.Load(path);
                     var node = doc.SelectSingleNode("//add[@name='NirmalaAstrologyDB']/@connectionString");
                     if (node != null && !string.IsNullOrWhiteSpace(node.Value))
                         return node.Value.Trim();
                 }
-            }
-            catch
-            {
-                // Fall back to Web.config
+                catch
+                {
+                    // try next candidate / Web.config
+                }
             }
 
             var cs = ConfigurationManager.ConnectionStrings["NirmalaAstrologyDB"];
             if (cs == null || string.IsNullOrWhiteSpace(cs.ConnectionString))
                 throw new ConfigurationErrorsException("Missing connection string NirmalaAstrologyDB. Add App_Data/connection.local.config or set Web.config.");
             return cs.ConnectionString;
+        }
+
+        private static IEnumerable<string> ConnectionConfigCandidates()
+        {
+            var list = new System.Collections.Generic.List<string>();
+            try
+            {
+                var mapped = HostingEnvironment.MapPath("~/App_Data/connection.local.config");
+                if (!string.IsNullOrEmpty(mapped)) list.Add(mapped);
+            }
+            catch { /* non-web host */ }
+
+            var envRoot = Environment.GetEnvironmentVariable("NIRMALA_APP_ROOT");
+            if (!string.IsNullOrWhiteSpace(envRoot))
+                list.Add(Path.Combine(envRoot.Trim(), "App_Data", "connection.local.config"));
+
+            var baseDir = AppDomain.CurrentDomain.BaseDirectory ?? "";
+            list.Add(Path.Combine(baseDir, "App_Data", "connection.local.config"));
+            list.Add(Path.GetFullPath(Path.Combine(baseDir, "..", "App_Data", "connection.local.config")));
+            list.Add(Path.GetFullPath(Path.Combine(baseDir, "..", "..", "App_Data", "connection.local.config")));
+            return list;
         }
 
         /// <summary>

@@ -1,66 +1,208 @@
 @model NirmalaAstrology_Web.ViewModels.ProfileViewModel
+@using NirmalaAstrology_Web.Helpers
+@using NirmalaAstrology_Web.Models
 @{
-    Layout = "~/Views/Shared/_Layout.cshtml";
-    ViewBag.Title = "My Account";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "My Account & Birth Profiles";
+    var access = ViewBag.Access as UserAccessContext ?? Html.PortalAccess();
+    var sub = ViewBag.ActiveSub as UserSubscriptionModel;
+    var profiles = ViewBag.Profiles as System.Collections.Generic.List<UserBirthProfileModel> ?? new System.Collections.Generic.List<UserBirthProfileModel>();
+    var reports = ViewBag.SavedReports as System.Collections.Generic.List<SavedReportModel> ?? new System.Collections.Generic.List<SavedReportModel>();
     var appointments = ViewBag.Appointments as System.Collections.Generic.IList<NirmalaAstrology_Web.Models.AppointmentRecord>;
 }
-<section class="py-5" style="margin-top:80px;">
-    <div class="container">
-        <div class="row g-4">
-            <div class="col-lg-5">
-                <div class="glass-card p-4">
-                    <h1 class="h4 text-gold">My Profile</h1>
-                    <p class="small text-light-muted">Username: <strong>@Model.Username</strong></p>
-                    @using (Html.BeginForm("Index", "Account", FormMethod.Post))
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-person-circle text-danger me-2"></i>My Account &amp; Saved Birth Profiles</h1>
+        <small class="text-muted">Plan: <strong>@access.PlanName</strong> (@access.TierCode) &bull; Profiles: <strong>@profiles.Count @(access.MaxSavedProfiles > 0 ? "/ " + access.MaxSavedProfiles : "/ Unlimited")</strong></small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/Pricing" class="btn btn-gold btn-sm"><i class="bi bi-award-fill me-1"></i>@(access.IsPaid ? "Manage Plan" : "Upgrade to Pro")</a>
+        <a href="@Url.Action("ChangePassword")" class="btn btn-outline-secondary btn-sm">Change Password</a>
+    </div>
+</div>
+
+<div class="row g-4">
+    <!-- Account Details & Active Subscription -->
+    <div class="col-lg-4">
+        <div class="portal-card mb-3">
+            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);">Account Details</h2>
+            @using (Html.BeginForm("Index", "Account", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                @Html.ValidationSummary(true, "", new { @class = "text-danger small mb-2" })
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Username</label>
+                    <input type="text" class="form-control form-control-sm" value="@Model.Username" readonly />
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Full Name</label>
+                    @Html.TextBoxFor(m => m.DisplayName, new { @class = "form-control form-control-sm" })
+                </div>
+                <div class="mb-2">
+                    <label class="form-label small fw-semibold">Email</label>
+                    @Html.TextBoxFor(m => m.Email, new { @class = "form-control form-control-sm" })
+                </div>
+                <div class="mb-3">
+                    <label class="form-label small fw-semibold">Mobile</label>
+                    @Html.TextBoxFor(m => m.Mobile, new { @class = "form-control form-control-sm" })
+                </div>
+                <button type="submit" class="btn btn-gold btn-sm w-100">Save Account Details</button>
+            }
+        </div>
+
+        <div class="portal-card">
+            <h2 class="h6 fw-bold mb-2" style="color:var(--maroon);">Subscription Status</h2>
+            @if (sub != null)
+            {
+                <div class="small">
+                    <div><span class="badge bg-success mb-1">@sub.Status</span> <strong>@sub.PlanName</strong></div>
+                    <div class="text-muted">Started: @sub.StartUtc.ToString("dd MMM yyyy")</div>
+                    <div class="text-muted">Valid Until: @(sub.EndUtc.HasValue ? sub.EndUtc.Value.ToString("dd MMM yyyy") : "Lifetime")</div>
+                    <div class="text-muted">Ref: @sub.GatewayRef</div>
+                </div>
+            }
+            else
+            {
+                <p class="small text-muted mb-2">You are currently on <strong>@access.PlanName</strong>.</p>
+                <a href="/Pricing" class="btn btn-outline-danger btn-sm w-100">Unlock Unlimited Profiles &amp; PDFs</a>
+            }
+        </div>
+    </div>
+
+    <!-- Saved Birth Profiles + Add Form -->
+    <div class="col-lg-8">
+        <div class="portal-card mb-4">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-people-fill text-danger me-1"></i>Saved Birth Profiles</h2>
+                <span class="badge bg-light text-dark border">@profiles.Count @(access.MaxSavedProfiles > 0 ? "of " + access.MaxSavedProfiles + " Free limit" : "Unlimited")</span>
+            </div>
+
+            @if (profiles.Count > 0)
+            {
+                <div class="table-responsive mb-3">
+                    <table class="table table-sm align-middle mb-0">
+                        <thead><tr><th>Name</th><th>Birth Date &amp; Time</th><th>Place</th><th class="text-end">Actions</th></tr></thead>
+                        <tbody>
+                            @foreach (var pr in profiles)
+                            {
+                                <tr>
+                                    <td class="fw-semibold">@pr.ProfileName <span class="badge bg-light text-dark border">@pr.Gender</span></td>
+                                    <td class="small">@pr.BirthDate.ToString("dd MMM yyyy") @pr.BirthHour.ToString("00"):@pr.BirthMinute.ToString("00")</td>
+                                    <td class="small text-muted">@pr.PlaceName, @pr.CountryName</td>
+                                    <td class="text-end">
+                                        @using (Html.BeginForm("UseProfile", "Account", FormMethod.Post, new { @class = "d-inline" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="profileId" value="@pr.ProfileId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-success py-0 px-2">Open Kundali</button>
+                                        }
+                                        @using (Html.BeginForm("DeleteBirthProfile", "Account", FormMethod.Post, new { @class = "d-inline ms-1" }))
+                                        {
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="profileId" value="@pr.ProfileId" />
+                                            <button type="submit" class="btn btn-sm btn-outline-danger py-0 px-2" onclick="return confirm('Delete this profile?');">Delete</button>
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+
+            <h3 class="small fw-bold text-uppercase text-muted mb-2">Add New Birth Profile</h3>
+            @using (Html.BeginForm("SaveBirthProfile", "Account", FormMethod.Post, new { @class = "row g-2 align-items-end" }))
+            {
+                @Html.AntiForgeryToken()
+                <div class="col-md-3">
+                    <label class="form-label small">Name</label>
+                    <input type="text" name="ProfileName" class="form-control form-control-sm" required placeholder="e.g., Aarav Sharma" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Gender</label>
+                    <select name="Gender" class="form-select form-select-sm"><option>Male</option><option>Female</option></select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label small">Birth Date</label>
+                    <input type="date" name="BirthDate" class="form-control form-control-sm" required value="1995-05-15" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Hour (0-23)</label>
+                    <input type="number" name="BirthHour" min="0" max="23" value="10" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Min</label>
+                    <input type="number" name="BirthMinute" min="0" max="59" value="30" class="form-control form-control-sm" />
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label small">City</label>
+                    <input type="text" name="PlaceName" class="form-control form-control-sm" value="New Delhi" required />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Lat</label>
+                    <input type="number" step="0.0001" name="Latitude" class="form-control form-control-sm" value="28.6139" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Lon</label>
+                    <input type="number" step="0.0001" name="Longitude" class="form-control form-control-sm" value="77.2090" />
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">TZ</label>
+                    <input type="text" name="TimeZone" class="form-control form-control-sm" value="5.5" />
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-gold btn-sm w-100">Add Profile</button>
+                </div>
+            }
+        </div>
+
+        <div class="row g-3">
+            <div class="col-md-6">
+                <div class="portal-card h-100">
+                    <h2 class="h6 fw-bold mb-2" style="color:var(--maroon);">Saved Reports (@reports.Count)</h2>
+                    @if (reports.Count == 0)
                     {
-                        @Html.AntiForgeryToken()
-                        @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
-                        <div class="mb-3">
-                            <label class="form-label text-light">Full name</label>
-                            @Html.TextBoxFor(m => m.DisplayName, new { @class = "form-control glass-input" })
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-light">Email</label>
-                            @Html.TextBoxFor(m => m.Email, new { @class = "form-control glass-input" })
-                        </div>
-                        <div class="mb-3">
-                            <label class="form-label text-light">Mobile</label>
-                            @Html.TextBoxFor(m => m.Mobile, new { @class = "form-control glass-input" })
-                        </div>
-                        <button type="submit" class="btn btn-gold">Save profile</button>
-                        <a class="btn btn-outline-gold" href="@Url.Action("ChangePassword")">Change password</a>
+                        <p class="small text-muted mb-0">No saved reports yet. Generate a Kundali, Vastu, or Numerology reading to archive it here.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var rep in reports)
+                            {
+                                <li class="list-group-item px-0 d-flex justify-content-between">
+                                    <span><strong>@rep.Title</strong> <span class="badge bg-light text-dark border">@rep.ModuleCode</span></span>
+                                    <span class="text-muted">@rep.CreatedAt.ToString("dd MMM")</span>
+                                </li>
+                            }
+                        </ul>
                     }
                 </div>
             </div>
-            <div class="col-lg-7">
-                <div class="glass-card p-4">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h2 class="h5 text-gold mb-0">My Appointments</h2>
-                        <a class="btn btn-sm btn-gold" href="@Url.Action("Index", "Appointment")">Book</a>
+            <div class="col-md-6">
+                <div class="portal-card h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);">My Appointments</h2>
+                        <a class="btn btn-sm btn-outline-danger py-0" href="@Url.Action("Index", "Appointment")">Book</a>
                     </div>
-                    <div class="table-responsive">
-                        <table class="table table-dark table-sm">
-                            <thead><tr><th>Ref</th><th>Service</th><th>When</th><th>Amount</th><th>Status</th><th></th></tr></thead>
-                            <tbody>
-                            @if (appointments != null)
+                    @if (appointments == null || appointments.Count == 0)
+                    {
+                        <p class="small text-muted mb-0">No appointments booked yet.</p>
+                    }
+                    else
+                    {
+                        <ul class="list-group list-group-flush small">
+                            @foreach (var a in appointments)
                             {
-                                foreach (var a in appointments)
-                                {
-                                    <tr>
-                                        <td>@a.BookingRef</td>
-                                        <td>@a.ServiceName</td>
-                                        <td>@a.AppointmentDate.ToString("dd/MM/yyyy") @NirmalaAstrology_Web.Services.AppointmentService.FormatTime(a.AppointmentTime)</td>
-                                        <td>₹@a.Amount.ToString("0.00")</td>
-                                        <td>@a.AppointmentStatus</td>
-                                        <td><a href="@Url.Action("Details", "Appointment", new { id = a.AppointmentId })">View</a></td>
-                                    </tr>
-                                }
+                                <li class="list-group-item px-0 d-flex justify-content-between">
+                                    <span><strong>@a.BookingRef</strong> — @a.ServiceName</span>
+                                    <span class="badge bg-secondary">@a.AppointmentStatus</span>
+                                </li>
                             }
-                            </tbody>
-                        </table>
-                    </div>
+                        </ul>
+                    }
                 </div>
             </div>
         </div>
     </div>
-</section>
+</div>

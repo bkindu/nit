@@ -1,0 +1,201 @@
+/* MatchMaking WYSIWYG A4 print / PDF — role-filtered */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+
+:root {
+  --print-ink: #222;
+  --print-accent: #7a2d16;
+  --print-border: #9b6c42;
+  --print-bg: #fffef8;
+  --print-soft: rgba(255, 248, 223, 0.85);
+}
+
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+  @top-center {
+    content: "Nirmala Astrology — Match Making";
+    font-size: 8pt;
+    color: #555;
+  }
+  @bottom-center {
+    content: "Page " counter(page) " of " counter(pages);
+    font-size: 8pt;
+    color: #555;
+  }
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--print-ink);
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.35;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.print-shell {
+  max-width: 190mm;
+  margin: 0 auto;
+  padding: 6mm 4mm 14mm;
+  background: var(--print-bg);
+}
+
+.print-toolbar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.print-toolbar button {
+  padding: 6px 14px;
+  cursor: pointer;
+}
+
+.role-badge {
+  font-size: 9pt;
+  color: #666;
+}
+
+.print-header-meta {
+  text-align: center;
+  margin-bottom: 5mm;
+  border-bottom: 1px solid var(--print-border);
+  padding-bottom: 3mm;
+}
+
+.print-header-meta h1 {
+  margin: 0 0 2mm;
+  color: var(--print-accent);
+  font-size: 15pt;
+}
+
+.print-header-meta .meta {
+  font-size: 9pt;
+  color: #444;
+}
+
+.print-section {
+  margin: 4mm 0 3mm;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.print-section h2 {
+  color: var(--print-accent);
+  font-size: 11pt;
+  margin: 0 0 2mm;
+  border-bottom: 1px solid var(--print-border);
+  padding-bottom: 1mm;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.print-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 3mm;
+  background: var(--print-soft);
+  font-size: 8pt;
+}
+
+.print-table thead {
+  display: table-header-group;
+}
+
+.print-table tr {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid var(--print-border);
+  padding: 1.2mm 1.5mm;
+  vertical-align: top;
+  word-break: break-word;
+}
+
+.print-table th {
+  background: rgba(154, 108, 66, 0.18);
+  color: var(--print-accent);
+  font-weight: 600;
+}
+
+.match-charts .match-chart-shell {
+  page-break-inside: avoid;
+  break-inside: avoid;
+  border: 1px solid var(--print-border);
+  padding: 2mm;
+  background: #FFFEF5;
+}
+
+.kundli-chart-host {
+  min-height: 70mm;
+}
+
+.kundli-chart-host svg,
+.kundli-chart-host .kundli-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 85mm;
+  margin: 0 auto;
+  aspect-ratio: 1 / 1;
+  preserveAspectRatio: xMidYMid meet;
+}
+
+.print-reading-stack,
+.print-reading-card,
+.match-narrative {
+  width: 100%;
+  max-width: 100%;
+  column-count: 1;
+  page-break-inside: auto;
+}
+
+.match-narrative {
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', monospace;
+  white-space: pre-wrap;
+  font-size: 8.5pt;
+  line-height: 1.4;
+}
+
+.match-narrative-line {
+  margin: 0;
+  orphans: 3;
+  widows: 3;
+}
+
+.print-page-footer {
+  display: none;
+}
+
+@media print {
+  .no-print,
+  .print-toolbar {
+    display: none !important;
+  }
+
+  .print-shell {
+    max-width: none;
+    padding: 0;
+    background: #fff;
+  }
+
+  .print-section {
+    page-break-inside: avoid;
+  }
+
+  .match-charts .col-md-6 {
+    width: 48%;
+    display: inline-block;
+    vertical-align: top;
+  }
+}

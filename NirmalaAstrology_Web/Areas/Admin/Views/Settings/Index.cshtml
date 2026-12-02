@@ -1,0 +1,39 @@
+@model System.Collections.Generic.List<NirmalaAstrology_Web.Models.PortalSettingModel>
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Portal Settings";
+}
+
+<div class="mb-3">
+    <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-gear-fill text-danger me-2"></i>Portal Settings</h1>
+    <small class="text-muted">Configure Guest/Free daily calculation limits, payment gateway keys (Razorpay / Stripe / Manual UPI), astrology defaults, and SEO metadata.</small>
+</div>
+
+<div class="portal-card">
+    @using (Html.BeginForm("Save", "Settings", new { area = "Admin" }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-3">
+                <thead><tr><th>Group</th><th>Setting Key</th><th>Value</th><th>Description</th></tr></thead>
+                <tbody>
+                    @foreach (var s in Model)
+                    {
+                        <tr>
+                            <td><span class="badge bg-secondary">@s.SettingGroup</span></td>
+                            <td class="fw-semibold small">
+                                <input type="hidden" name="keys" value="@s.SettingKey" />
+                                @s.SettingKey
+                            </td>
+                            <td style="min-width:260px;">
+                                <input type="text" name="values" value="@s.SettingValue" class="form-control form-control-sm" />
+                            </td>
+                            <td class="small text-muted">@s.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <button type="submit" class="btn btn-gold btn-sm px-4"><i class="bi bi-check2-circle me-1"></i>Save All Settings</button>
+    }
+</div>

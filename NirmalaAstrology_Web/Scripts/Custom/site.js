@@ -387,8 +387,13 @@
                     ReportChoice: birthData.reportChoice
                 },
                 success: function (response) {
-                    if (response && response.success) window.location.href = $('#kundliForm').data('result-url') || '/Home/KundliResult';
-                    else showToast((response && response.message) || 'Unable to preserve birth data.', 'error');
+                    if (response && response.success) {
+                        window.location.href = $('#kundliForm').data('result-url') || '/Home/KundliResult';
+                    } else {
+                        hideSpinner();
+                        $('#generateKundliBtn').prop('disabled', false).removeAttr('aria-busy');
+                        showToast((response && response.message) || 'Unable to preserve birth data.', 'error');
+                    }
                 },
                 error: function (xhr) {
                     hideSpinner();
@@ -538,17 +543,41 @@
     }
 
     // ==================== GLOBAL LOADING BEHAVIOR ====================
+    function isSamePageHashLink(anchorEl) {
+        if (!anchorEl || !anchorEl.hash) return false;
+        try {
+            var target = new URL(anchorEl.href, window.location.href);
+            var current = new URL(window.location.href);
+            var normPath = function (p) {
+                p = (p || '/').toLowerCase();
+                if (p === '/home' || p === '/home/' || p === '/home/index') return '/';
+                return p.length > 1 && p.charAt(p.length - 1) === '/' ? p.slice(0, -1) : p;
+            };
+            return target.origin === current.origin &&
+                normPath(target.pathname) === normPath(current.pathname) &&
+                target.search === current.search;
+        } catch (ex) {
+            return false;
+        }
+    }
+
     function initGlobalLoading() {
+        $(window).on('pageshow hashchange', function () {
+            forceHideSpinner();
+        });
         $(document).on('click', 'a[href]', function (e) {
             var $a = $(this);
             var href = $a.attr('href') || '';
-            if (e.isDefaultPrevented() || href === '#' || href.indexOf('#') === 0 || href.indexOf('javascript:') === 0 || $a.attr('target') === '_blank' || $a.attr('download') !== undefined || $a.hasClass('dropdown-toggle')) return;
+            if (e.isDefaultPrevented() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.which === 2) return;
+            if (href === '#' || href.indexOf('#') === 0 || href.indexOf('javascript:') === 0 || $a.attr('target') === '_blank' || $a.attr('download') !== undefined || $a.hasClass('dropdown-toggle') || $a.attr('data-bs-toggle')) return;
             if (href.indexOf('tel:') === 0 || href.indexOf('mailto:') === 0) return;
             if ($a.data('no-spinner') || $a.hasClass('js-pdf-download')) return;
+            if (isSamePageHashLink(this)) return;
             showSpinner('Loading…');
         });
-        $(document).on('submit', 'form', function () {
+        $(document).on('submit', 'form', function (e) {
             var $f = $(this);
+            if (e.isDefaultPrevented()) return;
             if ($f.valid && !$f.valid()) return;
             if ($f.data('no-spinner') || $f.hasClass('js-pdf-download-form')) return;
             showSpinner('Submitting…');
@@ -672,10 +701,14 @@
 
     // ==================== SMOOTH SCROLL ====================
     function initSmoothScroll() {
-        $('a[href^="#"]').on('click', function (e) {
-            var target = $(this.getAttribute('href'));
+        $(document).on('click', 'a[href*="#"]', function (e) {
+            if (!isSamePageHashLink(this)) return;
+            var hash = this.hash;
+            if (!hash || hash === '#') return;
+            var target = $(hash);
             if (target.length) {
                 e.preventDefault();
+                forceHideSpinner();
                 $('html, body').animate({
                     scrollTop: target.offset().top - 70
                 }, 600, 'swing');

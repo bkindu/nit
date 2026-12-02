@@ -1,13 +1,29 @@
-﻿<!DOCTYPE html>
-<html>
+﻿@{
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="en">
 <head>
-    <meta name="viewport" content="width=device-width" />
-    <title>Error</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Error - Nirmala Astrology</title>
+    <link href="~/Content/css/site.css?v=2.0" rel="stylesheet" />
+    <style>
+        .error-shell { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+        .error-card { max-width: 480px; text-align: center; padding: 40px 32px; }
+        .error-card img { width: 72px; height: 72px; border-radius: 50%; margin-bottom: 16px; }
+        .error-card h1 { color: var(--maroon); font-size: 1.8rem; font-weight: 700; margin-bottom: 8px; }
+        .error-card p { color: var(--muted); margin-bottom: 20px; }
+    </style>
 </head>
 <body>
-    <hgroup>
-        <h1>Error.</h1>
-        <h2>An error occurred while processing your request.</h2>
-    </hgroup>
+    <div class="error-shell">
+        <div class="glass-card error-card">
+            <img src="~/Images/logo.png" alt="Nirmala Astrology" />
+            <h1>Error.</h1>
+            <p>An error occurred while processing your request.</p>
+            <a class="btn btn-gold" href="~/">Return home</a>
+        </div>
+    </div>
 </body>
 </html>

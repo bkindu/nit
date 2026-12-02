@@ -1,12 +1,15 @@
 @model dynamic
+@using NirmalaAstrology_Web.Services
 @{
     ViewBag.Title = "Kundli Result - Nirmala Astrology";
     // Admin workspace uses _AppLayout (admin-only nav). Public visitors keep site chrome.
-    var isAdmin = User != null && User.Identity != null && User.Identity.IsAuthenticated
-        && User.IsInRole(NirmalaAstrology_Web.Services.AuthService.RoleAdmin);
+    var viewerRole = KundliSectionCatalog.ResolveRole(User);
+    var isAdmin = KundliSectionCatalog.IsAdmin(viewerRole);
+    var visibleSections = KundliSectionCatalog.GetVisibleSections(viewerRole);
     Layout = isAdmin ? "~/Views/Shared/_AppLayout.cshtml" : "~/Views/Shared/_Layout.cshtml";
     ViewBag.HidePdfBar = true;
 }
+<link href="~/Content/css/kundli-wysiwyg-print.css?v=1.0" rel="stylesheet" />
 <div class="container py-5">
     <div class="row justify-content-center" data-aos="fade-up">
         <div class="col-lg-10">
@@ -122,23 +125,37 @@
                     </button>
                 </div>
 
-                <!-- Download from this result — no preview page, no second calculation. -->
-                <div class="text-center mb-4 no-print" id="pdfExportWrapper" style="display:none;">
+                <!-- Role-filtered print/PDF: server builds /Kundli/Print from Forms role (never trust client). -->
+                <div class="text-center mb-4 no-print" id="pdfExportWrapper" style="display:none;"
+                     data-role="@viewerRole"
+                     data-sections="@string.Join(",", visibleSections)">
+                    <form id="frmExportPdf" method="post" action="@Url.Action("ExportPdf", "Kundli")" class="d-inline">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" id="btnExportRolePdf" class="btn btn-sm btn-gold" data-no-spinner="1">
+                            <i class="fas fa-file-pdf me-2"></i>Export PDF
+                        </button>
+                    </form>
+                    <a id="btnOpenPrintView" class="btn btn-sm btn-outline-gold ms-2" data-no-spinner="1"
+                       href="@Url.Action("Print", "Kundli")" target="_blank" rel="noopener">
+                        <i class="fas fa-print me-2"></i>Print view
+                    </a>
                     @if (isAdmin)
                     {
-                        <a id="btnExportA4Pdf" class="btn btn-sm btn-gold js-pdf-download"
-                           href="@Url.Action("KundliPdf", "Report")" data-no-spinner="1">
-                            <i class="fas fa-file-pdf me-2"></i>Export PDF
+                        <a id="btnExportA4Pdf" class="btn btn-sm btn-outline-light ms-2 js-pdf-download"
+                           href="@Url.Action("KundliPdf", "Report")" data-no-spinner="1" title="Legacy letterhead detailed PDF">
+                            <i class="fas fa-stamp me-1"></i>Letterhead PDF
                         </a>
                     }
                     else
                     {
-                        <a id="btnExportA4Pdf" class="btn btn-sm btn-gold js-pdf-download"
-                           href="@Url.Action("DownloadBasicKundli", "PublicReport")" data-no-spinner="1">
-                            <i class="fas fa-file-pdf me-2"></i>Export PDF
+                        <a id="btnExportA4Pdf" class="btn btn-sm btn-outline-light ms-2 js-pdf-download"
+                           href="@Url.Action("DownloadBasicKundli", "PublicReport")" data-no-spinner="1" title="Legacy letterhead basic PDF">
+                            <i class="fas fa-stamp me-1"></i>Letterhead PDF
                         </a>
                     }
-                    <div class="small text-light-muted mt-2" id="pdfExportStatus">Preparing the report from this kundli…</div>
+                    <div class="small text-light-muted mt-2" id="pdfExportStatus">
+                        Role <strong>@viewerRole</strong> — PDF includes only sections allowed for this role.
+                    </div>
                 </div>
 
                 <!-- Detailed Horoscope Page 2: planetary details -->
@@ -360,14 +377,14 @@
                         </details>
                     </section>
 
-                    <div id="databaseReadingSection" class="mt-4" style="display:none;">
+                    <div id="databaseReadingSection" class="mt-4 reading-fullwidth" style="display:none;">
                         <h5 class="text-gold">Database Readings and Rules</h5>
-                        <div class="row g-3">
-                            <div class="col-md-6"><div class="reading-card"><strong>Janma Nakshatra Reading</strong><div id="dbNakshatraReading">-</div></div></div>
-                            <div class="col-md-6"><div class="reading-card"><strong>Nakshatra Charan Reading</strong><div id="dbCharanReading">-</div></div></div>
-                            <div class="col-md-6"><div class="reading-card"><strong>Birth Rashi Reading</strong><div id="dbSignReading">-</div></div></div>
-                            <div class="col-md-6"><div class="reading-card"><strong>Lagna House Reading</strong><div id="dbHouseReading">-</div></div></div>
-                            <div class="col-12"><div class="reading-card"><strong>Udaya/Astha Rules</strong><div id="dbUdayaAstha">-</div></div></div>
+                        <div class="reading-stack">
+                            <div class="reading-card reading-card-full"><strong>Janma Nakshatra Reading</strong><div id="dbNakshatraReading">-</div></div>
+                            <div class="reading-card reading-card-full"><strong>Nakshatra Charan Reading</strong><div id="dbCharanReading">-</div></div>
+                            <div class="reading-card reading-card-full"><strong>Birth Rashi Reading</strong><div id="dbSignReading">-</div></div>
+                            <div class="reading-card reading-card-full"><strong>Lagna House Reading</strong><div id="dbHouseReading">-</div></div>
+                            <div class="reading-card reading-card-full"><strong>Udaya/Astha Rules</strong><div id="dbUdayaAstha">-</div></div>
                         </div>
                         <h6 class="text-gold mt-3">Planet-House Readings</h6>
                         <div class="table-responsive"><table class="table table-dark table-bordered table-sm" id="dbPlanetHouseTable"><thead><tr><th>Planet</th><th>House</th><th>Birth</th><th>Gochar</th><th>Lal Kitab</th></tr></thead><tbody></tbody></table></div>
@@ -397,8 +414,14 @@
     .otp-report th { color:#ffd700; white-space:nowrap; }
     .otp-line { display:grid; grid-template-columns: 100px 150px 100px; gap:12px; margin-bottom:12px; }
     .otp-line span { color:#bcbcbc; }
-    .reading-card { background:rgba(255,255,255,.04); border:1px solid rgba(255,215,0,.22); border-radius:6px; padding:12px; min-height:90px; white-space:pre-line; }
+    .reading-card { background:rgba(255,255,255,.04); border:1px solid rgba(255,215,0,.22); border-radius:6px; padding:12px; min-height:90px; white-space:pre-line; word-break:break-word; }
     .reading-card strong { color:#ffd700; display:block; margin-bottom:8px; }
+    .reading-stack { display:block; width:100%; }
+    .reading-card-full { width:100%; margin-bottom:12px; }
+    @@media print {
+        .reading-stack, .reading-card-full { width:100% !important; max-width:100% !important; display:block !important; }
+        .reading-fullwidth .row { display:block !important; }
+    }
     .report-page-title { color:#ffd700; font-weight:700; border-bottom:1px dashed rgba(255,215,0,.65); padding-bottom:8px; margin-bottom:18px; }
     .report-page-title span { float:right; font-weight:400; }
     .report-footer { border-top:1px dashed rgba(255,215,0,.65); padding-top:10px; color:#bcbcbc; font-family:Consolas, 'Courier New', monospace; }
@@ -439,7 +462,7 @@
     #detailPlanetTable th, #housePercentageTable th { color:#ffd700; background:rgba(255,215,0,0.08); }
     .vb6-dasha-print { font-family: Consolas, 'Courier New', monospace; font-size: 12px; color: #e8e0d0; overflow-x: auto; }
     .vb6-dasha-group { display: grid; grid-template-columns: repeat(3, minmax(220px, 1fr)); gap: 10px; margin-bottom: 18px; }
-    .vb6-dasha-col { border: 1px solid rgba(255,215,0,.35); background: rgba(0,0,0,.25); padding: 8px 10px; border-radius: 4px; }
+    .vb6-dasha-col { border: 1px solid #E8D9CF; background: #FFFFFF; padding: 8px 10px; border-radius: 4px; }
     .vb6-dasha-col .md-title { color: #ffd700; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .vb6-dasha-col .md-period, .vb6-dasha-col .md-age { color: #cfcfcf; font-size: 11px; }
     .vb6-dasha-col .md-head { display: grid; grid-template-columns: 72px 1fr auto; border-bottom: 1px dashed rgba(255,215,0,.45); margin: 6px 0 4px; padding-bottom: 2px; color: #ffd700; }
@@ -455,7 +478,7 @@
     .kundli-chart-host svg { width:100% !important; height:auto !important; min-height:360px; aspect-ratio:1/1; display:block; }
     .pct-bar-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
     .pct-bar-label { flex:0 0 52%; font-size:0.78rem; color:#e8dcc8; line-height:1.2; }
-    .pct-bar-track { flex:1; height:14px; background:#2a2a2a; border-radius:3px; overflow:hidden; border:1px solid #444; }
+    .pct-bar-track { flex:1; height:14px; background:#F1E7D8; border-radius:3px; overflow:hidden; border:1px solid #E8D9CF; }
     .pct-bar-fill { height:100%; background:linear-gradient(90deg,#c45c26,#e8a838); border-radius:2px; min-width:2px; }
     .pct-bar-fill.pct-planet { background:linear-gradient(90deg,#2d6a4f,#95d5b2); }
     .pct-bar-val { flex:0 0 42px; text-align:right; font-size:0.8rem; color:#ffd700; font-family:Consolas,monospace; }
@@ -466,7 +489,10 @@
 </style>
 
 @section Scripts {
-    <script src="~/Scripts/custom/kundli-chart-svg.js?v=3.1"></script>
+    <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
+    <script src="~/Scripts/Custom/kundli-sections.js?v=1.0"></script>
+    <script src="~/Scripts/Custom/kundli-chart-svg.js?v=4.0"></script>
     <script>
         var DASHA_ABBR = {
             Ketu: 'Ket', Sukra: 'Suk', Surya: 'Sur', Chandra: 'Cha', Mangla: 'Man', Mangal: 'Man',
@@ -553,7 +579,11 @@
 
             var birthData = @Html.Raw(String.IsNullOrWhiteSpace(Model.BirthDataJson) ? "null" : Model.BirthDataJson);
             if (!birthData || !birthData.year) {
-                birthData = JSON.parse(localStorage.getItem('kundliBirthData') || 'null');
+                try {
+                    birthData = JSON.parse(localStorage.getItem('kundliBirthData') || 'null');
+                } catch (e) {
+                    birthData = null;
+                }
             }
 
             if (!birthData || !birthData.year) {
@@ -598,7 +628,10 @@
 
                     var result = response.result;
                     $('#pdfExportWrapper').show();
-                    if (window.prefetchPdf) window.prefetchPdf($('#btnExportA4Pdf').attr('href'));
+                    // Prefetch optional letterhead PDF only (server). WYSIWYG export is client-side.
+                    if (window.prefetchPdf && $('#btnExportA4Pdf').length) {
+                        window.prefetchPdf($('#btnExportA4Pdf').attr('href'));
+                    }
 
                     // Populate the single Otp_Detaile report header.
                     var gender = birthData.gender || 'Male';
@@ -797,7 +830,7 @@
                         var houseGraphHtml = '';
                         (details.housePercentages || []).forEach(function (house) {
                             var pct = Number(house.occupancyPercent || 0);
-                            houseRows += '<tr><td>House ' + house.house + '</td><td>' + (house.rashiName || '-') + ' (' + (house.rashi || '-') + ')' + '</td><td>' + (house.planetCount || 0) + '</td><td><div class="progress" style="height:18px;background:#333;"><div class="progress-bar bg-warning" role="progressbar" style="width:' + pct + '%;" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100">' + pct + '%</div></div></td></tr>';
+                            houseRows += '<tr><td>House ' + house.house + '</td><td>' + (house.rashiName || '-') + ' (' + (house.rashi || '-') + ')' + '</td><td>' + (house.planetCount || 0) + '</td><td><div class="progress" style="height:18px;background:#F1E7D8;"><div class="progress-bar bg-warning" role="progressbar" style="width:' + pct + '%;" aria-valuenow="' + pct + '" aria-valuemin="0" aria-valuemax="100">' + pct + '%</div></div></td></tr>';
                             var label = houseLife[(house.house || 1) - 1] || ('House ' + house.house);
                             houseGraphHtml += '<div class="pct-bar-row"><div class="pct-bar-label">' + label + '</div><div class="pct-bar-track"><div class="pct-bar-fill" style="width:' + pct + '%"></div></div><div class="pct-bar-val">' + pct + '%</div></div>';
                         });
@@ -1035,9 +1068,63 @@
                 }
             });
 
+            // Role-filtered export: POST to server (role from Forms cookie). Opens print view or downloads PDF.
+            $('#frmExportPdf').off('submit').on('submit', function (e) {
+                e.preventDefault();
+                var $form = $(this);
+                var status = $('#pdfExportStatus');
+                status.text('Preparing role-filtered PDF…');
+                if (window.showSpinner) window.showSpinner('Exporting PDF…');
+                $.ajax({
+                    url: $form.attr('action'),
+                    type: 'POST',
+                    data: $form.serialize(),
+                    xhrFields: { responseType: 'blob' },
+                    success: function (data, textStatus, xhr) {
+                        if (window.hideSpinner) window.hideSpinner();
+                        var ctype = (xhr.getResponseHeader('Content-Type') || '').toLowerCase();
+                        if (ctype.indexOf('application/pdf') >= 0) {
+                            var blob = data;
+                            var url = URL.createObjectURL(blob);
+                            var a = document.createElement('a');
+                            a.href = url;
+                            a.download = 'NirmalaAstrology_Kundli.pdf';
+                            document.body.appendChild(a);
+                            a.click();
+                            document.body.removeChild(a);
+                            URL.revokeObjectURL(url);
+                            status.text('PDF downloaded (role-filtered).');
+                            return;
+                        }
+                        // JSON fallback (print mode / error) — re-request as text if blob was JSON
+                        var reader = new FileReader();
+                        reader.onload = function () {
+                            try {
+                                var json = JSON.parse(reader.result);
+                                if (json.printUrl) {
+                                    window.open(json.printUrl, '_blank', 'noopener');
+                                    status.text(json.message || 'Opened print view — use Print / Save as PDF.');
+                                } else {
+                                    status.text(json.message || 'Export failed.');
+                                    alert(json.message || 'Export failed.');
+                                }
+                            } catch (err) {
+                                status.text('Unexpected export response.');
+                            }
+                        };
+                        reader.readAsText(data);
+                    },
+                    error: function () {
+                        if (window.hideSpinner) window.hideSpinner();
+                        status.text('Export failed. Opening print view…');
+                        window.open('@Url.Action("Print", "Kundli", new { autoprint = true })', '_blank', 'noopener');
+                    }
+                });
+            });
+
             // SVG to PNG download function
             function setupPNGDownload(svgString) {
-                $('#btnDownloadPNG').on('click', function () {
+                $('#btnDownloadPNG').off('click').on('click', function () {
                     try {
                         // Extract SVG content
                         var svgEl = document.querySelector('#kundliChart svg');

@@ -1,0 +1,144 @@
+@model Core.Calculations.VastuReport
+@using NirmalaAstrology_Web.Helpers
+@{
+    ViewBag.Title = "Vastu Shastra Compass & Room Checker";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    bool unlockRemedies = ViewBag.UnlockRemedies == true;
+    var dirs = ViewBag.Directions as System.Collections.Generic.IReadOnlyList<string> ?? new[] { "N", "NE", "E", "SE", "S", "SW", "W", "NW", "Center" };
+    var roomTypes = ViewBag.RoomTypes as System.Collections.Generic.IReadOnlyDictionary<string, string>;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-bounding-box-circles text-danger me-2"></i>Vastu Shastra Compass &amp; Room Direction Checker</h1>
+        <small class="text-muted">Evaluate your home or office directional alignment across 8 Vedic Vastu zones (Ishanya, Agni, Nairutya, Vayavya).</small>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+
+<div class="row g-4">
+    <!-- Interactive 8-Direction SVG Compass + Form -->
+    <div class="col-xl-5">
+        <div class="portal-card mb-3 text-center">
+            <h2 class="h6 fw-bold mb-2" style="color:var(--maroon);">Interactive Vastu Purusha Compass</h2>
+            <svg viewBox="0 0 300 300" width="260" height="260" class="mx-auto d-block" role="img" aria-label="8-Direction Vastu Compass">
+                <circle cx="150" cy="150" r="134" fill="var(--surface-soft)" stroke="var(--primary)" stroke-width="2.5" />
+                <circle cx="150" cy="150" r="88" fill="none" stroke="var(--gold-dark)" stroke-width="1.2" stroke-dasharray="4 3" />
+                <circle cx="150" cy="150" r="34" fill="var(--primary)" opacity="0.14" stroke="var(--primary)" />
+                <line x1="150" y1="16" x2="150" y2="284" stroke="var(--border)" stroke-width="1.2" />
+                <line x1="16" y1="150" x2="284" y2="150" stroke="var(--border)" stroke-width="1.2" />
+                <line x1="55" y1="55" x2="245" y2="245" stroke="var(--border)" stroke-width="1" />
+                <line x1="245" y1="55" x2="55" y2="245" stroke="var(--border)" stroke-width="1" />
+                <text x="150" y="38" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">N (Kubera)</text>
+                <text x="234" y="68" text-anchor="middle" font-size="11" font-weight="600" fill="var(--maroon)">NE Ishanya</text>
+                <text x="266" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">E (Indra)</text>
+                <text x="234" y="242" text-anchor="middle" font-size="11" font-weight="600" fill="var(--maroon)">SE Agni</text>
+                <text x="150" y="274" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">S (Yama)</text>
+                <text x="66" y="242" text-anchor="middle" font-size="11" font-weight="600" fill="var(--maroon)">SW Nairutya</text>
+                <text x="36" y="154" text-anchor="middle" font-size="13" font-weight="700" fill="var(--primary)">W (Varuna)</text>
+                <text x="66" y="68" text-anchor="middle" font-size="11" font-weight="600" fill="var(--maroon)">NW Vayu</text>
+                <text x="150" y="154" text-anchor="middle" font-size="10" font-weight="700" fill="var(--maroon)">BRAHMA</text>
+            </svg>
+        </div>
+
+        <div class="portal-card">
+            @using (Html.BeginForm("Index", "Vastu", FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="row g-2 mb-3">
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Plot Facing</label>
+                        <select name="plotFacing" class="form-select form-select-sm">
+                            @foreach (var d in dirs)
+                            {
+                                <option value="@d" @(Model.PlotFacing == d ? "selected" : "")>@d</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-6">
+                        <label class="form-label small fw-semibold">Plot Shape</label>
+                        <select name="plotShape" class="form-select form-select-sm">
+                            <option value="Rectangular" @(Model.PlotShape == "Rectangular" ? "selected" : "")>Rectangular</option>
+                            <option value="Square" @(Model.PlotShape == "Square" ? "selected" : "")>Square</option>
+                            <option value="Irregular" @(Model.PlotShape == "Irregular" ? "selected" : "")>Irregular / Cut</option>
+                            <option value="Triangular" @(Model.PlotShape == "Triangular" ? "selected" : "")>Triangular</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="small fw-semibold mb-2">Room Placement</div>
+                if (roomTypes != null)
+                {
+                    foreach (var kv in roomTypes)
+                    {
+                        var existing = Model.Evaluations.FirstOrDefault(e => e.RoomType == kv.Key);
+                        string chosenDir = existing != null ? existing.Direction : "E";
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-7">
+                                <input type="hidden" name="roomTypes" value="@kv.Key" />
+                                <span class="small">@kv.Value</span>
+                            </div>
+                            <div class="col-5">
+                                <select name="roomDirections" class="form-select form-select-sm">
+                                    @foreach (var d in dirs)
+                                    {
+                                        <option value="@d" @(chosenDir == d ? "selected" : "")>@d</option>
+                                    }
+                                </select>
+                            </div>
+                        </div>
+                    }
+                }
+                <button type="submit" class="btn btn-gold w-100 mt-3"><i class="bi bi-check2-circle me-1"></i>Evaluate Vastu Score</button>
+            }
+        </div>
+    </div>
+
+    <!-- Results & Tier-Gated Remedies -->
+    <div class="col-xl-7">
+        <div class="portal-card mb-3">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+                <div>
+                    <span class="badge bg-warning text-dark mb-1">Vastu Verdict</span>
+                    <h2 class="h4 fw-bold mb-1" style="color:var(--maroon);">@Model.OverallScore / 100 — @Model.Verdict</h2>
+                    <p class="small text-muted mb-0">@Model.Summary</p>
+                </div>
+                <div class="progress" style="width:180px;height:14px;">
+                    <div class="progress-bar @(Model.OverallScore >= 80 ? "bg-success" : (Model.OverallScore >= 60 ? "bg-warning" : "bg-danger"))" style="width:@Model.OverallScore%"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="portal-card">
+            <h3 class="h6 fw-bold mb-3" style="color:var(--maroon);">Room-by-Room Evaluation</h3>
+            <div class="row g-3">
+                @foreach (var ev in Model.Evaluations)
+                {
+                    var badgeCls = ev.Status == "Excellent" ? "bg-success" : (ev.Status == "Good" ? "bg-warning text-dark" : "bg-danger");
+                    <div class="col-md-6">
+                        <div class="p-3 rounded border h-100">
+                            <div class="d-flex justify-content-between align-items-start mb-1">
+                                <strong class="small">@ev.RoomLabel</strong>
+                                <span class="badge @badgeCls">@ev.Status (@ev.Score%)</span>
+                            </div>
+                            <div class="small text-muted mb-2">Placed: <strong>@ev.Direction</strong> &bull; Ideal: <strong>@ev.IdealDirections</strong></div>
+                            <p class="small mb-2">@ev.BriefAdvice</p>
+                            @if (unlockRemedies && !string.IsNullOrEmpty(ev.DetailedRemedy))
+                            {
+                                <div class="p-2 rounded bg-light small border-start border-3 border-danger">
+                                    <strong>Remedy:</strong> @ev.DetailedRemedy
+                                </div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+
+            @if (!unlockRemedies)
+            {
+                <div class="mt-4">
+                    @Html.PremiumLockOverlay("Detailed Room-by-Room Vastu Remedies", "Unlock authentic non-structural Vastu remedies, pyramid placement & elemental balancing tips with Jyotish Pro.")
+                </div>
+            }
+        </div>
+    </div>
+</div>

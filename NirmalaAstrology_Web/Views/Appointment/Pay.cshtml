@@ -11,7 +11,7 @@
             <p class="mb-1"><strong>@a.ServiceName</strong></p>
             <p class="text-light-muted">@a.AppointmentDate.ToString("dd/MM/yyyy") · @NirmalaAstrology_Web.Services.AppointmentService.FormatTime(a.AppointmentTime)</p>
             <p>Booking: <strong>@a.BookingRef</strong></p>
-            <div class="my-3 p-3" style="background:rgba(0,0,0,.25);border-radius:8px;">
+            <div class="my-3 p-3" style="background:#FFF8E7;border:1px solid #E8D9CF;border-radius:8px;">
                 <div class="d-flex justify-content-between"><span>Amount due</span><strong class="text-gold">₹@a.Amount.ToString("0.00")</strong></div>
                 <div class="small text-light-muted mt-2">Pay via UPI to <strong>@Model.UpiId</strong>, then enter your transaction reference below.</div>
                 <div class="mt-2"><a class="btn btn-sm btn-outline-gold" href="@Url.Action("Index", "Payment")">Open UPI / QR page</a></div>

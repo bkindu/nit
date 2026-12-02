@@ -53,13 +53,59 @@ namespace NirmalaAstrology_Web.Services
         {
             var moon = chart.PlanetPositions.First(p => p.Name == "Moon");
             var lagna = chart.PlanetPositions.First(p => p.Name == "Lagna");
-            var mars = chart.PlanetPositions.First(p => p.Name == "Mars");
             var hora = HoraSangyaCalculator.FromMoon(moon.TotalDegrees);
             string[] rashiNames =
             {
                 "", "Aries", "Taurus", "Gemini", "Cancer", "Leo", "Virgo",
                 "Libra", "Scorpio", "Sagittarius", "Capricorn", "Aquarius", "Pisces"
             };
+
+            var planetRashi = new int[11];
+            var planetHouse = new int[11];
+            var planetHouseFromMoon = new int[11];
+            var ua = new int[9];
+            var vm = new int[9];
+            var jdf = chart.JulianDayFraction;
+
+            PlanetPosition Planet(string name)
+            {
+                return chart.PlanetPositions.First(p =>
+                    string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+            }
+
+            void SetIndex(int z, string name)
+            {
+                var p = Planet(name);
+                var rashi = p.Rashi;
+                var lagnaRashi = lagna.Rashi;
+                var moonRashi = moon.Rashi;
+                planetRashi[z] = rashi;
+                planetHouse[z] = Mod12(rashi - lagnaRashi) + 1;
+                planetHouseFromMoon[z] = Mod12(rashi - moonRashi) + 1;
+                if (z >= 4 && z <= 8)
+                {
+                    vm[z] = p.IsRetrograde ? 1 : 0;
+                    var ast = UdayAsthaLookup.ForPlanet(name, jdf);
+                    ua[z] = string.Equals(ast, "Astha", StringComparison.OrdinalIgnoreCase) ? 1 : 0;
+                }
+            }
+
+            SetIndex(1, "Lagna");
+            SetIndex(2, "Sun");
+            SetIndex(3, "Moon");
+            SetIndex(4, "Mars");
+            SetIndex(5, "Mercury");
+            SetIndex(6, "Jupiter");
+            SetIndex(7, "Venus");
+            SetIndex(8, "Saturn");
+            SetIndex(9, "Rahu");
+            SetIndex(10, "Ketu");
+
+            var marsFromMoon = planetHouseFromMoon[4];
+            var marsHouse = planetHouse[4];
+            var isChandraManglik = marsFromMoon == 1 || marsFromMoon == 4 || marsFromMoon == 7 ||
+                                   marsFromMoon == 8 || marsFromMoon == 12;
+
             return new MatchPersonProfile
             {
                 Name = input.Name,
@@ -73,9 +119,19 @@ namespace NirmalaAstrology_Web.Services
                 LagnaRakv = AstroMath.FormatRakv(lagna.TotalDegrees),
                 MoonRakv = AstroMath.FormatRakv(moon.TotalDegrees),
                 AyanamsaRak = AstroMath.FormatAyanamsa(chart.Ayanamsa),
-                MarsHouse = mars.House,
-                IsManglik = mars.House == 1 || mars.House == 4 || mars.House == 7 || mars.House == 8 || mars.House == 12,
-                Hora = hora
+                MarsHouse = marsHouse,
+                MarsHouseFromMoon = marsFromMoon,
+                IsManglik = marsHouse == 1 || marsHouse == 4 || marsHouse == 7 || marsHouse == 8 || marsHouse == 12,
+                IsChandraManglik = isChandraManglik,
+                PlanetRashi = planetRashi,
+                PlanetHouse = planetHouse,
+                PlanetHouseFromMoon = planetHouseFromMoon,
+                UA = ua,
+                VM = vm,
+                Hora = hora,
+                Planets = chart.PlanetPositions != null ? chart.PlanetPositions.ToList() : new List<PlanetPosition>(),
+                Houses = chart.Houses != null ? chart.Houses.ToList() : new List<HouseData>(),
+                Chart = chart
             };
         }
 
@@ -87,45 +143,36 @@ namespace NirmalaAstrology_Web.Services
             var nakF = female.Hora.NakshatraNumber;
             var rasiM = male.MoonRashi;
             var rasiF = female.MoonRashi;
-            var charanM = male.Hora.Pada;
-            var charanF = female.Hora.Pada;
+            // LEGACY: Display uses iNakCharan_M, but Milan_Calc uses module Dim iNakshatarCharan_M
+            // which is never assigned in Kundli_Milaan_Detailed → always 0 in VB6.
+            // Female uses iNakshatarCharan_F (assigned). Do NOT "fix" male to Hora.Pada.
+            var charanM = 0; // iNakshatarCharan_M (unassigned)
+            var charanF = female.Hora.Pada; // iNakshatarCharan_F
 
-            var taraF = Mod9(nakM - nakF + 1);
-            var taraM = Mod9(nakF - nakM + 1);
+            // LEGACY TRACE nMatchMaking.bas:373-389 (Tara) — keep separate F/M formulas
+            var taraNumF = nakM - nakF + 1;
+            if (taraNumF < 1) taraNumF = taraNumF + 27;
+            taraNumF = taraNumF % 9;
+            if (taraNumF == 0) taraNumF = 9;
+
+            var taraNumM = nakF - nakM + 1;
+            if (taraNumM < 1) taraNumM = (taraNumM + 27) % 9;
+            taraNumM = taraNumM % 9;
+            if (taraNumM == 0) taraNumM = 9;
+
             var bhakut = Mod12(rasiM - rasiF) + 1;
             var bhakootName = BhakootNames[bhakut];
 
-            // Matrix index correction by rashi band (legacy Milan_Calc)
-            int corrM;
-            if (rasiM > 8)
-            {
-                corrM = 3;
-            }
-            else if (rasiM > 4)
-            {
-                corrM = 2;
-            }
-            else
-            {
-                corrM = 1;
-            }
+            // LEGACY TRACE:398-412 — iX/iY correction then Col/Row
+            var iX = 1;
+            var iY = 1;
+            if (rasiF > 4) iY = 2;
+            if (rasiM > 4) iX = 2;
+            if (rasiM > 8) iX = 3;
+            if (rasiF > 8) iY = 3;
 
-            int corrF;
-            if (rasiF > 8)
-            {
-                corrF = 3;
-            }
-            else if (rasiF > 4)
-            {
-                corrF = 2;
-            }
-            else
-            {
-                corrF = 1;
-            }
-
-            var col = rasiM + nakM - corrM;
-            var row = rasiF + nakF - corrF;
+            var col = rasiM + nakM - iX;
+            var row = rasiF + nakF - iY;
             var gunaStr = _matchDet.GetGunaString(row, col);
 
             var normal = new double[9];
@@ -179,6 +226,10 @@ namespace NirmalaAstrology_Web.Services
                 }
             }
 
+            // LEGACY Case 7 Bhakoot parihars (nMatchMaking.bas ~506-566).
+            // NOTE: SADASTAK / NAVPANCHAK / DVIRDVADAS conditions contain VB6 typos
+            // (iRasiNum_F compared to itself; iVarSeKanya = F-F). Preserved intentionally.
+            var iVarSeKanyaRasiSankhya = 0;
             if (normal[7] == 0)
             {
                 if ((rashish == "YES" || navamsaMaitri == "YES") && normal[8] > 0)
@@ -186,20 +237,42 @@ namespace NirmalaAstrology_Web.Services
                     modified[7] = 3.5;
                     bhakutParihar[1] = true;
                 }
-                if (bhakootName == "SADASTAK" && FriendlySadastak(rasiM, rasiF))
+
+                if (bhakootName == "SADASTAK")
                 {
-                    modified[7] = 3.5;
-                    bhakutParihar[2] = true;
+                    // VB6: (iRasiNum_F = 1 And iRasiNum_F = 8) Or … — always False
+                    if ((rasiF == 1 && rasiF == 8) || (rasiF == 2 && rasiF == 7) ||
+                        (rasiF == 3 && rasiF == 10) || (rasiF == 4 && rasiF == 9) ||
+                        (rasiF == 5 && rasiF == 12) || (rasiF == 6 && rasiF == 11) ||
+                        (rasiF == 1 && rasiF == 8) || (rasiF == 2 && rasiF == 7) ||
+                        (rasiF == 3 && rasiF == 10) || (rasiF == 4 && rasiF == 9) ||
+                        (rasiF == 5 && rasiF == 12) || (rasiF == 6 && rasiF == 11))
+                    {
+                        modified[7] = 3.5;
+                        bhakutParihar[2] = true;
+                    }
                 }
-                if (bhakootName == "NAVPANCHAK" && Mod12(rasiF - rasiM) + 1 == 5)
+
+                if (bhakootName == "NAVPANCHAK")
                 {
-                    modified[7] = 3.5;
-                    bhakutParihar[3] = true;
+                    // VB6: iVarSeKanyaRasiSankhya = iRasiNum_F - iRasiNum_F
+                    iVarSeKanyaRasiSankhya = rasiF - rasiF;
+                    if (iVarSeKanyaRasiSankhya < 1) iVarSeKanyaRasiSankhya = iVarSeKanyaRasiSankhya + 12;
+                    if (iVarSeKanyaRasiSankhya == 4)
+                    {
+                        modified[7] = 3.5;
+                        bhakutParihar[3] = true;
+                    }
                 }
-                if (bhakootName == "DVIRDVADAS" && Mod12(rasiF - rasiM) + 1 == 12)
+
+                if (bhakootName == "DVIRDVADAS")
                 {
-                    modified[7] = 3.5;
-                    bhakutParihar[4] = true;
+                    // Uses module-level iVarSeKanyaRasiSankhya (only set inside NAVPANCHAK branch)
+                    if (iVarSeKanyaRasiSankhya == 11)
+                    {
+                        modified[7] = 3.5;
+                        bhakutParihar[4] = true;
+                    }
                 }
             }
 
@@ -220,13 +293,18 @@ namespace NirmalaAstrology_Web.Services
                 ganaParihar = true;
             }
 
-            if (normal[5] < 5 && normal[7] == 7)
+            // LEGACY Case 5: `If Z = 7 Then` while Case Z=5 — dead code in VB6. Do not apply.
+            const int zForCase5 = 5;
+            if (zForCase5 == 7)
             {
-                if (normal[5] == 0) modified[5] = 2.5;
-                else if (normal[5] == 0.5) modified[5] = 3;
-                else if (normal[5] == 1) modified[5] = 3.5;
-                else if (normal[5] == 3) modified[5] = 4.5;
-                else if (normal[5] == 4) modified[5] = 5;
+                if (normal[5] < 5 && normal[7] == 7)
+                {
+                    if (normal[5] == 0) modified[5] = 2.5;
+                    else if (normal[5] == 0.5) modified[5] = 3;
+                    else if (normal[5] == 1) modified[5] = 3.5;
+                    else if (normal[5] == 3) modified[5] = 4.5;
+                    else if (normal[5] == 4) modified[5] = 5;
+                }
             }
 
             if (normal[4] == 0 && (rashish == "YES" || navamsaMaitri == "YES"))
@@ -252,22 +330,43 @@ namespace NirmalaAstrology_Web.Services
 
             var totalN = 0.0;
             var totalM = 0.0;
+            // LEGACY Display_1stPage max gun column is koot number itself (1..8); total row shows 36
+            double[] maxPts = { 0, 1, 2, 3, 4, 5, 6, 7, 8 };
+            string[] lifeArea = { "", "Work", "Dominance", "Destiny", "Mentality", "Compatibility", "Gun Level", "Love", "Health" };
+            string[] displayNames = { "", "VARAN", "VASAYA", "TARA", "YONI", "RASHIS MAITRI", "GANA", "BHAKOOT", "NADI" };
             var koots = new KootScore[8];
             for (var z = 1; z <= 8; z++)
             {
                 totalN += normal[z];
                 totalM += modified[z];
+                string maleVal, femaleVal;
+                switch (z)
+                {
+                    case 1: maleVal = male.Hora.Varna; femaleVal = female.Hora.Varna; break;
+                    case 2: maleVal = male.Hora.Vashya; femaleVal = female.Hora.Vashya; break;
+                    case 3: maleVal = TaraNames[taraNumM]; femaleVal = TaraNames[taraNumF]; break;
+                    case 4: maleVal = male.Hora.Yoni; femaleVal = female.Hora.Yoni; break;
+                    case 5: maleVal = male.Hora.RashiLord; femaleVal = female.Hora.RashiLord; break;
+                    case 6: maleVal = male.Hora.Gana; femaleVal = female.Hora.Gana; break;
+                    case 7: maleVal = bhakootName; femaleVal = bhakootName; break;
+                    default: maleVal = male.Hora.Nadi; femaleVal = female.Hora.Nadi; break;
+                }
                 koots[z - 1] = new KootScore
                 {
                     Number = z,
-                    Name = KootNames[z],
+                    Name = displayNames[z],
+                    MaleValue = maleVal ?? "",
+                    FemaleValue = femaleVal ?? "",
+                    MaxPoints = maxPts[z],
                     Normal = normal[z],
                     Modified = modified[z],
                     HasDosha = normal[z] == 0,
-                    Note = z == 7 ? bhakootName : ""
+                    Note = z == 7 ? bhakootName : "",
+                    LifeArea = lifeArea[z]
                 };
             }
 
+            // LEGACY verdict order (bas:833-847) — "> 30" branch is unreachable after ">= 18"
             string verdict;
             if (totalN > 15.5 && totalN < 18)
             {
@@ -276,6 +375,14 @@ namespace NirmalaAstrology_Web.Services
             else if (totalN <= 15.5)
             {
                 verdict = "Unsuitable";
+            }
+            else if (totalN >= 18)
+            {
+                verdict = "Suitable";
+            }
+            else if (totalN > 30)
+            {
+                verdict = "Very Good matching";
             }
             else
             {
@@ -294,34 +401,44 @@ namespace NirmalaAstrology_Web.Services
             if (vasyaParihar) cancellations.Add("Vasya dosh cancelled by Rashish maitri.");
             if (varnaParihar) cancellations.Add("Varna dosh reduced by Rashish maitri.");
 
+            // LEGACY Manglik_Grammar_N_Cancellation summary strings
             string manglik;
+            string manglikMaitri;
             if (male.IsManglik && female.IsManglik)
             {
-                manglik = "Both charts are Manglik from Lagna; the dosha is mutually present.";
+                manglik = "Both the candidates (male as well as the female) are MANGLIK, hence astrologically matching is OK Manglikwise.";
+                manglikMaitri = "Suitable";
+            }
+            else if (!male.IsManglik && !female.IsManglik)
+            {
+                manglik = "Both the candidates (the male as well as the female) are NON-MANGLIK. Therefore, this match is quite suitable MANGLIKwise.";
+                manglikMaitri = "Suitable";
             }
             else if (male.IsManglik)
             {
-                manglik = "Male chart is Manglik from Lagna (Mars in 1, 4, 7, 8 or 12).";
-            }
-            else if (female.IsManglik)
-            {
-                manglik = "Female chart is Manglik from Lagna (Mars in 1, 4, 7, 8 or 12).";
+                manglik = "The boy is MANGLIK from lagan KUNDLI whereas the girl is not. See DEEP OBSERVATION / Manglik Bhang for cancellations.";
+                manglikMaitri = "Unsuitable";
             }
             else
             {
-                manglik = "Neither chart is Manglik from Lagna.";
+                manglik = "The girl is MANGLIK from lagan KUNDLI whereas the boy is not. See DEEP OBSERVATION / Manglik Bhang for cancellations.";
+                manglikMaitri = "Unsuitable";
             }
 
-            return new MatchMakingResult
+            var result = new MatchMakingResult
             {
                 Male = male,
                 Female = female,
                 GunaString = gunaStr,
                 MatrixRow = row,
                 MatrixColumn = col,
+                MatrixIX = iX,
+                MatrixIY = iY,
                 BhakootName = bhakootName,
-                MaleTara = TaraNames[taraM],
-                FemaleTara = TaraNames[taraF],
+                MaleTara = TaraNames[taraNumM],
+                FemaleTara = TaraNames[taraNumF],
+                MaleTaraNumber = taraNumM,
+                FemaleTaraNumber = taraNumF,
                 RashiMaitri = rashish,
                 NavamsaMaitri = navamsaMaitri,
                 Koots = koots,
@@ -329,8 +446,17 @@ namespace NirmalaAstrology_Web.Services
                 TotalModified = totalM,
                 Verdict = verdict,
                 ManglikNote = manglik,
-                Cancellations = cancellations.ToArray()
+                ManglikMaitri = manglikMaitri,
+                Cancellations = cancellations.ToArray(),
+                MaleCharanDisplay = male.Hora.Pada,
+                FemaleCharanDisplay = female.Hora.Pada
             };
+            result.NarrativeLines = MatchMakingNarrativeBuilder.Build(result);
+            if (result.ManglikBhangYes)
+            {
+                result.ManglikMaitri = "Neutral (by cancellation of Dosha)";
+            }
+            return result;
         }
 
         private static double ParseGunChar(string gunaStr, int index)
@@ -396,12 +522,5 @@ namespace NirmalaAstrology_Web.Services
             return "NO";
         }
 
-        private static bool FriendlySadastak(int male, int female)
-        {
-            return (male == 1 && female == 8) || (male == 2 && female == 7) || (male == 3 && female == 10) ||
-                   (male == 4 && female == 9) || (male == 5 && female == 12) || (male == 6 && female == 11) ||
-                   (female == 1 && male == 8) || (female == 2 && male == 7) || (female == 3 && male == 10) ||
-                   (female == 4 && male == 9) || (female == 5 && male == 12) || (female == 6 && male == 11);
-        }
     }
 }

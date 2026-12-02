@@ -1,0 +1,41 @@
+{
+  "caseId": "patiala_1981_02_08",
+  "description": "Golden #1 — Swiss Ephemeris / Lahiri verified. Same birth as DetailedGoldenGenerate.",
+  "input": {
+    "gender": "Male",
+    "birthDate": "08.02.1981",
+    "birthTime": "07.47 AM",
+    "place": "PATIALA",
+    "latitude": 30.19,
+    "longitude": 76.25,
+    "timeZoneHours": 5.3
+  },
+  "tolerances": {
+    "longitudeArcMinutes": 1.0,
+    "lagnaArcMinutes": 12.0
+  },
+  "ayanamsaApproxDms": "23:35:23",
+  "bodies": [
+    { "key": "Lagna",   "code": "LAG", "signIndex0": 10, "degree": 6,  "minute": 13, "second": 13, "houseNo": 1,  "nakHint": "Dhanishta" },
+    { "key": "Sun",     "code": "SUR", "signIndex0": 9,  "degree": 25, "minute": 39, "second": 39, "houseNo": 12 },
+    { "key": "Moon",    "code": "CHA", "signIndex0": 11, "degree": 7,  "minute": 9,  "second": 9,  "houseNo": 2,  "nakHint": "U.Bhadrapada", "pada": 2 },
+    { "key": "Mars",    "code": "MGL", "signIndex0": 10, "degree": 7,  "minute": 18, "second": 18, "houseNo": 1 },
+    { "key": "Mercury", "code": "BUD", "signIndex0": 10, "degree": 11, "minute": 18, "second": 18, "houseNo": 1, "retrograde": true },
+    { "key": "Jupiter", "code": "GUR", "signIndex0": 5,  "degree": 16, "minute": 28, "second": 28, "houseNo": 8,  "retrograde": true },
+    { "key": "Venus",   "code": "SUK", "signIndex0": 9,  "degree": 11, "minute": 13, "second": 13, "houseNo": 12 },
+    { "key": "Saturn",  "code": "SAN", "signIndex0": 5,  "degree": 15, "minute": 50, "second": 0,  "houseNo": 8,  "retrograde": true, "note": "carry 15:49:60 -> 15:50:00" },
+    { "key": "Rahu",    "code": "RAH", "signIndex0": 3,  "degree": 16, "minute": 54, "second": 54, "houseNo": 6 },
+    { "key": "Ketu",    "code": "KET", "signIndex0": 9,  "degree": 16, "minute": 54, "second": 54, "houseNo": 12 }
+  ],
+  "houses": [
+    { "houseNo": 1,  "signNo": 11, "codes": ["LAG", "MGL", "BUD"] },
+    { "houseNo": 2,  "signNo": 12, "codes": ["CHA"] },
+    { "houseNo": 6,  "signNo": 4,  "codes": ["RAH"] },
+    { "houseNo": 8,  "signNo": 6,  "codes": ["GUR", "SAN"] },
+    { "houseNo": 12, "signNo": 10, "codes": ["SUK", "SUR", "KET"] }
+  ],
+  "vimshottari": {
+    "moonNakLord": "San",
+    "balanceHint": "Saturn 13y 6m 17d"
+  }
+}

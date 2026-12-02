@@ -1,12 +1,14 @@
 @model NirmalaAstrology_Web.ViewModels.MatchMakingViewModel
+@using NirmalaAstrology_Web.Services
 @{
     Layout = "~/Views/Shared/_AppLayout.cshtml";
     ViewBag.Title = "Match Making";
+    var role = Model.Role ?? MatchMakingSectionCatalog.ResolveRole(User);
 }
 
 <div class="page-header">
     <h1>Match Making</h1>
-    <p>Ashtakoot milan from VB6 <code>nMatchMaking</code>, using the Martand 36×36 <code>MatchDet</code> matrix and the same guna / parihar rules.</p>
+    <p>Ashtakoot milan from VB6 <code>nMatchMaking</code> (Martand MatchDet matrix). Role: <strong>@role</strong></p>
 </div>
 
 @using (Html.BeginForm("Index", "MatchMaking", FormMethod.Post, new { id = "matchForm", autocomplete = "off" }))
@@ -33,79 +35,25 @@
 
 @if (Model.Result != null)
 {
-    var r = Model.Result;
-    var m = r.Male;
-    var f = r.Female;
-    var mh = m.Hora;
-    var fh = f.Hora;
-    <section class="glass-card p-4 mt-4">
-        <div class="d-flex justify-content-between align-items-center mb-3">
+    <section class="glass-card p-4 mt-4" id="matchReport">
+        <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <h2 class="h4 text-gold mb-0">Ashtakoot result</h2>
-            <span class="badge bg-warning text-dark fs-6">@r.Verdict</span>
+            <div>
+                <span class="badge bg-warning text-dark fs-6 me-2">@Model.Result.Verdict</span>
+                <a class="btn btn-sm btn-outline-gold" href="@Url.Action("Print", "MatchMaking")" target="_blank" rel="noopener" data-no-spinner="1">Print view</a>
+                <button type="button" class="btn btn-sm btn-gold" id="btnMatchExportPdf" data-no-spinner="1">Export PDF</button>
+            </div>
         </div>
-        <p class="text-light-muted">Normal gunas: <strong>@r.TotalNormal.ToString("0.##")</strong> / 36 &nbsp;|&nbsp; After parihar: <strong>@r.TotalModified.ToString("0.##")</strong> &nbsp;|&nbsp; Matrix row @r.MatrixRow, column @r.MatrixColumn</p>
-
-        <h3 class="h5 text-gold mt-3">Basic particulars (VB6 Match Making page 1)</h3>
-        <div class="table-responsive mb-3">
-            <table class="table table-dark table-bordered table-sm app-table">
-                <thead>
-                    <tr><th>Particular</th><th>@(m.Name ?? "Male")</th><th>@(f.Name ?? "Female")</th></tr>
-                </thead>
-                <tbody>
-                    <tr><td>DATE OF BIRTH</td><td>@m.BirthDateText</td><td>@f.BirthDateText</td></tr>
-                    <tr><td>TIME OF BIRTH</td><td>@m.BirthTimeText</td><td>@f.BirthTimeText</td></tr>
-                    <tr><td>PLACE OF BIRTH</td><td>@m.Place</td><td>@f.Place</td></tr>
-                    <tr><td>LAGNA</td><td>@m.LagnaRashiName (@m.LagnaRakv)</td><td>@f.LagnaRashiName (@f.LagnaRakv)</td></tr>
-                    <tr><td>AYANAMSA</td><td>@m.AyanamsaRak</td><td>@f.AyanamsaRak</td></tr>
-                    <tr><td>RASHI</td><td>@(mh != null ? mh.RashiName : "-")</td><td>@(fh != null ? fh.RashiName : "-")</td></tr>
-                    <tr><td>RASHIPATI</td><td>@(mh != null ? mh.RashiLord : "-")</td><td>@(fh != null ? fh.RashiLord : "-")</td></tr>
-                    <tr><td>VARNA</td><td>@(mh != null ? mh.Varna : "-")</td><td>@(fh != null ? fh.Varna : "-")</td></tr>
-                    <tr><td>VASYA</td><td>@(mh != null ? mh.Vashya : "-")</td><td>@(fh != null ? fh.Vashya : "-")</td></tr>
-                    <tr><td>HANSAK</td><td>@(mh != null ? mh.Hansak : "-")</td><td>@(fh != null ? fh.Hansak : "-")</td></tr>
-                    <tr><td>MOON (RAKV)</td><td>@m.MoonRakv</td><td>@f.MoonRakv</td></tr>
-                    <tr><td>NAKSHATARA</td><td>@(mh != null ? mh.NakshatraName : "-")</td><td>@(fh != null ? fh.NakshatraName : "-")</td></tr>
-                    <tr><td>CHARAN</td><td>@(mh != null ? mh.Pada.ToString() : "-")</td><td>@(fh != null ? fh.Pada.ToString() : "-")</td></tr>
-                    <tr><td>YONI</td><td>@(mh != null ? mh.Yoni : "-")</td><td>@(fh != null ? fh.Yoni : "-")</td></tr>
-                    <tr><td>GANA</td><td>@(mh != null ? mh.Gana : "-")</td><td>@(fh != null ? fh.Gana : "-")</td></tr>
-                    <tr><td>NADI</td><td>@(mh != null ? mh.Nadi : "-")</td><td>@(fh != null ? fh.Nadi : "-")</td></tr>
-                    <tr><td>YUNJA</td><td>@(mh != null ? mh.Yunja : "-")</td><td>@(fh != null ? fh.Yunja : "-")</td></tr>
-                    <tr><td>MANGLIK (Lagna)</td><td>@(m.IsManglik ? "Yes (Hs " + m.MarsHouse + ")" : "No")</td><td>@(f.IsManglik ? "Yes (Hs " + f.MarsHouse + ")" : "No")</td></tr>
-                </tbody>
-            </table>
-        </div>
-
-        <div class="table-responsive">
-            <table class="table table-dark table-hover app-table">
-                <thead>
-                    <tr>
-                        <th>#</th><th>Koot</th><th>Normal</th><th>Modified</th><th>Dosha</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var k in r.Koots)
-                    {
-                        <tr>
-                            <td>@k.Number</td>
-                            <td>@k.Name @(string.IsNullOrEmpty(k.Note) ? "" : "(" + k.Note + ")")</td>
-                            <td>@k.Normal.ToString("0.##")</td>
-                            <td>@k.Modified.ToString("0.##")</td>
-                            <td>@(k.HasDosha ? "Yes" : "No")</td>
-                        </tr>
-                    }
-                </tbody>
-            </table>
-        </div>
-        <p class="mt-3 mb-1">Rashish maitri: @r.RashiMaitri &nbsp;|&nbsp; Navamsa maitri: @r.NavamsaMaitri &nbsp;|&nbsp; Bhakoot: @r.BhakootName &nbsp;|&nbsp; Tara M/F: @r.MaleTara / @r.FemaleTara</p>
-        <p>@r.ManglikNote</p>
-        @if (r.Cancellations != null && r.Cancellations.Length > 0)
-        {
-            <h3 class="h6 text-gold mt-3">Parihar applied</h3>
-            <ul>@foreach (var c in r.Cancellations) { <li>@c</li> }</ul>
+        @{
+            ViewData["MatchRole"] = Model.Role ?? MatchMakingSectionCatalog.ResolveRole(User);
+            ViewData["PrintMode"] = false;
+            Html.RenderPartial("_MatchReport", Model.Result);
         }
     </section>
 }
 
 @section Scripts {
+<script src="~/Scripts/Custom/kundli-chart-svg.js?v=4.0"></script>
 <script>
     function bindPlaceSearch(inputId, prefix) {
         var timer = null, lastXhr = null;
@@ -141,5 +89,60 @@
     }
     bindPlaceSearch('malePlaceSearch', 'Male');
     bindPlaceSearch('femalePlaceSearch', 'Female');
+
+    function mountMatchChart(hostId, title) {
+        var el = document.getElementById(hostId);
+        if (!el || typeof renderNorthIndianChart !== 'function') return;
+        var lagna = parseInt(el.getAttribute('data-lagna'), 10) || 1;
+        var planets = [];
+        try { planets = JSON.parse(el.getAttribute('data-planets') || '[]'); } catch (e) { planets = []; }
+        renderNorthIndianChart(el, title, lagna, planets, {
+            templateUrl: '@Url.Content("~/Content/Kun.svg")'
+        });
+    }
+    mountMatchChart('matchChartMale', 'Male');
+    mountMatchChart('matchChartFemale', 'Female');
+
+    $('#btnMatchExportPdf').on('click', function () {
+        var token = $('input[name="__RequestVerificationToken"]').val();
+        $.ajax({
+            url: '@Url.Action("ExportPdf", "MatchMaking")',
+            type: 'POST',
+            data: { __RequestVerificationToken: token },
+            xhrFields: { responseType: 'blob' },
+            success: function (data, status, xhr) {
+                var ct = (xhr.getResponseHeader('Content-Type') || '');
+                if (ct.indexOf('application/pdf') >= 0) {
+                    var blob = new Blob([data], { type: 'application/pdf' });
+                    var url = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = url;
+                    a.download = 'MatchMaking.pdf';
+                    a.click();
+                    URL.revokeObjectURL(url);
+                    return;
+                }
+                var reader = new FileReader();
+                reader.onload = function () {
+                    try {
+                        var j = JSON.parse(reader.result);
+                        if (j.printUrl) window.open(j.printUrl, '_blank');
+                        else if (j.message) alert(j.message);
+                    } catch (e) { window.open('@Url.Action("Print", "MatchMaking", new { autoprint = true })', '_blank'); }
+                };
+                reader.readAsText(data);
+            },
+            error: function () {
+                window.open('@Url.Action("Print", "MatchMaking", new { autoprint = true })', '_blank');
+            }
+        });
+    });
 </script>
+<style>
+    .match-chart-shell { background:#FFFEF5;border:2px solid #D2691E;border-radius:8px;padding:8px; }
+    .match-chart-shell .kundli-chart-host { min-height: 320px; }
+    .match-chart-shell .kundli-svg { display:block;width:100%;height:auto;aspect-ratio:1/1; }
+    .match-narrative { font-family: 'Noto Sans', 'Noto Sans Devanagari', monospace; white-space: pre-wrap; font-size: 0.9rem; }
+    .match-narrative-line { margin: 0; }
+</style>
 }

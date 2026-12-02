@@ -1,0 +1,86 @@
+@model System.Collections.Generic.List<Core.Calculations.PhalitAndResearchEngine.ResearchMatchItem>
+@using Core.Calculations
+@{
+    ViewBag.Title = "Yog Research (Desktop Suite)";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    var req = ViewBag.RequestModel as PhalitAndResearchEngine.ResearchQueryRequest ?? new PhalitAndResearchEngine.ResearchQueryRequest { CaseNumber = 39 };
+    string[] planets = { "", "", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn", "Rahu", "Ketu" };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-search-heart text-danger me-2"></i>Yog Research (39 Classical Cases)</h1>
+        <small class="text-muted">Search saved horoscopes in <code>tbl_native</code> by planetary yogas, house lords, dignity &amp; life sphere remarks.</small>
+    </div>
+    <a href="/Records" class="btn btn-sm btn-outline-secondary"><i class="bi bi-database me-1"></i>Native Records</a>
+</div>
+
+<div class="portal-card mb-4">
+    @using (Html.BeginForm("Index", "Research", FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <div class="row g-3 align-items-end">
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Yoga Case (1–39)</label>
+                <input type="number" name="CaseNumber" min="1" max="39" value="@req.CaseNumber" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Planet A</label>
+                <select name="PlanetA" class="form-select form-select-sm">
+                    @for (int i = 2; i <= 10; i++) { <option value="@i" @(req.PlanetA == i ? "selected" : "")>@planets[i]</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Planet B</label>
+                <select name="PlanetB" class="form-select form-select-sm">
+                    @for (int i = 2; i <= 10; i++) { <option value="@i" @(req.PlanetB == i ? "selected" : "")>@planets[i]</option> }
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">House (1–12)</label>
+                <input type="number" name="HouseNo" min="1" max="12" value="@req.HouseNo" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Remarks / Sphere Keyword</label>
+                <input type="text" name="SphereSearch" value="@req.SphereSearch" class="form-control form-control-sm" placeholder="e.g., Doctor, Marriage..." />
+            </div>
+            <div class="col-md-3">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" name="DirectRemarksSearch" value="true" id="directRem" @(req.DirectRemarksSearch ? "checked" : "") />
+                    <label class="form-check-label small" for="directRem">Search directly in Remarks</label>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <button type="submit" class="btn btn-gold btn-sm w-100"><i class="bi bi-search me-1"></i>Run Yog Research</button>
+            </div>
+        </div>
+    }
+</div>
+
+<div class="portal-card">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+        <h2 class="h6 fw-bold mb-0">Matching Horoscopes (@Model.Count @(ViewBag.TotalScanned != null ? " / " + ViewBag.TotalScanned + " scanned" : ""))</h2>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>Sr No</th><th>Native Name</th><th>Details</th></tr></thead>
+            <tbody>
+                @if (Model.Count == 0)
+                {
+                    <tr><td colspan="3" class="text-center text-muted py-4">Run a query above (Case 39 returns all saved non-temp records).</td></tr>
+                }
+                else
+                {
+                    foreach (var m in Model)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@m.SerialNo</td>
+                            <td>@m.NativeName</td>
+                            <td class="small text-muted">@m.Details</td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

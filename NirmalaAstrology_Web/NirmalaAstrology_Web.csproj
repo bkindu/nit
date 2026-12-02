@@ -16,7 +16,7 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <MvcBuildViews>false</MvcBuildViews>
     <UseIISExpress>true</UseIISExpress>
-    <Use64BitIISExpress />
+    <Use64BitIISExpress>true</Use64BitIISExpress>
     <IISExpressSSLPort>44341</IISExpressSSLPort>
     <IISExpressAnonymousAuthentication />
     <IISExpressWindowsAuthentication />
@@ -179,6 +179,14 @@
     <Compile Include="Controllers\ContactController.cs" />
     <Compile Include="Controllers\GocharController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\PortalApiController.cs" />
+    <Compile Include="Controllers\PanchangController.cs" />
+    <Compile Include="Controllers\VastuController.cs" />
+    <Compile Include="Controllers\MantrasController.cs" />
+    <Compile Include="Controllers\PricingController.cs" />
+    <Compile Include="Controllers\ResearchController.cs" />
+    <Compile Include="Controllers\BioRhythmsController.cs" />
+    <Compile Include="Controllers\GraphologyController.cs" />
     <Compile Include="Controllers\KundliController.cs" />
     <Compile Include="Controllers\LalKitabController.cs" />
     <Compile Include="Controllers\MatchMakingController.cs" />
@@ -195,6 +203,13 @@
     <Compile Include="Filters\AuthorizeAttributes.cs" />
     <Compile Include="Areas\Admin\AdminAreaRegistration.cs" />
     <Compile Include="Areas\Admin\Controllers\DashboardController.cs" />
+    <Compile Include="Areas\Admin\Controllers\UsersController.cs" />
+    <Compile Include="Areas\Admin\Controllers\PlansController.cs" />
+    <Compile Include="Areas\Admin\Controllers\MantrasController.cs" />
+    <Compile Include="Areas\Admin\Controllers\MasterDataController.cs" />
+    <Compile Include="Areas\Admin\Controllers\AccessConfigController.cs" />
+    <Compile Include="Areas\Admin\Controllers\AuditController.cs" />
+    <Compile Include="Areas\Admin\Controllers\SettingsController.cs" />
     <Compile Include="Areas\Admin\Controllers\AppointmentsController.cs" />
     <Compile Include="Areas\Admin\Controllers\ArticlesController.cs" />
     <Compile Include="DAL\DatabaseHelper.cs" />
@@ -202,6 +217,8 @@
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Helpers\CustomHtmlHelpers.cs" />
+    <Compile Include="Helpers\PortalHtmlHelpers.cs" />
+    <Compile Include="Services\LocalizationService.cs" />
     <Compile Include="Models\ArticleModels.cs" />
     <Compile Include="Models\AuthModels.cs" />
     <Compile Include="Models\CommerceModels.cs" />
@@ -240,6 +257,9 @@
     <Compile Include="Repositories\PlaceRepository.cs" />
     <Compile Include="Repositories\ZodiacRepository.cs" />
     <Compile Include="Repositories\KundliReportRepository.cs" />
+    <Compile Include="Services\KundliSectionCatalog.cs" />
+    <Compile Include="Services\KundliPrintAssembler.cs" />
+    <Compile Include="Services\PdfExportClient.cs" />
     <Compile Include="Services\AuthService.cs" />
     <Compile Include="Services\ReportAccessService.cs" />
     <Compile Include="Services\EmailService.cs" />
@@ -249,6 +269,8 @@
     <Compile Include="Services\ArticleService.cs" />
     <Compile Include="Services\HoraSangyaCalculator.cs" />
     <Compile Include="Services\MatchMakingService.cs" />
+    <Compile Include="Services\MatchMakingNarrativeBuilder.cs" />
+    <Compile Include="Services\MatchMakingSectionCatalog.cs" />
     <Compile Include="Services\AstroMath.cs" />
     <Compile Include="Services\Earth_Sun.cs" />
     <Compile Include="Services\BhavaSpastaService.cs" />
@@ -282,13 +304,25 @@
     <Compile Include="Services\BirthDataSessionStore.cs" />
     <Compile Include="Services\KundliDrawer.cs" />
     <Compile Include="Services\KundliCalculator.cs" />
+    <Compile Include="Models\PortalModels.cs" />
+    <Compile Include="Filters\UsageRateLimitAttribute.cs" />
+    <Compile Include="Services\CoreCalcAdapter.cs" />
+    <Compile Include="Services\PanchangCacheService.cs" />
+    <Compile Include="Services\SwissEphemerisHost.cs" />
+    <Compile Include="Services\SwissPanchangAdapter.cs" />
+    <Compile Include="Services\PortalSchemaService.cs" />
+    <Compile Include="Services\MantraCatalogService.cs" />
+    <Compile Include="Services\TierAccessService.cs" />
+    <Compile Include="Services\JwtTokenService.cs" />
     <Compile Include="Services\WorkingJavascriptKundliCalculator.cs" />
     <Compile Include="Models\PlanetPosition.cs" />
     <Compile Include="Models\HouseData.cs" />
     <Compile Include="Models\KundliResult.cs" />
+    <Compile Include="ViewModels\KundliPrintViewModel.cs" />
     <Compile Include="ViewModels\LoginViewModel.cs" />
     <Compile Include="ViewModels\AccountViewModels.cs" />
     <Compile Include="ViewModels\MatchMakingViewModel.cs" />
+    <Compile Include="ViewModels\MatchMakingPrintViewModel.cs" />
     <Compile Include="ViewModels\MuhuratVarshViewModels.cs" />
     <Compile Include="ViewModels\LalKitabViewModel.cs" />
     <Compile Include="ViewModels\PalmistryViewModel.cs" />
@@ -300,6 +334,13 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="App_Data\nuget-install.txt" />
+    <Content Include="App_Data\ephe\sepl_18.se1" />
+    <Content Include="App_Data\ephe\semo_18.se1" />
+    <Content Include="App_Data\ephe\seas_18.se1" />
+    <None Include="Native\swedll64.dll">
+      <Link>swedll64.dll</Link>
+      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
+    </None>
     <Content Include="App_Data\05_tbl_match_det.sql" />
     <Content Include="App_Data\04_tbl_native.sql" />
     <Content Include="App_Data\MIGRATION_README.txt" />
@@ -316,12 +357,26 @@
     <Content Include="App_Data\vivah_muhurta_puja.json" />
     <Content Include="App_Data\08_auth_report_permissions.sql" />
     <Content Include="App_Data\09_public_commerce.sql" />
+    <Content Include="App_Data\10_portal_rbac_plans_cms.sql" />
+    <Content Include="App_Data\i18n.en.json" />
+    <Content Include="App_Data\i18n.hi.json" />
+    <Content Include="data\mantras.json" />
+    <Content Include="Scripts\Custom\portal-shell.js" />
+    <Content Include="Scripts\Custom\portal-home.js" />
+    <Content Include="Views\Shared\_PortalLayout.cshtml" />
     <Content Include="App_Data\smtp.local.config.example" />
     <Content Include="App_Data\connection.local.config.example" />
     <!-- Real secrets file is gitignored; include so publish can copy if present on this machine -->
     <Content Include="App_Data\connection.local.config" Condition="Exists('App_Data\connection.local.config')" />
     <Content Include="Areas\Admin\Views\web.config" />
     <Content Include="Areas\Admin\Views\Dashboard\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Users\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Plans\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Mantras\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\MasterData\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\AccessConfig\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Audit\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Settings\Index.cshtml" />
     <Content Include="Areas\Admin\Views\Appointments\Index.cshtml" />
     <Content Include="Areas\Admin\Views\Appointments\Details.cshtml" />
     <Content Include="Areas\Admin\Views\Articles\Index.cshtml" />
@@ -361,6 +416,7 @@
     <Content Include="Content\bootstrap.rtl.css" />
     <Content Include="Content\bootstrap.rtl.min.css" />
     <Content Include="Content\css\site.css" />
+    <Content Include="Content\css\portal.css" />
     <Content Include="favicon.ico" />
     <Content Include="Global.asax" />
     <Content Include="Content\Site.css" />
@@ -371,6 +427,8 @@
     <Content Include="Images\Card.png" />
     <Content Include="Images\payment-upi-qr.png" />
     <Content Include="Content\css\letterhead-print.css" />
+    <Content Include="Content\css\kundli-wysiwyg-print.css" />
+    <Content Include="Content\css\kundli-print-report.css" />
     <Content Include="Content\vendor\bootstrap-icons\bootstrap-icons.min.css" />
     <Content Include="Content\vendor\bootstrap-icons\fonts\bootstrap-icons.woff" />
     <Content Include="Content\vendor\bootstrap-icons\fonts\bootstrap-icons.woff2" />
@@ -397,6 +455,8 @@
     <Content Include="Scripts\Custom\kundli-reference-engine.js" />
     <Content Include="Scripts\Custom\vsop87-earth-sun.js" />
     <Content Include="Scripts\Custom\kundli-chart-svg.js" />
+    <Content Include="Scripts\Custom\kundli-pdf-export.js" />
+    <Content Include="Scripts\Custom\kundli-sections.js" />
     <Content Include="Scripts\Custom\site.js" />
     <Content Include="Scripts\jquery-3.7.0.js" />
     <Content Include="Scripts\jquery-3.7.0.min.js" />
@@ -427,6 +487,9 @@
     <Content Include="Views\Report\KundliPrint.cshtml" />
     <Content Include="Views\MatchMaking\Index.cshtml" />
     <Content Include="Views\MatchMaking\_MatchPerson.cshtml" />
+    <Content Include="Views\MatchMaking\_MatchReport.cshtml" />
+    <Content Include="Views\MatchMaking\Print.cshtml" />
+    <Content Include="Content\css\matchmaking-print.css" />
     <Content Include="Views\Muhurat\Index.cshtml" />
     <Content Include="Views\VarshPhal\Index.cshtml" />
     <Content Include="Views\LalKitab\Index.cshtml" />
@@ -442,12 +505,32 @@
     <Content Include="Views\Zodiac\Details.cshtml" />
     <Content Include="Views\Zodiac\Index.cshtml" />
     <Content Include="Views\Kundli\Result.cshtml" />
+    <Content Include="Views\Kundli\Print.cshtml" />
     <Content Include="Views\Zodiac\Detail.cshtml" />
     <Content Include="Views\Contact\Index.cshtml" />
+    <Content Include="Views\Panchang\Index.cshtml" />
+    <Content Include="Views\Vastu\Index.cshtml" />
+    <Content Include="Views\Mantras\Index.cshtml" />
+    <Content Include="Views\Pricing\Index.cshtml" />
+    <Content Include="Views\Research\Index.cshtml" />
+    <Content Include="Views\BioRhythms\Index.cshtml" />
+    <Content Include="Views\Graphology\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="Content\fonts\" />
     <Folder Include="Content\images\zodiac\" />
+  </ItemGroup>
+  <ItemGroup Condition="$([System.Version]::Parse('$(MSBuildVersion)').Major) &gt;= 18">
+    <ProjectReference Include="..\Core.Calculations\Core.Calculations.csproj">
+      <Project>{7D6FE65F-71B7-49CA-9C94-EF14405E9CF4}</Project>
+      <Name>Core.Calculations</Name>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup Condition="$([System.Version]::Parse('$(MSBuildVersion)').Major) &lt; 18">
+    <Reference Include="Core.Calculations">
+      <HintPath>lib\Core.Calculations.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />
@@ -484,7 +567,7 @@
   <Import Project="$(VSToolsPath)\WebApplications\Microsoft.WebApplication.targets" Condition="'$(VSToolsPath)' != ''" />
   <Import Project="$(MSBuildExtensionsPath32)\Microsoft\VisualStudio\v10.0\WebApplications\Microsoft.WebApplication.targets" Condition="false" />
   <Target Name="MvcBuildViews" AfterTargets="AfterBuild" Condition="'$(MvcBuildViews)'=='true'">
-    <AspNetCompiler VirtualPath="temp" PhysicalPath="$(WebProjectOutputDir)" />
+    <AspNetCompiler VirtualPath="temp" PhysicalPath="$(WebProjectOutputDir)" ToolPath="$(WINDIR)\Microsoft.NET\Framework64\v4.0.30319" />
   </Target>
   <ProjectExtensions>
     <VisualStudio>

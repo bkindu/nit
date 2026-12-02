@@ -1,0 +1,81 @@
+@model Core.Calculations.BioRhythmResult
+@using NirmalaAstrology_Web.Helpers
+@{
+    ViewBag.Title = "Bio-Rhythms (23 / 28 / 33 Day Cycles)";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    bool isUnlocked = ViewBag.IsUnlocked == true;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-activity text-danger me-2"></i>Vedic &amp; Classical Bio-Rhythms</h1>
+        <small class="text-muted">Track Physical (23-day), Emotional (28-day), and Intellectual (33-day) cycles from birth date.</small>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+
+<div class="portal-card mb-4">
+    @using (Html.BeginForm("Index", "BioRhythms", FormMethod.Post, new { @class = "row g-3 align-items-end" }))
+    {
+        @Html.AntiForgeryToken()
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Name</label>
+            <input type="text" name="name" value="@ViewBag.Name" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-4">
+            <label class="form-label small fw-semibold">Date of Birth</label>
+            <input type="date" name="birthDate" value="@ViewBag.BirthDateIso" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-4">
+            <button type="submit" class="btn btn-gold btn-sm w-100"><i class="bi bi-graph-up-arrow me-1"></i>Calculate Bio-Rhythms</button>
+        </div>
+    }
+</div>
+
+@if (!isUnlocked)
+{
+    @Html.PremiumLockOverlay("Bio-Rhythms 3-Cycle Chart & Report", "Upgrade to Jyotish Pro to compute Physical, Emotional & Intellectual sine curves and upcoming critical dates.")
+}
+else if (Model != null)
+{
+    // Build 30-day SVG sine waves centered on DaysElapsed
+    long baseDays = Model.DaysElapsed;
+    Func<int, string> buildPath = period =>
+    {
+        var pts = new System.Text.StringBuilder();
+        for (int i = 0; i <= 30; i++)
+        {
+            double x = 30 + (i / 30.0) * 640;
+            double v = Math.Sin(2.0 * Math.PI * (baseDays + i) / period);
+            double y = 110 - v * 85;
+            pts.Append(i == 0 ? "M" : "L").Append(x.ToString("F1", System.Globalization.CultureInfo.InvariantCulture))
+               .Append(",").Append(y.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)).Append(" ");
+        }
+        return pts.ToString();
+    };
+
+    <div class="portal-card mb-4">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+            <h2 class="h6 fw-bold mb-0">30-Day Bio-Rhythm Wave (@Model.DaysElapsed days since birth)</h2>
+            <div class="small">
+                <span class="badge bg-danger me-1">Physical (23d)</span>
+                <span class="badge bg-primary me-1">Emotional (28d)</span>
+                <span class="badge bg-success">Intellectual (33d)</span>
+            </div>
+        </div>
+        <svg viewBox="0 0 700 220" class="w-100" style="max-height:240px;">
+            <line x1="30" y1="110" x2="670" y2="110" stroke="var(--border)" stroke-dasharray="4 4" />
+            <path d="@buildPath(23)" fill="none" stroke="#C62828" stroke-width="2.5" />
+            <path d="@buildPath(28)" fill="none" stroke="#1E88E5" stroke-width="2.5" />
+            <path d="@buildPath(33)" fill="none" stroke="#2E8B67" stroke-width="2.5" />
+            <text x="30" y="210" font-size="11" fill="var(--muted)">Today</text>
+            <text x="340" y="210" font-size="11" fill="var(--muted)">+15 Days</text>
+            <text x="640" y="210" font-size="11" fill="var(--muted)">+30 Days</text>
+        </svg>
+    </div>
+
+    <div class="portal-card">
+        <h2 class="h6 fw-bold mb-2">Classical Bio-Rhythm Table (Desktop Parity)</h2>
+        <pre class="p-3 rounded bg-light small mb-0" style="white-space:pre-wrap;font-family:Consolas,monospace;">@Model.ReportText</pre>
+    </div>
+}

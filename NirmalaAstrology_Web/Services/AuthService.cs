@@ -17,6 +17,85 @@ namespace NirmalaAstrology_Web.Services
     {
         public const string RoleAdmin = "Admin";
         public const string RolePublic = "Public";
+        public const string RoleGuest = "Guest";
+        public const string RoleRegisteredFree = "RegisteredFree";
+        public const string RolePaid = "Paid";
+
+        public AppUser FindByUsername(string username)
+        {
+            if (string.IsNullOrWhiteSpace(username)) return null;
+            using (var db = new DatabaseHelper())
+            {
+                var dt = db.ExecuteDataTable(@"
+SELECT user_id, username, display_name, email, mobile, is_active
+FROM tbl_app_user WHERE username = @u LIMIT 1",
+                    new MySqlParameter("@u", username.Trim()));
+                if (dt.Rows.Count == 0) return null;
+                var row = dt.Rows[0];
+                int userId = Convert.ToInt32(row["user_id"]);
+                return new AppUser
+                {
+                    UserId = userId,
+                    Username = Convert.ToString(row["username"]),
+                    DisplayName = Convert.ToString(row["display_name"]),
+                    Email = Convert.ToString(row["email"]),
+                    Mobile = row.Table.Columns.Contains("mobile") ? Convert.ToString(row["mobile"]) : null,
+                    IsActive = Convert.ToBoolean(row["is_active"]),
+                    Roles = LoadRoles(db, userId)
+                };
+            }
+        }
+
+        public List<AppUser> GetAllUsers(string search = null)
+        {
+            var list = new List<AppUser>();
+            using (var db = new DatabaseHelper())
+            {
+                string sql = string.IsNullOrWhiteSpace(search)
+                    ? "SELECT user_id, username, display_name, email, mobile, is_active FROM tbl_app_user ORDER BY user_id DESC LIMIT 300"
+                    : "SELECT user_id, username, display_name, email, mobile, is_active FROM tbl_app_user WHERE username LIKE @q OR display_name LIKE @q OR email LIKE @q ORDER BY user_id DESC LIMIT 300";
+                var dt = string.IsNullOrWhiteSpace(search)
+                    ? db.ExecuteDataTable(sql)
+                    : db.ExecuteDataTable(sql, new MySqlParameter("@q", "%" + search.Trim() + "%"));
+                foreach (DataRow row in dt.Rows)
+                {
+                    int uid = Convert.ToInt32(row["user_id"]);
+                    list.Add(new AppUser
+                    {
+                        UserId = uid,
+                        Username = Convert.ToString(row["username"]),
+                        DisplayName = Convert.ToString(row["display_name"]),
+                        Email = Convert.ToString(row["email"]),
+                        Mobile = row.Table.Columns.Contains("mobile") ? Convert.ToString(row["mobile"]) : null,
+                        IsActive = Convert.ToBoolean(row["is_active"]),
+                        Roles = LoadRoles(db, uid)
+                    });
+                }
+            }
+            return list;
+        }
+
+        public void SetUserPrimaryRole(int userId, string roleCode)
+        {
+            using (var db = new DatabaseHelper())
+            {
+                db.ExecuteNonQuery("DELETE FROM tbl_app_user_role WHERE user_id=@u", new MySqlParameter("@u", userId));
+                db.ExecuteNonQuery(@"INSERT IGNORE INTO tbl_app_user_role (user_id, role_id)
+SELECT @u, role_id FROM tbl_app_role WHERE role_code=@r LIMIT 1",
+                    new MySqlParameter("@u", userId),
+                    new MySqlParameter("@r", roleCode));
+            }
+        }
+
+        public void SetUserActive(int userId, bool isActive)
+        {
+            using (var db = new DatabaseHelper())
+            {
+                db.ExecuteNonQuery("UPDATE tbl_app_user SET is_active=@a WHERE user_id=@u",
+                    new MySqlParameter("@a", isActive ? 1 : 0),
+                    new MySqlParameter("@u", userId));
+            }
+        }
 
         public AppUser ValidateUser(string username, string password)
         {

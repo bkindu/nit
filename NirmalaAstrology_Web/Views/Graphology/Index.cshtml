@@ -1,0 +1,83 @@
+@model Core.Calculations.GraphologyInput
+@using Core.Calculations
+@using NirmalaAstrology_Web.Helpers
+@{
+    ViewBag.Title = "Graphology (Handwriting Analysis)";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    bool isUnlocked = ViewBag.IsUnlocked == true;
+    string report = ViewBag.Report as string;
+    var traits = new[]
+    {
+        new { Name = "Margins", Label = "1. Margins", Opts = GraphologyOptions.Margins, Val = Model.Margins },
+        new { Name = "Size", Label = "2. Size of Writing", Opts = GraphologyOptions.Size, Val = Model.Size },
+        new { Name = "Slant", Label = "3. Slant / Slope", Opts = GraphologyOptions.Slant, Val = Model.Slant },
+        new { Name = "Regularity", Label = "4. Regularity", Opts = GraphologyOptions.Regularity, Val = Model.Regularity },
+        new { Name = "Legibility", Label = "5. Legibility", Opts = GraphologyOptions.Legibility, Val = Model.Legibility },
+        new { Name = "Pressure", Label = "6. Pen Pressure", Opts = GraphologyOptions.Pressure, Val = Model.Pressure },
+        new { Name = "Zones", Label = "7. Zones", Opts = GraphologyOptions.Zones, Val = Model.Zones },
+        new { Name = "ZoneDominating", Label = "8. Dominating Zone", Opts = GraphologyOptions.ZoneDominating, Val = Model.ZoneDominating },
+        new { Name = "Lines", Label = "9. Lines", Opts = GraphologyOptions.Lines, Val = Model.Lines },
+        new { Name = "LineDirection", Label = "10. Line Direction", Opts = GraphologyOptions.LineDirection, Val = Model.LineDirection },
+        new { Name = "LinesSpace", Label = "11. Line Spacing", Opts = GraphologyOptions.LinesSpace, Val = Model.LinesSpace },
+        new { Name = "WidthWords", Label = "12. Width Between Words", Opts = GraphologyOptions.WidthWords, Val = Model.WidthWords },
+        new { Name = "TerminalOfWords", Label = "13. Terminal of Words", Opts = GraphologyOptions.TerminalOfWords, Val = Model.TerminalOfWords },
+        new { Name = "ThinThickWords", Label = "14. Thin / Thick Strokes", Opts = GraphologyOptions.ThinThickWords, Val = Model.ThinThickWords },
+        new { Name = "WidthOfLetters", Label = "15. Width of Letters", Opts = GraphologyOptions.WidthOfLetters, Val = Model.WidthOfLetters },
+        new { Name = "JoiningLetters", Label = "16. Joining of Letters", Opts = GraphologyOptions.JoiningLetters, Val = Model.JoiningLetters },
+        new { Name = "FormsOfLetters", Label = "17. Forms of Letters", Opts = GraphologyOptions.FormsOfLetters, Val = Model.FormsOfLetters },
+        new { Name = "TypeOfLoops", Label = "18. Type of Loops", Opts = GraphologyOptions.TypeOfLoops, Val = Model.TypeOfLoops },
+        new { Name = "LoopUpper", Label = "19. Upper Loops", Opts = GraphologyOptions.LoopUpper, Val = Model.LoopUpper },
+        new { Name = "LowerLoop", Label = "20. Lower Loops", Opts = GraphologyOptions.LowerLoop, Val = Model.LowerLoop },
+        new { Name = "Signatures", Label = "21. Signature Style", Opts = GraphologyOptions.Signatures, Val = Model.Signatures }
+    };
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-pen-fill text-danger me-2"></i>Graphology — 21-Trait Handwriting Analysis</h1>
+        <small class="text-muted">Select observed handwriting traits to generate a detailed classical personality report.</small>
+    </div>
+    <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>Print</button>
+</div>
+
+@if (!isUnlocked)
+{
+    @Html.PremiumLockOverlay("21-Trait Graphology Report", "Upgrade to Jyotish Pro to unlock full handwriting personality analysis and printable reports.")
+}
+else
+{
+    <div class="portal-card mb-4">
+        @using (Html.BeginForm("Index", "Graphology", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label small fw-semibold">Native Name</label>
+                    <input type="text" name="NativeName" value="@Model.NativeName" class="form-control form-control-sm" placeholder="Enter name" />
+                </div>
+                @foreach (var t in traits)
+                {
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">@t.Label</label>
+                        <select name="@t.Name" class="form-select form-select-sm">
+                            <option value="">-- Select --</option>
+                            @foreach (var o in t.Opts)
+                            {
+                                <option value="@o" @(t.Val == o ? "selected" : "")>@o</option>
+                            }
+                        </select>
+                    </div>
+                }
+            </div>
+            <button type="submit" class="btn btn-gold btn-sm mt-3 px-4"><i class="bi bi-file-earmark-text me-1"></i>Generate Graphology Report</button>
+        }
+    </div>
+
+    if (!string.IsNullOrWhiteSpace(report))
+    {
+        <div class="portal-card">
+            <h2 class="h6 fw-bold mb-2">Handwriting Analysis Report</h2>
+            <pre class="p-3 rounded bg-light small mb-0" style="white-space:pre-wrap;font-family:Poppins,sans-serif;">@report</pre>
+        </div>
+    }
+}

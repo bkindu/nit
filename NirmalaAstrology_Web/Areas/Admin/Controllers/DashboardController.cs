@@ -13,6 +13,29 @@ namespace NirmalaAstrology_Web.Areas.Admin.Controllers
             ViewBag.Title = "Admin Dashboard";
             ViewBag.Reports = new ReportAccessService().GetAll();
             ViewBag.UserName = User.Identity.Name;
+            var tier = new TierAccessService();
+            ViewBag.RecentAudits = tier.GetRecentAuditLogs(null, 10);
+
+            int totalUsers = 0, activeSubs = 0, todayCalcs = 0, totalProfiles = 0, totalPlaces = 0, totalArticles = 0;
+            try
+            {
+                using (var db = new DAL.DatabaseHelper())
+                {
+                    totalUsers = System.Convert.ToInt32(db.ExecuteScalar("SELECT COUNT(*) FROM tbl_app_user") ?? 0);
+                    activeSubs = System.Convert.ToInt32(db.ExecuteScalar("SELECT COUNT(*) FROM tbl_subscription WHERE status='Active'") ?? 0);
+                    todayCalcs = System.Convert.ToInt32(db.ExecuteScalar("SELECT COALESCE(SUM(hit_count),0) FROM tbl_usage_counter WHERE usage_date=CURDATE()") ?? 0);
+                    totalProfiles = System.Convert.ToInt32(db.ExecuteScalar("SELECT COUNT(*) FROM tbl_user_profile") ?? 0);
+                    totalPlaces = System.Convert.ToInt32(db.ExecuteScalar("SELECT COUNT(*) FROM tbl_place") ?? 0);
+                    totalArticles = System.Convert.ToInt32(db.ExecuteScalar("SELECT COUNT(*) FROM tbl_article") ?? 0);
+                }
+            }
+            catch { }
+            ViewBag.TotalUsers = totalUsers;
+            ViewBag.ActiveSubs = activeSubs;
+            ViewBag.TodayCalcs = todayCalcs;
+            ViewBag.TotalProfiles = totalProfiles;
+            ViewBag.TotalPlaces = totalPlaces;
+            ViewBag.TotalArticles = totalArticles;
             return View();
         }
 

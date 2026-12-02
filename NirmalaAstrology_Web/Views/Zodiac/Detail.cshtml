@@ -1,7 +1,11 @@
 @model NirmalaAstrology_Web.ViewModels.ZodiacDetailViewModel
+@using NirmalaAstrology_Web.Helpers
+@using NirmalaAstrology_Web.Services
 @{
-    ViewBag.Title = Model.Zodiac.Name + " - " + Model.Zodiac.HindiName + " | Nirmala Astrology";
+    ViewBag.Title = Model.Zodiac.Name + " - " + Model.Zodiac.HindiName;
     Layout = "~/Views/Shared/_Layout.cshtml";
+    var portalAccess = Html.PortalAccess();
+    bool fullZodiacUnlocked = new TierAccessService().IsFieldUnlocked(portalAccess, "Zodiac", "full_reading");
 }
 
 <!-- Breadcrumb -->
@@ -123,36 +127,45 @@
                     </div>
                 </div>
 
-                <!-- Life Aspects -->
-                <div class="row g-4 mb-4" data-aos="fade-up" data-aos-delay="350">
-                    <div class="col-md-6">
-                        <div class="glass-card p-4 h-100">
-                            <h5 class="text-gold mb-3"><i class="fas fa-briefcase me-2"></i>Career</h5>
-                            <p class="text-light mb-0">@Model.Zodiac.Career</p>
+                <!-- Life Aspects (Tier-Gated Full Reading) -->
+                @if (fullZodiacUnlocked)
+                {
+                    <div class="row g-4 mb-4" data-aos="fade-up" data-aos-delay="350">
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 h-100">
+                                <h5 class="text-gold mb-3"><i class="fas fa-briefcase me-2"></i>Career</h5>
+                                <p class="text-light mb-0">@Model.Zodiac.Career</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 h-100">
+                                <h5 class="text-gold mb-3"><i class="fas fa-heart me-2"></i>Love & Marriage</h5>
+                                <p class="text-light mb-0">@Model.Zodiac.Love</p>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="glass-card p-4 h-100">
-                            <h5 class="text-gold mb-3"><i class="fas fa-heart me-2"></i>Love & Marriage</h5>
-                            <p class="text-light mb-0">@Model.Zodiac.Love</p>
-                        </div>
-                    </div>
-                </div>
 
-                <div class="row g-4 mb-4" data-aos="fade-up" data-aos-delay="400">
-                    <div class="col-md-6">
-                        <div class="glass-card p-4 h-100">
-                            <h5 class="text-gold mb-3"><i class="fas fa-heartbeat me-2"></i>Health</h5>
-                            <p class="text-light mb-0">@Model.Zodiac.Health</p>
+                    <div class="row g-4 mb-4" data-aos="fade-up" data-aos-delay="400">
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 h-100">
+                                <h5 class="text-gold mb-3"><i class="fas fa-heartbeat me-2"></i>Health</h5>
+                                <p class="text-light mb-0">@Model.Zodiac.Health</p>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="glass-card p-4 h-100">
+                                <h5 class="text-gold mb-3"><i class="fas fa-coins me-2"></i>Finance</h5>
+                                <p class="text-light mb-0">@Model.Zodiac.Finance</p>
+                            </div>
                         </div>
                     </div>
-                    <div class="col-md-6">
-                        <div class="glass-card p-4 h-100">
-                            <h5 class="text-gold mb-3"><i class="fas fa-coins me-2"></i>Finance</h5>
-                            <p class="text-light mb-0">@Model.Zodiac.Finance</p>
-                        </div>
+                }
+                else
+                {
+                    <div class="mb-4">
+                        @Html.PremiumLockOverlay("Full Rashi Reading — Career, Love, Health & Finance", "Unlock in-depth Vedic Career, Marriage, Finance & Health predictions for " + Model.Zodiac.Name + " with Jyotish Pro.")
                     </div>
-                </div>
+                }
 
                 <!-- Compatible Signs -->
                 <div class="glass-card p-4" data-aos="fade-up" data-aos-delay="450">
@@ -161,7 +174,7 @@
                         @foreach (var sign in Model.CompatibleSignsList)
                         {
                             var trimmedSign = sign.Trim();
-                            var compatibleZodiac = Model.AllZodiacs?.Find(z => z.Name.Equals(trimmedSign, System.StringComparison.OrdinalIgnoreCase));
+                            var compatibleZodiac = Model.AllZodiacs != null ? Model.AllZodiacs.Find(z => z.Name.Equals(trimmedSign, System.StringComparison.OrdinalIgnoreCase)) : null;
                             var urlName = trimmedSign.ToLower().Replace(" ", "-");
                             <a href="@Url.Action("Detail", "Zodiac", new { name = urlName })" class="btn btn-outline-gold btn-sm">
                                 @if (compatibleZodiac != null)
@@ -225,7 +238,7 @@
                 </div>
 
                 <!-- CTA Widget -->
-                <div class="glass-card p-4 mt-4 text-center" data-aos="fade-left" data-aos-delay="200" style="background: linear-gradient(135deg, rgba(178,34,34,0.3), rgba(255,215,0,0.1));">
+                <div class="glass-card p-4 mt-4 text-center" data-aos="fade-left" data-aos-delay="200" style="background: linear-gradient(135deg, #FBE3E3, #FFF1C2);">
                     <i class="bi bi-sun-fill text-gold mb-3" style="font-size:3rem;"></i>
                     <h5 class="text-gold">Get Your Kundli</h5>
                     <p class="text-light-muted small mb-3">Discover detailed insights about your life based on Vedic astrology.</p>

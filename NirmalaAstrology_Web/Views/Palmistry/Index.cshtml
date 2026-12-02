@@ -1,5 +1,6 @@
 @model NirmalaAstrology_Web.ViewModels.PalmistryViewModel
 @using System.Collections.Generic
+@using NirmalaAstrology_Web.Helpers
 @{
     Layout = "~/Views/Shared/_AppLayout.cshtml";
     ViewBag.Title = "Palmistry";
@@ -7,10 +8,45 @@
     string currentGroup = null;
 }
 
-<div class="page-header">
-    <h1>Palmistry</h1>
-    <p>MVP from VB6 <code>Palmistry.frm</code>: select palm features from <code>PalmIndex</code>, optional Mount / Lucky / Remedy, English readings from Access exports.</p>
+<div class="page-header mb-3">
+    <h1 class="h4 fw-bold" style="color:var(--maroon);"><i class="bi bi-hand-index-thumb-fill text-danger me-2"></i>Palmistry — Guided Line Analyzer &amp; Palm Photo Upload</h1>
+    <p class="small text-muted">Upload a clear palm photo for visual reference alongside our classical <code>PalmIndex</code> questionnaire (Heart, Head, Life, Fate lines, Mounts &amp; Remedies).</p>
 </div>
+
+<!-- Optional Palm Photo Upload Preview -->
+<div class="portal-card mb-4">
+    <div class="row g-3 align-items-center">
+        <div class="col-md-6">
+            <label for="palmPhotoInput" class="form-label fw-semibold small"><i class="bi bi-camera-fill text-danger me-1"></i>Optional: Upload Palm Image (Right / Left Hand)</label>
+            <input type="file" id="palmPhotoInput" accept="image/*" class="form-control form-control-sm" />
+            <div class="form-text small">Processed locally in your browser so you can inspect your Life, Head, Heart, and Fate lines while ticking traits below.</div>
+        </div>
+        <div class="col-md-6 text-center">
+            <img id="palmPhotoPreview" alt="Palm Preview" class="img-fluid rounded border d-none" style="max-height:220px;object-fit:contain;" />
+            <div id="palmPhotoEmpty" class="p-3 rounded border border-dashed small text-muted">No palm photo selected yet — choose an image to inspect lines side-by-side.</div>
+        </div>
+    </div>
+</div>
+<script>
+    (function () {
+        var inp = document.getElementById('palmPhotoInput');
+        var img = document.getElementById('palmPhotoPreview');
+        var empty = document.getElementById('palmPhotoEmpty');
+        if (inp && img) {
+            inp.addEventListener('change', function () {
+                var file = inp.files && inp.files[0];
+                if (!file) return;
+                var reader = new FileReader();
+                reader.onload = function (e) {
+                    img.src = e.target.result;
+                    img.classList.remove('d-none');
+                    if (empty) empty.classList.add('d-none');
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+    })();
+</script>
 
 @using (Html.BeginForm("Index", "Palmistry", FormMethod.Post))
 {
@@ -62,20 +98,36 @@
 @if (Model.Result != null)
 {
     var r = Model.Result;
-    <section class="glass-card p-4 mt-4">
-        <h2 class="h4 text-gold">Reading — @r.NativeName</h2>
-        <div class="mb-3">
+    bool fullPalm = ViewBag.FullAccess == true;
+    int lockedCount = ViewBag.LockedFeatureCount != null ? (int)ViewBag.LockedFeatureCount : 0;
+    <section class="portal-card mt-4">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="h5 fw-bold mb-0" style="color:var(--maroon);">Palmistry Reading — @r.NativeName</h2>
+            <span class="badge @(fullPalm ? "bg-success" : "bg-warning text-dark")">@(fullPalm ? "Full Pro Reading" : "Free Preview (2 features)")</span>
+        </div>
+        <div class="row g-3 mb-3">
             @foreach (var s in r.Sections)
             {
-                <div class="mb-3">
-                    <h3 class="h6 mb-1">@s.Label <span class="text-light-muted">(@s.Code)</span></h3>
-                    <p class="mb-0 small" style="white-space:pre-wrap;">@s.Text</p>
+                <div class="col-md-6">
+                    <div class="p-3 rounded border h-100">
+                        <h3 class="h6 fw-bold mb-1" style="color:var(--maroon);">@s.Label <span class="text-muted small">(@s.Code)</span></h3>
+                        <p class="mb-0 small" style="white-space:pre-wrap;">@s.Text</p>
+                    </div>
                 </div>
             }
         </div>
-        <details>
-            <summary class="text-gold">Full text (printable)</summary>
-            <pre class="mt-2 small text-light" style="white-space:pre-wrap;">@r.FullReading</pre>
-        </details>
+        @if (fullPalm)
+        {
+            <details>
+                <summary class="fw-semibold text-danger">Full Printable Reading</summary>
+                <pre class="mt-2 p-3 rounded bg-light small" style="white-space:pre-wrap;">@r.FullReading</pre>
+            </details>
+        }
+        else
+        {
+            @Html.PremiumLockOverlay(
+                lockedCount > 0 ? ("+" + lockedCount + " More Palm Features, Mounts & Remedies Locked") : "Unlock Mounts, Lucky Items & Remedies",
+                "Free preview displays up to 2 primary palm line readings. Upgrade to Jyotish Pro for all selected palm features, Mount analysis, Lucky items, Remedies & printable report.")
+        }
     </section>
 }

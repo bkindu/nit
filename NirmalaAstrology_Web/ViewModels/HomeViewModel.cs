@@ -50,6 +50,23 @@ namespace NirmalaAstrology_Web.ViewModels
         /// List of FAQ items.
         /// </summary>
         public List<FAQItem> FAQs { get; set; } = new List<FAQItem>();
+
+        public Core.Calculations.FullDailyPanchang FullPanchang { get; set; }
+        public PlaceModel SelectedLocation { get; set; }
+        public MantraItem TodayMantra { get; set; }
+        public List<RashiCardInfo> RashiStrip { get; set; } = new List<RashiCardInfo>();
+    }
+
+    public sealed class RashiCardInfo
+    {
+        public string Slug { get; set; }
+        public string Symbol { get; set; }
+        public string NameEn { get; set; }
+        public string NameHi { get; set; }
+        public string Dates { get; set; }
+        public string Element { get; set; }
+        public string Lord { get; set; }
+        public string DailyInsight { get; set; }
     }
 
     /// <summary>

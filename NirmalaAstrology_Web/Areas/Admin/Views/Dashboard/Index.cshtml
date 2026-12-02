@@ -1,77 +1,117 @@
+@using NirmalaAstrology_Web.Models
 @{
-    Layout = "~/Views/Shared/_AppLayout.cshtml";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
     ViewBag.Title = "Admin Dashboard";
-    var reports = ViewBag.Reports as System.Collections.Generic.IList<NirmalaAstrology_Web.Models.ReportDefinition>;
+    var audits = ViewBag.RecentAudits as System.Collections.Generic.List<AuditLogModel> ?? new System.Collections.Generic.List<AuditLogModel>();
 }
 
-<div class="page-header">
-    <h1>Admin Dashboard</h1>
-    <p>Signed in as <strong>@ViewBag.UserName</strong>. Full VB6-equivalent workspace tools are available below.</p>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-speedometer2 text-danger me-2"></i>Nirmala Astrology — Admin Console &amp; Desktop Software Suite</h1>
+        <small class="text-muted">Full analytics, RBAC management, CMS, Mantra JSON editor, and all 15+ classical desktop astrology modules.</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="/Admin/Mantras" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-code me-1"></i>Mantra JSON</a>
+        <a href="/Admin/AccessConfig" class="btn btn-gold btn-sm"><i class="bi bi-sliders me-1"></i>Free vs Paid Matrix</a>
+    </div>
 </div>
 
+<!-- KPI Analytics Cards -->
 <div class="row g-3 mb-4">
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "BirthData", new { area = "" })"><span class="text-gold">Birth Data</span><div class="small text-light-muted">Hub / save / report choice</div></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("KundliResult", "Home", new { area = "" })"><span class="text-gold">Kundli</span><div class="small text-light-muted">Chart + DETAILED ganit</div></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("KundliResult", "Home", new { area = "" })"><span class="text-gold">Official Report</span><div class="small text-light-muted">Export PDF from the kundli result</div></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "MatchMaking", new { area = "" })"><span class="text-gold">Match Making</span><div class="small text-light-muted">Ashtakoot</div></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "LalKitab", new { area = "" })"><span class="text-gold">Lal Kitab</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Numerology", new { area = "" })"><span class="text-gold">Numerology</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "VarshPhal", new { area = "" })"><span class="text-gold">Varsh Phal</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Gochar", new { area = "" })"><span class="text-gold">Gochar</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Muhurat", new { area = "" })"><span class="text-gold">Muhurat</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "VivahMuhurta", new { area = "" })"><span class="text-gold">Vivah Muhurta</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Palmistry", new { area = "" })"><span class="text-gold">Palmistry</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Records", new { area = "" })"><span class="text-gold">Records</span></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Appointments", new { area = "Admin" })"><span class="text-gold">Appointments</span><div class="small text-light-muted">Approve / payments</div></a></div>
-    <div class="col-md-3"><a class="glass-card p-3 d-block text-decoration-none" href="@Url.Action("Index", "Articles", new { area = "Admin" })"><span class="text-gold">Articles</span><div class="small text-light-muted">Upload / publish</div></a></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Total Users</div><div class="h3 fw-bold mb-0" style="color:var(--primary);">@ViewBag.TotalUsers</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Active Pro Subs</div><div class="h3 fw-bold mb-0 text-success">@ViewBag.ActiveSubs</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Calcs Today</div><div class="h3 fw-bold mb-0" style="color:var(--maroon);">@ViewBag.TodayCalcs</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Saved Profiles</div><div class="h3 fw-bold mb-0">@ViewBag.TotalProfiles</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Articles</div><div class="h3 fw-bold mb-0">@ViewBag.TotalArticles</div></div></div>
+    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Atlas Places</div><div class="h3 fw-bold mb-0">@ViewBag.TotalPlaces</div></div></div>
 </div>
 
-<section class="glass-card p-4 mb-4">
-    <h2 class="h5 text-gold mb-3">Email template test</h2>
-    <p class="small text-light-muted">Sends a branded Nirmala Astrology test message. Requires <code>App_Data/smtp.local.config</code> (mailbox password — never commit it).</p>
-    @if (TempData["SuccessMessage"] != null)
-    {
-        <div class="alert alert-success">@TempData["SuccessMessage"]</div>
-    }
-    @if (TempData["ErrorMessage"] != null)
-    {
-        <div class="alert alert-danger">@TempData["ErrorMessage"]</div>
-    }
-    @using (Html.BeginForm("SendTestEmail", "Dashboard", new { area = "Admin" }, FormMethod.Post))
-    {
-        @Html.AntiForgeryToken()
-        <div class="row g-2 align-items-end">
-            <div class="col-md-6">
-                <label class="form-label text-light">To</label>
-                <input name="to" class="form-control glass-input" type="email" value="kumarbirinder@gmail.com" required />
+<!-- Desktop Software Suite (Exact VB.NET AppNavigation.vb Parity) -->
+<div class="portal-card mb-4">
+    <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-grid-1x2-fill text-danger me-2"></i>Desktop Jyotish Software Modules (Full Unrestricted Access)</h2>
+    <div class="row g-2">
+        @{
+            var deskModules = new[]
+            {
+                new { Name = "Detailed Horoscope", Url = "/Kundli?mode=DETAILED", Icon = "bi-book-half" },
+                new { Name = "Medium Horoscope", Url = "/Kundli?mode=MEDIUM", Icon = "bi-file-earmark-text" },
+                new { Name = "Kundli", Url = "/Kundli", Icon = "bi-compass-fill" },
+                new { Name = "Varsh Phal", Url = "/VarshPhal", Icon = "bi-sun-fill" },
+                new { Name = "Match Making", Url = "/MatchMaking", Icon = "bi-hearts" },
+                new { Name = "Prashan Kundli", Url = "/Kundli?mode=PRASHAN", Icon = "bi-question-diamond-fill" },
+                new { Name = "Muhurat", Url = "/Muhurat", Icon = "bi-clock-history" },
+                new { Name = "Vivah Muhurta", Url = "/VivahMuhurta", Icon = "bi-gem" },
+                new { Name = "Panchang", Url = "/Panchang", Icon = "bi-calendar2-week-fill" },
+                new { Name = "Numerology", Url = "/Numerology", Icon = "bi-123" },
+                new { Name = "Palmistry", Url = "/Palmistry", Icon = "bi-hand-index-thumb-fill" },
+                new { Name = "Yog Research", Url = "/Research", Icon = "bi-search-heart" },
+                new { Name = "Lal Kitab", Url = "/LalKitab", Icon = "bi-journal-bookmark-fill" },
+                new { Name = "Gochar", Url = "/Gochar", Icon = "bi-globe2" },
+                new { Name = "Bio-Rhythms", Url = "/BioRhythms", Icon = "bi-activity" },
+                new { Name = "Graphology", Url = "/Graphology", Icon = "bi-pen-fill" },
+                new { Name = "Search Record", Url = "/Records", Icon = "bi-database-fill-check" },
+                new { Name = "Vastu Shastra", Url = "/Vastu", Icon = "bi-bounding-box-circles" }
+            };
+        }
+        @foreach (var d in deskModules)
+        {
+            <div class="col-6 col-md-4 col-lg-2">
+                <a href="@d.Url" class="btn btn-outline-secondary btn-sm w-100 text-start d-flex align-items-center gap-2 py-2">
+                    <i class="bi @d.Icon text-danger"></i><span class="text-truncate">@d.Name</span>
+                </a>
             </div>
-            <div class="col-md-3">
-                <button type="submit" class="btn btn-gold">Send test email</button>
+        }
+    </div>
+</div>
+
+<!-- Admin Management Shortcuts + Recent Audit Log -->
+<div class="row g-4">
+    <div class="col-lg-5">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-gear-wide-connected text-danger me-2"></i>Portal Management</h2>
+            <div class="list-group list-group-flush small">
+                <a href="/Admin/Users" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-people-fill text-danger me-2"></i>Users &amp; 5-Tier Roles</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/Plans" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-credit-card-2-front-fill text-danger me-2"></i>Subscription Plans &amp; Payments</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/Articles" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-newspaper text-danger me-2"></i>Articles &amp; Blog CMS</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/Mantras" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-file-earmark-code-fill text-danger me-2"></i>Mantra JSON Editor (/data/mantras.json)</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/MasterData" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-geo-alt-fill text-danger me-2"></i>Places / Atlas &amp; Master Data</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/AccessConfig" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-sliders text-danger me-2"></i>Free vs Paid Field Matrix &amp; Menus</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/Appointments" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-calendar-check-fill text-danger me-2"></i>Appointments Queue</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/Audit" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-shield-check text-danger me-2"></i>Security &amp; Audit Logs</span><i class="bi bi-chevron-right"></i></a>
+                <a href="/Admin/Settings" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-gear-fill text-danger me-2"></i>Portal Settings (Limits, Payment, SEO)</span><i class="bi bi-chevron-right"></i></a>
             </div>
         </div>
-    }
-</section>
-
-<section class="glass-card p-4">
-    <h2 class="h5 text-gold mb-3">Report permissions</h2>
-    <div class="table-responsive">
-        <table class="table table-dark table-sm app-table">
-            <thead><tr><th>Code</th><th>Name</th><th>Public</th><th>Admin</th><th>Enabled</th></tr></thead>
-            <tbody>
-            @if (reports != null)
-            {
-                foreach (var r in reports)
-                {
-                    <tr>
-                        <td>@r.ReportCode</td>
-                        <td>@r.ReportName</td>
-                        <td>@(r.PublicAllowed ? "Yes" : "No")</td>
-                        <td>@(r.AdminAllowed ? "Yes" : "No")</td>
-                        <td>@(r.IsEnabled ? "Yes" : "No")</td>
-                    </tr>
-                }
-            }
-            </tbody>
-        </table>
     </div>
-</section>
+
+    <div class="col-lg-7">
+        <div class="portal-card h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-shield-check text-danger me-2"></i>Recent Audit Activity</h2>
+                <a href="/Admin/Audit" class="small text-decoration-none">View all</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0 small">
+                    <thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Entity</th></tr></thead>
+                    <tbody>
+                        @if (audits.Count == 0)
+                        {
+                            <tr><td colspan="4" class="text-center text-muted py-3">No audit events recorded yet.</td></tr>
+                        }
+                        else
+                        {
+                            foreach (var a in audits)
+                            {
+                                <tr>
+                                    <td class="text-muted">@a.CreatedAt.ToString("dd MMM HH:mm")</td>
+                                    <td class="fw-semibold">@a.ActorName</td>
+                                    <td><span class="badge bg-light text-dark border">@a.Action</span></td>
+                                    <td class="text-muted">@a.EntityType @a.EntityId</td>
+                                </tr>
+                            }
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

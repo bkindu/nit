@@ -1,0 +1,196 @@
+/* Role-filtered Kundli print / Puppeteer PDF — A4 flow, full-width readings */
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
+
+:root {
+  --print-ink: #222;
+  --print-accent: #7a2d16;
+  --print-border: #9b6c42;
+  --print-bg: #fffef8;
+  --print-soft: rgba(255, 248, 223, 0.85);
+}
+
+@page {
+  size: A4 portrait;
+  margin: 14mm 10mm 16mm 10mm;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #fff;
+  color: var(--print-ink);
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', Poppins, sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.35;
+  -webkit-print-color-adjust: exact !important;
+  print-color-adjust: exact !important;
+}
+
+.print-shell {
+  max-width: 190mm;
+  margin: 0 auto;
+  padding: 8mm 4mm 12mm;
+  background: var(--print-bg);
+}
+
+.print-toolbar {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+  margin-bottom: 12px;
+}
+
+.print-header-meta {
+  text-align: center;
+  margin-bottom: 6mm;
+  border-bottom: 1px solid var(--print-border);
+  padding-bottom: 3mm;
+}
+
+.print-header-meta h1 {
+  margin: 0 0 2mm;
+  color: var(--print-accent);
+  font-size: 16pt;
+}
+
+.print-header-meta .meta {
+  font-size: 9pt;
+  color: #444;
+}
+
+.print-section {
+  margin: 4mm 0 3mm;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.print-section h2 {
+  color: var(--print-accent);
+  font-size: 11pt;
+  margin: 0 0 2mm;
+  border-bottom: 1px solid var(--print-border);
+  padding-bottom: 1mm;
+  break-after: avoid;
+  page-break-after: avoid;
+}
+
+.print-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  margin-bottom: 3mm;
+  background: var(--print-soft);
+  font-size: 8.5pt;
+}
+
+.print-table thead {
+  display: table-header-group;
+}
+
+.print-table tr {
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.print-table th,
+.print-table td {
+  border: 1px solid var(--print-border);
+  padding: 1.2mm 1.5mm;
+  vertical-align: top;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+}
+
+.print-table th {
+  color: var(--print-accent);
+  background: rgba(154, 108, 66, 0.14);
+  font-weight: 700;
+}
+
+/* Full-width reading blocks — never multi-column in print */
+.print-reading-stack {
+  display: block;
+  width: 100%;
+}
+
+.print-reading-card {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0 0 3mm;
+  padding: 2.5mm 3mm;
+  border: 1px solid var(--print-border);
+  background: #fff;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.print-reading-card strong {
+  display: block;
+  color: var(--print-accent);
+  margin-bottom: 1.5mm;
+  font-size: 9.5pt;
+}
+
+.print-chart-block {
+  width: 100%;
+  max-width: 140mm;
+  margin: 3mm auto;
+  aspect-ratio: 1 / 1;
+  page-break-inside: avoid;
+  break-inside: avoid;
+}
+
+.print-chart-block img,
+.print-chart-block svg {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: contain;
+  display: block;
+  aspect-ratio: 1 / 1;
+}
+
+.print-kv {
+  width: 100%;
+}
+
+.role-badge {
+  display: inline-block;
+  font-size: 8pt;
+  padding: 1mm 2mm;
+  border: 1px solid var(--print-border);
+  color: var(--print-accent);
+  margin-top: 1mm;
+}
+
+@media screen {
+  body {
+    background: #555;
+  }
+  .print-shell {
+    box-shadow: 0 0 24px rgba(0, 0, 0, 0.35);
+    min-height: 297mm;
+  }
+}
+
+@media print {
+  .print-toolbar,
+  .no-print {
+    display: none !important;
+  }
+
+  .print-shell {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  a[href]::after {
+    content: none !important;
+  }
+}

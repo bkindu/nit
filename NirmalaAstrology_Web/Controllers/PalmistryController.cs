@@ -1,20 +1,26 @@
 using System;
 using System.Web.Mvc;
 using System.Web.SessionState;
-using NirmalaAstrology_Web.Filters;
 using NirmalaAstrology_Web.Services;
 using NirmalaAstrology_Web.ViewModels;
 
 namespace NirmalaAstrology_Web.Controllers
 {
-    [AdminAuthorize]
+    /// <summary>
+    /// Palmistry module — open to all tiers with server-side Free vs Paid gating.
+    /// Free/Guest gets overview of first 2 selected palm features; Paid/Admin gets full readings + Mounts/Lucky/Remedies.
+    /// </summary>
     [SessionState(SessionStateBehavior.Required)]
     public class PalmistryController : Controller
     {
+        private readonly TierAccessService _tier = new TierAccessService();
+
         [HttpGet]
         public ActionResult Index()
         {
             ViewBag.Title = "Palmistry";
+            var access = _tier.ResolveCurrentUser(HttpContext);
+            ViewBag.FullAccess = _tier.IsFieldUnlocked(access, "Palmistry", "deep_interpretation");
             var model = new PalmistryViewModel();
             FillLists(model);
             PrefillName(model);
@@ -26,8 +32,19 @@ namespace NirmalaAstrology_Web.Controllers
         public ActionResult Index(PalmistryViewModel model)
         {
             ViewBag.Title = "Palmistry";
+            var access = _tier.ResolveCurrentUser(HttpContext);
+            bool fullAccess = _tier.IsFieldUnlocked(access, "Palmistry", "deep_interpretation");
+            ViewBag.FullAccess = fullAccess;
+
             if (model == null) model = new PalmistryViewModel();
             FillLists(model);
+
+            string limitMsg;
+            if (!_tier.TryConsumeCalculationQuota(access, "PALMISTRY", out limitMsg))
+            {
+                TempData["ErrorMessage"] = limitMsg;
+                return RedirectToAction("Index", "Pricing");
+            }
 
             var hasSelection =
                 (model.SelectedIds != null && model.SelectedIds.Length > 0) ||
@@ -47,9 +64,16 @@ namespace NirmalaAstrology_Web.Controllers
                 model.Result = service.Build(
                     model.NativeName,
                     model.SelectedIds,
-                    model.MountCode,
-                    model.LuckyCode,
-                    model.RemedyCode);
+                    fullAccess ? model.MountCode : null,
+                    fullAccess ? model.LuckyCode : null,
+                    fullAccess ? model.RemedyCode : null);
+
+                // Server-side Free tier limit: return first 2 feature readings only
+                if (!fullAccess && model.Result != null && model.Result.Sections != null && model.Result.Sections.Count > 2)
+                {
+                    ViewBag.LockedFeatureCount = model.Result.Sections.Count - 2;
+                    model.Result.Sections = model.Result.Sections.GetRange(0, 2);
+                }
             }
             catch (Exception ex)
             {

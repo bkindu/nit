@@ -1,159 +1,11 @@
 @using NirmalaAstrology_Web.Models
+@using NirmalaAstrology_Web.Helpers
 @model NumerologyViewModel
 
 @{
     ViewBag.Title = "Numerology Calculator - Nirmala Astrology";
     Layout = "~/Views/Shared/_Layout.cshtml";
 }
-
-<style>
-    .numerology-form-section {
-        padding: 50px 0 30px;
-    }
-    .numerology-form-card {
-        background: #fff;
-        border-radius: 20px;
-        padding: 40px;
-        box-shadow: 0 5px 30px rgba(0,0,0,0.08);
-        border: 1px solid rgba(74, 20, 140, 0.05);
-        max-width: 650px;
-        margin: 0 auto;
-    }
-    .numerology-form-card .form-label {
-        font-family: 'Poppins', sans-serif;
-        font-weight: 500;
-        color: var(--primary-dark);
-        font-size: 0.92rem;
-        margin-bottom: 6px;
-    }
-    .numerology-form-card .form-control {
-        border: 1.5px solid #e0d5f0;
-        border-radius: 12px;
-        padding: 14px 18px;
-        font-size: 1rem;
-        transition: all 0.3s ease;
-        background: #fdfcff;
-    }
-    .numerology-form-card .form-control:focus {
-        border-color: var(--primary);
-        box-shadow: 0 0 0 3px rgba(74, 20, 140, 0.1);
-    }
-    .numerology-results-section {
-        padding: 30px 0 80px;
-    }
-    .number-result-card {
-        background: #fff;
-        border-radius: 20px;
-        padding: 35px 30px;
-        box-shadow: 0 5px 25px rgba(0,0,0,0.06);
-        border: 1px solid rgba(74, 20, 140, 0.05);
-        margin-bottom: 30px;
-        transition: all 0.4s ease;
-        height: 100%;
-        position: relative;
-        overflow: hidden;
-    }
-    .number-result-card::before {
-        content: '';
-        position: absolute;
-        top: 0;
-        left: 0;
-        width: 4px;
-        height: 100%;
-    }
-    .number-result-card:hover {
-        transform: translateY(-6px);
-        box-shadow: 0 12px 40px rgba(74, 20, 140, 0.12);
-    }
-    .nrc-header {
-        display: flex;
-        align-items: center;
-        gap: 18px;
-        margin-bottom: 18px;
-    }
-    .nrc-number {
-        width: 70px;
-        height: 70px;
-        min-width: 70px;
-        border-radius: 18px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-family: 'Poppins', sans-serif;
-        font-weight: 800;
-        font-size: 2rem;
-        color: #fff;
-    }
-    .nrc-title {
-        font-family: 'Poppins', sans-serif;
-        font-weight: 700;
-        color: var(--primary-dark);
-        font-size: 1.15rem;
-        margin-bottom: 3px;
-    }
-    .nrc-subtitle {
-        font-size: 0.82rem;
-        color: #aaa;
-    }
-    .nrc-interpretation {
-        color: #555;
-        line-height: 1.8;
-        font-size: 0.95rem;
-    }
-    .nrc-interpretation strong {
-        color: var(--primary);
-    }
-
-    /* Number color coding */
-    .num-1::before, .num-1 .nrc-number { background: linear-gradient(135deg, #FF4136, #c0392b); }
-    .num-2::before, .num-2 .nrc-number { background: linear-gradient(135deg, #B10DC9, #8e44ad); }
-    .num-3::before, .num-3 .nrc-number { background: linear-gradient(135deg, #FFDC00, #f39c12); }
-    .num-4::before, .num-4 .nrc-number { background: linear-gradient(135deg, #0074D9, #2980b9); }
-    .num-5::before, .num-5 .nrc-number { background: linear-gradient(135deg, #39CCCC, #16a085); }
-    .num-6::before, .num-6 .nrc-number { background: linear-gradient(135deg, #2ECC40, #27ae60); }
-    .num-7::before, .num-7 .nrc-number { background: linear-gradient(135deg, #85144b, #6c3483); }
-    .num-8::before, .num-8 .nrc-number { background: linear-gradient(135deg, #4a148c, #311b92); }
-    .num-9::before, .num-9 .nrc-number { background: linear-gradient(135deg, #FF851B, #d35400); }
-    .num-11::before, .num-11 .nrc-number { background: linear-gradient(135deg, #ffd700, #daa520); }
-    .num-22::before, .num-22 .nrc-number { background: linear-gradient(135deg, #ffd700, #b8860b); }
-    .num-33::before, .num-33 .nrc-number { background: linear-gradient(135deg, #ffd700, #996515); }
-
-    /* Mystical decoration */
-    .mystical-deco {
-        text-align: center;
-        margin-bottom: 40px;
-        position: relative;
-    }
-    .mystical-deco .sacred-geometry {
-        font-size: 4rem;
-        color: var(--accent);
-        opacity: 0.15;
-        position: absolute;
-        top: -20px;
-        left: 50%;
-        transform: translateX(-50%);
-        z-index: 0;
-    }
-    .mystical-deco .deco-text {
-        position: relative;
-        z-index: 1;
-        font-family: 'Poppins', sans-serif;
-        font-size: 1.1rem;
-        color: var(--primary);
-        font-weight: 600;
-    }
-    .mystical-deco .deco-sub {
-        position: relative;
-        z-index: 1;
-        font-size: 0.9rem;
-        color: #888;
-    }
-
-    @@media (max-width: 576px) {
-        .numerology-form-card { padding: 25px 20px; }
-        .number-result-card { padding: 25px 20px; }
-    }
-</style>
 
 <!-- Page Header -->
 <section class="page-header-banner">
@@ -311,7 +163,7 @@
             @if (fullAccess)
             {
             <div class="number-result-card mt-4">
-                <h4 class="nrc-title">Admin â€” extended name analysis</h4>
+                <h4 class="nrc-title">Pro &mdash; Extended Name Analysis</h4>
                 <table class="table table-sm">
                     <tr><th>Compound Name Number</th><td>@Model.Result.CompoundNameNumber</td></tr>
                     <tr><th>Master Number</th><td>@Model.Result.MasterNumberText</td></tr>
@@ -344,13 +196,15 @@
             }
             else
             {
-                <div class="alert alert-info mt-4">Full numerology (pyramid, planes, essence, pinnacles) is available to Admin only. Use <a href="@Url.Action("BasicNumerology", "PublicReport")">Basic Numerology PDF</a> for a letterhead export of core numbers.</div>
+                <div class="mt-4">
+                    @Html.PremiumLockOverlay("Extended Numerology — Name Pyramid, Planes, Essence & Pinnacles", "Free users see Mulank, Bhagyank, Destiny, Soul Urge & Personality numbers. Upgrade to Jyotish Pro to unlock Name Pyramid, Planes of Expression, Essence Periods, Pinnacles & Challenges.")
+                </div>
             }
 
             <div class="text-center mt-4">
-                <a href="@Url.Action("Index", "PublicReport")" class="btn btn-outline-gold btn-lg me-2">Reports &amp; Pricing</a>
-                <a href="@Url.Action("Index", "Home")#kundli-section" class="btn btn-primary-custom btn-lg">
-                    <i class="fas fa-dharmachakra me-2"></i>Also Get Your Basic Kundli
+                <a href="/Pricing" class="btn btn-gold me-2"><i class="bi bi-stars me-1"></i>Plans &amp; Pricing</a>
+                <a href="/Kundli" class="btn btn-outline-danger">
+                    <i class="bi bi-compass-fill me-1"></i>Generate North Indian Kundali
                 </a>
             </div>
         </div>

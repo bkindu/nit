@@ -1,0 +1,186 @@
+﻿@model Core.Calculations.FullDailyPanchang
+@using NirmalaAstrology_Web.Helpers
+@{
+    ViewBag.Title = "Daily Panchang";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    var isHi = Html.IsHindi();
+    var dateIso = (ViewBag.SelectedDateIso as string) ?? DateTime.Today.ToString("yyyy-MM-dd");
+    var swiss = ViewBag.Swiss as Core.Calculations.Swiss.PanchangResult;
+    var swissError = ViewBag.SwissError as string;
+    var nowLocal = swiss != null ? DateTime.UtcNow.AddHours(swiss.TimeZone) : DateTime.MinValue;
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color: var(--maroon);"><i class="bi bi-calendar2-week-fill text-danger me-2"></i>@(isHi ? "संपूर्ण दैनिक पंचांग" : "Complete Vedic Daily Panchang")</h1>
+        <small class="text-muted">@Model.PlaceName, @Model.Country &bull; @Model.DateText &bull; @(isHi ? Model.VaarNameHi : Model.VaarName)</small>
+        <div class="small mt-1">
+            @if (swiss != null)
+            {
+                <span class="badge bg-success-subtle text-success" title="Lahiri ayanamsa, DrikPanchang style sunrise">Swiss Ephemeris</span>
+            }
+            else
+            {
+                <span class="badge bg-secondary-subtle text-secondary" title="@swissError">Standard engine</span>
+            }
+        </div>
+    </div>
+    <form method="get" action="/Panchang" class="d-flex align-items-center gap-2 flex-wrap">
+        <input type="date" name="date" class="form-control form-control-sm" value="@dateIso" onchange="this.form.submit()" />
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#globalLocationModal">
+            <i class="bi bi-geo-alt-fill text-danger me-1"></i>@Model.PlaceName
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>@Html.T("common.print", "Print")</button>
+    </form>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-4 col-xl-3">
+        <div class="portal-card h-100">
+            <div class="panchang-metric-label">@Html.T("panchang.tithi", "Tithi")</div>
+            <div class="h5 fw-bold mt-1" style="color:var(--maroon);">@Model.Tithi.Name</div>
+            <div class="small text-muted">@Model.Paksha Paksha</div>
+            <div class="small mt-2"><strong>Start:</strong> @Model.Tithi.StartText<br /><strong>End:</strong> @Model.Tithi.EndText</div>
+            @if (Model.NextTithi != null)
+            {
+                <div class="badge bg-success-subtle text-success mt-2">Next: @Model.NextTithi.Name</div>
+            }
+        </div>
+    </div>
+    <div class="col-md-4 col-xl-3">
+        <div class="portal-card h-100">
+            <div class="panchang-metric-label">@Html.T("panchang.nakshatra", "Nakshatra")</div>
+            <div class="h5 fw-bold mt-1" style="color:var(--maroon);">@Model.Nakshatra.Name</div>
+            <div class="small text-muted">Pada @Model.NakshatraPada &bull; Lord: @Model.NakshatraLord</div>
+            <div class="small mt-2"><strong>Start:</strong> @Model.Nakshatra.StartText<br /><strong>End:</strong> @Model.Nakshatra.EndText</div>
+            @if (Model.NextNakshatra != null)
+            {
+                <div class="badge bg-success-subtle text-success mt-2">Next: @Model.NextNakshatra.Name</div>
+            }
+        </div>
+    </div>
+    <div class="col-md-4 col-xl-3">
+        <div class="portal-card h-100">
+            <div class="panchang-metric-label">@Html.T("panchang.yoga", "Yoga") &amp; @Html.T("panchang.karana", "Karana")</div>
+            <div class="h5 fw-bold mt-1" style="color:var(--maroon);">@Model.Yoga.Name</div>
+            <div class="small text-muted mb-2">Until @Model.Yoga.EndText</div>
+            @foreach (var k in Model.Karanas)
+            {
+                <div class="small border-top pt-1 mt-1"><strong>Karana: @k.Name</strong><br /><span class="text-muted">@k.StartText – @k.EndText</span></div>
+            }
+        </div>
+    </div>
+    <div class="col-md-12 col-xl-3">
+        <div class="portal-card h-100">
+            <div class="panchang-metric-label">Sun, Moon &amp; Calendar</div>
+            <div class="small mt-2">
+                <div><strong>Sunrise:</strong> @Model.Sunrise &bull; <strong>Sunset:</strong> @Model.Sunset</div>
+                <div><strong>Moonrise:</strong> @Model.Moonrise &bull; <strong>Moonset:</strong> @Model.Moonset</div>
+                <hr class="my-2" />
+                <div><strong>Amanta:</strong> @Model.AmantaMaas &bull; <strong>Purnimanta:</strong> @Model.PurnimantaMaas</div>
+                <div><strong>Vikram Samvat:</strong> @Model.VikramSamvat &bull; <strong>Shaka:</strong> @Model.ShakaSamvat</div>
+                <div><strong>Moon Sign:</strong> @(isHi ? Model.MoonSignHi : Model.MoonSign)</div>
+                <div><strong>Sun Sign:</strong> @(isHi ? Model.SunSignHi : Model.SunSign)</div>
+                <div><strong>Dinman:</strong> @Model.Dinman</div>
+                @if (swiss != null)
+                {
+                    <div><strong>Ratrimaan:</strong> @swiss.RatrimaanGhatyadi Ghatyadi (@swiss.RatrimaanText)</div>
+                    <div><strong>Ayanamsa (Lahiri):</strong> @swiss.AyanamsaText</div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Muhurat & Inauspicious Windows -->
+<div class="portal-card mb-4">
+    <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-clock-fill text-danger me-2"></i>Auspicious &amp; Inauspicious Muhurat Timings</h2>
+    <div class="row g-3">
+        @{
+            var wins = new[]
+            {
+                new { W = Model.AbhijitMuhurta, Cls = "border-success text-success", Tag = "Auspicious" },
+                new { W = Model.RahuKaal, Cls = "border-danger text-danger", Tag = "Avoid" },
+                new { W = Model.GulikaKaal, Cls = "border-warning text-warning-emphasis", Tag = "Caution" },
+                new { W = Model.Yamaganda, Cls = "border-secondary text-secondary", Tag = "Avoid" }
+            };
+        }
+        @foreach (var item in wins)
+        {
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 rounded border @item.Cls h-100" data-slot-start="@item.W.StartHour" data-slot-end="@item.W.EndHour">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong class="small">@(isHi && !string.IsNullOrEmpty(item.W.NameHi) ? item.W.NameHi : item.W.Name)</strong>
+                        <span class="badge bg-danger live-now-badge d-none">CURRENT</span>
+                    </div>
+                    <div class="fw-semibold">@item.W.StartText – @item.W.EndText</div>
+                    <div class="small text-muted">@item.Tag</div>
+                </div>
+            </div>
+        }
+        @if (swiss != null && swiss.BrahmaMuhurta != null)
+        {
+            <div class="col-sm-6 col-lg-3">
+                <div class="p-3 rounded border border-success text-success h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <strong class="small">@(isHi ? swiss.BrahmaMuhurta.NameHi : swiss.BrahmaMuhurta.Name)</strong>
+                    </div>
+                    <div class="fw-semibold">@swiss.BrahmaMuhurta.Start.Display – @swiss.BrahmaMuhurta.End.Display</div>
+                    <div class="small text-muted">Auspicious</div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- Day & Night Choghadiya -->
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-sun-fill text-warning me-2"></i>@Html.T("panchang.choghadiyaDay", "Day Choghadiya")</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>#</th><th>Choghadiya</th><th>Timing</th><th>Nature</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.DayChoghadiya)
+                        {
+                            var b = s.Quality == "Good" ? "bg-success" : (s.Quality == "Neutral" ? "bg-warning text-dark" : "bg-danger");
+                            var sw = swiss != null && s.Index <= swiss.DayChoghadiya.Count ? swiss.DayChoghadiya[s.Index - 1] : null;
+                            var nowCls = sw != null && nowLocal >= sw.Start.Local && nowLocal < sw.End.Local ? "" : " d-none";
+                            <tr data-slot-start="@s.StartHour" data-slot-end="@s.EndHour">
+                                <td>@s.Index</td>
+                                <td class="fw-semibold">@(isHi ? s.NameHi : s.Name) <span class="badge bg-danger live-now-badge ms-1@(nowCls)">NOW</span></td>
+                                <td class="small">@s.StartText – @s.EndText</td>
+                                <td><span class="badge @b">@s.Quality</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-moon-stars-fill text-primary me-2"></i>@Html.T("panchang.choghadiyaNight", "Night Choghadiya")</h2>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead><tr><th>#</th><th>Choghadiya</th><th>Timing</th><th>Nature</th></tr></thead>
+                    <tbody>
+                        @foreach (var s in Model.NightChoghadiya)
+                        {
+                            var b = s.Quality == "Good" ? "bg-success" : (s.Quality == "Neutral" ? "bg-warning text-dark" : "bg-danger");
+                            var sw = swiss != null && s.Index <= swiss.NightChoghadiya.Count ? swiss.NightChoghadiya[s.Index - 1] : null;
+                            var nowCls = sw != null && nowLocal >= sw.Start.Local && nowLocal < sw.End.Local ? "" : " d-none";
+                            <tr data-slot-start="@s.StartHour" data-slot-end="@s.EndHour">
+                                <td>@s.Index</td>
+                                <td class="fw-semibold">@(isHi ? s.NameHi : s.Name) <span class="badge bg-danger live-now-badge ms-1@(nowCls)">NOW</span></td>
+                                <td class="small">@s.StartText – @s.EndText</td>
+                                <td><span class="badge @b">@s.Quality</span></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>

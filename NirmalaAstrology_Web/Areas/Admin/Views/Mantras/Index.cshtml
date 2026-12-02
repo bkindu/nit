@@ -1,0 +1,60 @@
+@model NirmalaAstrology_Web.Models.MantraDataset
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Mantra JSON Editor";
+    string rawJson = ViewBag.RawJson as string ?? "{}";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-file-earmark-code-fill text-danger me-2"></i>Mantra JSON Manager (<code>/data/mantras.json</code>)</h1>
+        <small class="text-muted">Edit directly or upload a validated JSON file. Saving updates <code>/data/mantras.json</code> and mirrors to <code>tbl_mantra</code>.</small>
+    </div>
+    <a href="/Mantras" class="btn btn-sm btn-outline-danger" target="_blank"><i class="bi bi-box-arrow-up-right me-1"></i>Preview Mantra Page</a>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="portal-card">
+            <h2 class="h6 fw-bold mb-2">Live JSON Editor</h2>
+            @using (Html.BeginForm("SaveJson", "Mantras", new { area = "Admin" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <textarea name="rawJson" rows="22" class="form-control font-monospace small mb-3" spellcheck="false">@rawJson</textarea>
+                <div class="d-flex justify-content-between align-items-center">
+                    <span class="small text-muted">Path: <code>@ViewBag.JsonPath</code></span>
+                    <button type="submit" class="btn btn-gold btn-sm px-4"><i class="bi bi-check2-circle me-1"></i>Validate, Save &amp; Sync</button>
+                </div>
+            }
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="portal-card mb-3">
+            <h2 class="h6 fw-bold mb-2">Upload Replacement <code>mantras.json</code></h2>
+            @using (Html.BeginForm("UploadJson", "Mantras", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-flex gap-2" }))
+            {
+                @Html.AntiForgeryToken()
+                <input type="file" name="jsonFile" accept=".json,application/json" class="form-control form-control-sm" required />
+                <button type="submit" class="btn btn-outline-danger btn-sm">Upload</button>
+            }
+        </div>
+
+        <div class="portal-card">
+            <h2 class="h6 fw-bold mb-2">Active Mantras (@Model.mantras.Count)</h2>
+            <div class="list-group list-group-flush small">
+                @foreach (var m in Model.mantras)
+                {
+                    <div class="list-group-item px-0">
+                        <div class="d-flex justify-content-between">
+                            <strong>#@m.id @m.title</strong>
+                            <span class="badge bg-warning text-dark">@m.day (@m.count)</span>
+                        </div>
+                        <div class="text-muted">@m.deity</div>
+                        <div class="text-danger">@m.sanskrit</div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>

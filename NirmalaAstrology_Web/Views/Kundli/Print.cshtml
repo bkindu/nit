@@ -1,0 +1,380 @@
+@model NirmalaAstrology_Web.ViewModels.KundliPrintViewModel
+@using NirmalaAstrology_Web.Services
+@using NirmalaAstrology_Web.Models
+@using System.Linq
+@{
+    Layout = null;
+    var d = Model.Workflow != null ? Model.Workflow.Details : null;
+    var p = d != null ? d.Panchang : null;
+    var db = d != null ? d.DatabaseContent : null;
+    var calc = Model.Workflow != null ? Model.Workflow.Calculation : null;
+}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Kundli Print — @Model.NativeName</title>
+    <link href="~/Content/css/kundli-print-report.css?v=1.0" rel="stylesheet" />
+</head>
+<body data-role="@Model.Role" data-autoprint="@(Model.AutoPrint ? "1" : "0")">
+    <div class="print-toolbar no-print">
+        <button type="button" onclick="window.print()">Print / Save as PDF</button>
+        <button type="button" onclick="window.close()">Close</button>
+        <span class="role-badge">Role: @Model.Role@(Model.LimitedPublic ? " (limited)" : " (full)")</span>
+    </div>
+
+    <div class="print-shell">
+        <header class="print-header-meta">
+            <h1>Nirmala Astrology — Horoscope</h1>
+            <div class="meta">
+                <strong>@Model.NativeName</strong>
+                · @Model.Gender
+                · DOB @Model.BirthDateLabel
+                · Time @Model.BirthTimeLabel
+                · @Model.PlaceLabel
+            </div>
+            <div class="meta role-badge no-print">Role: @Model.Role · @(Model.LimitedPublic ? "limited sections" : "full detailed report")</div>
+        </header>
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.BirthData))
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.BirthData">
+                <h2>BIRTH DATA</h2>
+                <table class="print-table print-kv">
+                    <tbody>
+                        <tr><th>DATE OF BIRTH</th><td>@Model.BirthDateLabel</td><th>BIRTH TIME</th><td>@Model.BirthTimeLabel</td></tr>
+                        <tr><th>DAY (Eng)</th><td>@Model.DayOfWeek</td><th>BIRTH PLACE</th><td>@Model.PlaceLabel</td></tr>
+                        <tr><th>LONGITUDE</th><td>@Model.LongitudeLabel</td><th>LATITUDE</th><td>@Model.LatitudeLabel</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.Calendarical) && p != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.Calendarical">
+                <h2>CALENDARICAL TERMS (NORTH INDIAN)</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>SAMVATSAR</th><td>@(p.Samvatsar ?? "-")</td><th>VIKRAMI SAMVAT</th><td>@(p.VikramiSamvat > 0 ? p.VikramiSamvat.ToString() : "-")</td></tr>
+                    <tr><th>SAKA SAMVAT</th><td>@(p.SakaSamvat > 0 ? p.SakaSamvat.ToString() : "-")</td><th>AYAN</th><td>@(p.Ayan ?? "-")</td></tr>
+                    <tr><th>GOLA</th><td>@(p.Gola ?? "-")</td><th>RITU</th><td>@(p.Ritu ?? "-")</td></tr>
+                    <tr><th>SAUR MAAS</th><td>@(p.SaurMaas ?? "-")</td><th>PAKSHA</th><td>@(p.Paksha ?? "-")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.SuryodayaPanchang) && p != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.SuryodayaPanchang">
+                <h2>SURYODYA KAALIK PANCHANG</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>TITHI</th><td>@(p.SunriseTithi ?? p.Tithi ?? "-")</td><th>SUN RISE</th><td>@(p.Sunrise ?? "-")</td></tr>
+                    <tr><th>NAKSHATRA</th><td>@(p.SunriseNakshatra ?? p.Nakshatra ?? "-")</td><th>SUN SET</th><td>@(p.Sunset ?? "-")</td></tr>
+                    <tr><th>YOGA</th><td>@(p.SunriseYoga ?? p.Yoga ?? "-")</td><th>ISHATKAL</th><td>@(p.Ishtakal ?? "-")</td></tr>
+                    <tr><th>KARAN</th><td>@(p.SunriseKaran ?? p.Karan ?? "-")</td><th>DINMAN</th><td>@(p.Dinman ?? "-")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.TaatkalikPanchang) && p != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.TaatkalikPanchang">
+                <h2>TAATKALIK PANCHANG (CURRENT)</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>TITHI</th><td>@(p.Tithi ?? "-")</td><th>Bhukat</th><td>@(p.TithiBhukat ?? "-")</td><th>Bhogya</th><td>@(p.TithiBhogya ?? "-")</td></tr>
+                    <tr><th>VAAR</th><td>@(p.VaarHindu ?? p.VaarEnglish ?? "-")</td><th>YOGA</th><td>@(p.Yoga ?? "-")</td><th>KARAN</th><td>@(p.Karan ?? "-")</td></tr>
+                    <tr><th>NAKSHATRA</th><td>@(p.Nakshatra ?? "-")</td><th>CHARAN</th><td>@p.NakshatraPada</td><th>BHABHOG</th><td>@(p.Bhabhog ?? "48000 Vikala")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.HoraChakram) && p != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.HoraChakram">
+                <h2>HORA CHAKRAM</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>RASHI</th><td>@(p.HoraRashi ?? p.Rashi ?? "-")</td><th>RASHIPATI</th><td>@(p.HoraRashiLord ?? "-")</td></tr>
+                    <tr><th>YONI</th><td>@(p.HoraYoni ?? "-")</td><th>GANA</th><td>@(p.HoraGana ?? "-")</td></tr>
+                    <tr><th>NADI</th><td>@(p.HoraNadi ?? "-")</td><th>PAYA</th><td>@(p.HoraPaya ?? p.Paya ?? "-")</td></tr>
+                    <tr><th>NAME LETTER</th><td>@(p.HoraNameLetter ?? "-")</td><th>SUN SIGN</th><td>@(p.HoraSunSign ?? p.SunSign ?? "-")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.GhatChakram) && p != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.GhatChakram">
+                <h2>GHAT CHAKRAM</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>MAAS</th><td>@(p.GhatMaas ?? p.SaurMaas ?? "-")</td><th>TITHIES</th><td>@(p.GhatTithies ?? "-")</td></tr>
+                    <tr><th>VAAR</th><td>@(p.GhatVaar ?? "-")</td><th>NAKSHATAR</th><td>@(p.GhatNakshatra ?? "-")</td></tr>
+                    <tr><th>YOG</th><td>@(p.GhatYog ?? "-")</td><th>KARAN</th><td>@(p.GhatKaran ?? "-")</td></tr>
+                    <tr><th>PRAHAR</th><td>@(p.GhatPrahar ?? "-")</td><th>LAGAN</th><td>@(p.GhatLagan ?? (calc != null ? calc.AscendantRashiName : "-"))</td></tr>
+                    <tr><th>PLANETS</th><td colspan="3">@(p.GhatPlanetPositions ?? "-")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.Miscellaneous) && p != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.Miscellaneous">
+                <h2>MISCELLANEOUS DATA</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>APPARENT NOON</th><td>@(p.ApparentNoon ?? "-")</td><th>G.M.T.</th><td>@(p.Gmt ?? "-")</td></tr>
+                    <tr><th>LOCAL MEAN TIME</th><td>@(p.LocalMeanTime ?? "-")</td><th>DECLINATION OF SUN</th><td>@(p.DeclinationOfSun ?? "-")</td></tr>
+                    <tr><th>SIDEREAL TIME</th><td>@(p.SiderealTime ?? "-")</td><th>AYANAMSA</th><td>@(p.Ayanamsa ?? "-")</td></tr>
+                    <tr><th>VELANTAR</th><td>@(p.Velantar ?? "-")</td><th>TRUE RAHU</th><td>@(p.TrueRahu ?? "-")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.NirayanaGrahaSpasta) && d != null && d.Planets != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.NirayanaGrahaSpasta">
+                <h2>NIRAYANA GRAHA SPASTA</h2>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th><th>RAKV</th><th>Gati</th><th>Motion</th>
+                            <th>Uday/Ast</th><th>Nak/Pad</th><th>Lord/Devta</th><th>Dignity</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var planet in d.Planets)
+                        {
+                            <tr>
+                                <td>@(planet.FullName ?? planet.Name)</td>
+                                <td>@(planet.PositionRakv ?? "-")</td>
+                                <td>@(planet.Gati ?? "-")</td>
+                                <td>@(planet.Motion ?? "-")</td>
+                                <td>@(planet.UdayAsta ?? "-")</td>
+                                <td>@(planet.NakshatraNumber)/@(planet.NakshatraPada)</td>
+                                <td>@(planet.NakshatraLord) / @(planet.NakshatraDevta)</td>
+                                <td>@(planet.Dignity ?? "-")</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.LagnaChart))
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.LagnaChart">
+                <h2>JANAM LAGAN KUNDALI</h2>
+                <div class="print-chart-block">
+                    @if (!string.IsNullOrEmpty(Model.LagnaChartPngBase64))
+                    {
+                        <img src="data:image/png;base64,@Model.LagnaChartPngBase64" alt="Lagna Kundli" width="900" height="900" />
+                    }
+                    else
+                    {
+                        <p>Chart unavailable.</p>
+                    }
+                </div>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.KeyDetails) && d != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.KeyDetails">
+                <h2>KEY DETAILS</h2>
+                <table class="print-table print-kv"><tbody>
+                    <tr><th>Birth Rashi</th><td>@(d.BirthRashiName)</td><th>Sun Sign</th><td>@(d.SunSignName)</td></tr>
+                    <tr><th>Janma Nakshatra</th><td>@(d.NakshatraName) (Pada @(d.NakshatraPada))</td><th>Gandmool</th><td>@(d.IsGandmool ? "YES" : "NO")</td></tr>
+                    <tr><th>Paya</th><td>@(d.PayaRashiWise) / @(d.PayaNakshatraWise)</td><th>Manglik</th><td>@(d.IsManglik ? "YES" : "NO")</td></tr>
+                </tbody></table>
+            </section>
+        }
+
+        @* ===== ADMIN-ONLY (server-stripped for User/Guest) ===== *@
+        @if (Model.CanSee(KundliSectionCatalog.Keys.DatabaseReadings) && db != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.DatabaseReadings">
+                <h2>Database Readings and Rules</h2>
+                <div class="print-reading-stack">
+                    @if (Model.CanSee(KundliSectionCatalog.Keys.NakshatraCharanReading) || !string.IsNullOrWhiteSpace(db.NakshatraReading))
+                    {
+                        <div class="print-reading-card" data-section="@KundliSectionCatalog.Keys.NakshatraCharanReading">
+                            <strong>Janma Nakshatra Reading</strong>
+                            <div>@(string.IsNullOrWhiteSpace(db.NakshatraReading) ? "-" : db.NakshatraReading)</div>
+                        </div>
+                        <div class="print-reading-card" data-section="@KundliSectionCatalog.Keys.NakshatraCharanReading">
+                            <strong>Nakshatra Charan Reading</strong>
+                            <div>@(string.IsNullOrWhiteSpace(db.NakshatraCharanReading) ? "-" : db.NakshatraCharanReading)</div>
+                        </div>
+                    }
+                    @if (Model.CanSee(KundliSectionCatalog.Keys.BirthRashiReading))
+                    {
+                        <div class="print-reading-card" data-section="@KundliSectionCatalog.Keys.BirthRashiReading">
+                            <strong>Birth Rashi Reading</strong>
+                            <div>@(string.IsNullOrWhiteSpace(db.SignReading) ? "-" : db.SignReading)</div>
+                        </div>
+                    }
+                    @if (Model.CanSee(KundliSectionCatalog.Keys.LagnaHouseReading))
+                    {
+                        <div class="print-reading-card" data-section="@KundliSectionCatalog.Keys.LagnaHouseReading">
+                            <strong>Lagna House Reading</strong>
+                            <div>@(string.IsNullOrWhiteSpace(db.HouseReading) ? "-" : db.HouseReading)</div>
+                        </div>
+                    }
+                    <div class="print-reading-card">
+                        <strong>Udaya/Astha Rules</strong>
+                        <div>@(string.IsNullOrWhiteSpace(db.UdayaAsthaRule) ? "-" : db.UdayaAsthaRule)</div>
+                    </div>
+                </div>
+
+                @if (db.PlanetHouseReadings != null && db.PlanetHouseReadings.Count > 0)
+                {
+                    <h2>Planet-House Readings</h2>
+                    <table class="print-table">
+                        <thead><tr><th>Planet</th><th>House</th><th>Birth</th><th>Gochar</th><th>Lal Kitab</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in db.PlanetHouseReadings)
+                            {
+                                <tr>
+                                    <td>@(item.PlanetName ?? item.PlanetCode)</td>
+                                    <td>@item.House</td>
+                                    <td>@(item.BirthReading ?? "-")</td>
+                                    <td>@(item.GocharReading ?? "-")</td>
+                                    <td>@(item.LalKitabReading ?? "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                @if (db.PlanetSignReadings != null && db.PlanetSignReadings.Count > 0)
+                {
+                    <h2>Planet-Sign Readings</h2>
+                    <table class="print-table">
+                        <thead><tr><th>Planet</th><th>Sign</th><th>Source Reading</th></tr></thead>
+                        <tbody>
+                            @foreach (var item in db.PlanetSignReadings)
+                            {
+                                <tr>
+                                    <td>@(item.PlanetName ?? item.PlanetCode)</td>
+                                    <td>@item.Sign</td>
+                                    <td>@(item.SourceReading ?? "-")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.BhavaDasha) && Model.Workflow.Dasha != null)
+        {
+            var dasha = Model.Workflow.Dasha;
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.BhavaDasha">
+                <h2>VIMSHOTTARI DASHA</h2>
+                <p>Balance at birth: @(dasha.BalanceText ?? "-")</p>
+                <table class="print-table">
+                    <thead><tr><th>#</th><th>Lord</th><th>Years</th><th>From</th><th>To</th><th>Age</th></tr></thead>
+                    <tbody>
+                        @foreach (var m in dasha.MahaDashas ?? Enumerable.Empty<MahaDashaBlock>())
+                        {
+                            <tr>
+                                <td>@m.Sequence</td><td>@m.Lord</td><td>@m.Years</td>
+                                <td>@m.FromDate</td><td>@m.ToDate</td><td>@m.AgeLabel</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.GanitChain) && Model.Workflow.Ganit != null && Model.Workflow.Ganit.GrahaBala != null)
+        {
+            var gb = Model.Workflow.Ganit.GrahaBala;
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.GanitChain">
+                <h2>SHADBALA (GRAHA BALA)</h2>
+                <table class="print-table">
+                    <thead><tr><th>Planet</th><th>Sthana</th><th>Dig</th><th>Kala</th><th>Cheshta</th><th>Naisarga</th><th>Total</th><th>%</th></tr></thead>
+                    <tbody>
+                        @foreach (var row in gb.Planets ?? Enumerable.Empty<GrahaBalaPlanetRow>())
+                        {
+                            <tr>
+                                <td>@row.Planet</td><td>@row.Sthana</td><td>@row.Dig</td><td>@row.Kala</td>
+                                <td>@row.Cheshta</td><td>@row.Naisarga</td><td>@row.Shadbala</td><td>@row.Percent</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.Ashtakavarga) && Model.Workflow.Ashtakavarga != null)
+        {
+            var av = Model.Workflow.Ashtakavarga;
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.Ashtakavarga">
+                <h2>ASHTAKAVARGA (SARVA)</h2>
+                <table class="print-table">
+                    <thead>
+                        <tr><th>Type</th>
+                            @for (var i = 1; i <= 12; i++) { <th>@i</th> }
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <th>Sarva</th>
+                            @if (av.SarvaBySign != null)
+                            {
+                                for (var si = 1; si <= 12 && si < av.SarvaBySign.Length; si++)
+                                {
+                                    <td>@av.SarvaBySign[si]</td>
+                                }
+                            }
+                        </tr>
+                    </tbody>
+                </table>
+            </section>
+        }
+
+        @if (Model.CanSee(KundliSectionCatalog.Keys.Varga16) && Model.Workflow.Vargas != null && Model.Workflow.Vargas.TableRows != null)
+        {
+            <section class="print-section" data-section="@KundliSectionCatalog.Keys.Varga16">
+                <h2>SHODASHA VARGA TABLE</h2>
+                <table class="print-table">
+                    <thead>
+                        <tr>
+                            <th>Varga</th><th>Code</th>
+                            <th>Lag</th><th>Sun</th><th>Mon</th><th>Mar</th><th>Mer</th>
+                            <th>Jup</th><th>Ven</th><th>Sat</th><th>Rah</th><th>Ket</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model.Workflow.Vargas.TableRows)
+                        {
+                            var signs = r.PlanetSigns ?? new int[0];
+                            <tr>
+                                <td>@r.Name</td><td>@r.Code</td>
+                                @for (var pi = 1; pi <= 10; pi++)
+                                {
+                                    <td>@(pi < signs.Length ? signs[pi].ToString() : "-")</td>
+                                }
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </section>
+        }
+    </div>
+
+    <script>
+        (function () {
+            function go() {
+                if (document.body.getAttribute('data-autoprint') !== '1') return;
+                if (document.fonts && document.fonts.ready) {
+                    document.fonts.ready.then(function () { setTimeout(function () { window.print(); }, 200); });
+                } else {
+                    setTimeout(function () { window.print(); }, 400);
+                }
+            }
+            if (document.readyState === 'complete') go();
+            else window.addEventListener('load', go);
+        })();
+    </script>
+</body>
+</html>

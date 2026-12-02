@@ -501,13 +501,6 @@ namespace NirmalaAstrology_Web.Controllers
         // GET: Home/Index
         public ActionResult Index()
         {
-            // Admin must stay in Admin workspace — do not show public marketing modules.
-            if (User != null && User.Identity != null && User.Identity.IsAuthenticated
-                && User.IsInRole(AuthService.RoleAdmin))
-            {
-                return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
-            }
-
             HomeViewModel model = new HomeViewModel();
             try
             {
@@ -520,12 +513,42 @@ namespace NirmalaAstrology_Web.Controllers
             if (model.ZodiacList == null || model.ZodiacList.Count == 0)
                 model.ZodiacList = GetStaticZodiacList();
 
+            model.SelectedLocation = LocalizationService.GetSelectedLocation(HttpContext);
+            try
+            {
+                model.FullPanchang = new PanchangCacheService().GetOrCompute(DateTime.Today, model.SelectedLocation);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Home FullPanchang] " + ex.Message);
+            }
+            model.TodayMantra = new MantraCatalogService().GetMantraForDay(DateTime.Today);
+            model.RashiStrip = BuildRashiStrip();
             model.TodayPanchang = GetTodayPanchangCached();
             model.TodayPanchangDateLabel = DateTime.Now.ToString("dddd, dd MMM yyyy");
             model.Testimonials = GetStaticTestimonials();
             model.FAQs = GetStaticFAQs();
             model.LatestArticles = GetLatestArticles();
             return View(model);
+        }
+
+        private static List<RashiCardInfo> BuildRashiStrip()
+        {
+            return new List<RashiCardInfo>
+            {
+                new RashiCardInfo { Slug = "aries", Symbol = "♈", NameEn = "Aries (Mesha)", NameHi = "मेष", Dates = "Mar 21 – Apr 19", Element = "Fire", Lord = "Mars", DailyInsight = "Confident initiative brings headway in work." },
+                new RashiCardInfo { Slug = "taurus", Symbol = "♉", NameEn = "Taurus (Vrishabha)", NameHi = "वृषभ", Dates = "Apr 20 – May 20", Element = "Earth", Lord = "Venus", DailyInsight = "Steady finances & warm family harmony today." },
+                new RashiCardInfo { Slug = "gemini", Symbol = "♊", NameEn = "Gemini (Mithuna)", NameHi = "मिथुन", Dates = "May 21 – Jun 20", Element = "Air", Lord = "Mercury", DailyInsight = "Clear communication opens a promising door." },
+                new RashiCardInfo { Slug = "cancer", Symbol = "♋", NameEn = "Cancer (Karka)", NameHi = "कर्क", Dates = "Jun 21 – Jul 22", Element = "Water", Lord = "Moon", DailyInsight = "Trust intuition; nurture home and inner peace." },
+                new RashiCardInfo { Slug = "leo", Symbol = "♌", NameEn = "Leo (Simha)", NameHi = "सिंह", Dates = "Jul 23 – Aug 22", Element = "Fire", Lord = "Sun", DailyInsight = "Leadership shines; express your creative vision." },
+                new RashiCardInfo { Slug = "virgo", Symbol = "♍", NameEn = "Virgo (Kanya)", NameHi = "कन्या", Dates = "Aug 23 – Sep 22", Element = "Earth", Lord = "Mercury", DailyInsight = "Attention to detail turns plans into results." },
+                new RashiCardInfo { Slug = "libra", Symbol = "♎", NameEn = "Libra (Tula)", NameHi = "तुला", Dates = "Sep 23 – Oct 22", Element = "Air", Lord = "Venus", DailyInsight = "Balance partnerships with grace and diplomacy." },
+                new RashiCardInfo { Slug = "scorpio", Symbol = "♏", NameEn = "Scorpio (Vrishchika)", NameHi = "वृश्चिक", Dates = "Oct 23 – Nov 21", Element = "Water", Lord = "Mars", DailyInsight = "Deep focus reveals hidden opportunities." },
+                new RashiCardInfo { Slug = "sagittarius", Symbol = "♐", NameEn = "Sagittarius (Dhanu)", NameHi = "धनु", Dates = "Nov 22 – Dec 21", Element = "Fire", Lord = "Jupiter", DailyInsight = "Learning, travel & optimism bring blessings." },
+                new RashiCardInfo { Slug = "capricorn", Symbol = "♑", NameEn = "Capricorn (Makara)", NameHi = "मकर", Dates = "Dec 22 – Jan 19", Element = "Earth", Lord = "Saturn", DailyInsight = "Disciplined effort builds lasting stability." },
+                new RashiCardInfo { Slug = "aquarius", Symbol = "♒", NameEn = "Aquarius (Kumbha)", NameHi = "कुंभ", Dates = "Jan 20 – Feb 18", Element = "Air", Lord = "Saturn", DailyInsight = "Fresh ideas inspire teamwork and progress." },
+                new RashiCardInfo { Slug = "pisces", Symbol = "♓", NameEn = "Pisces (Meena)", NameHi = "मीन", Dates = "Feb 19 – Mar 20", Element = "Water", Lord = "Jupiter", DailyInsight = "Spiritual calm and compassion guide decisions." }
+            };
         }
 
         // POST: Home/GenerateKundli
@@ -620,39 +643,100 @@ namespace NirmalaAstrology_Web.Controllers
             }
         }
 
+        private static readonly List<PlaceModel> FallbackCities = new List<PlaceModel>
+        {
+            new PlaceModel { PlaceID = 0, PlaceName = "New Delhi", CountryName = "India", Latitude = 28.38m, Longitude = 77.12m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Patiala", CountryName = "India", Latitude = 30.20m, Longitude = 76.24m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Chandigarh", CountryName = "India", Latitude = 30.44m, Longitude = 76.47m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Amritsar", CountryName = "India", Latitude = 31.38m, Longitude = 74.52m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Ludhiana", CountryName = "India", Latitude = 30.54m, Longitude = 75.51m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Jalandhar", CountryName = "India", Latitude = 31.20m, Longitude = 75.34m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Mumbai", CountryName = "India", Latitude = 19.04m, Longitude = 72.52m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Pune", CountryName = "India", Latitude = 18.31m, Longitude = 73.51m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Nagpur", CountryName = "India", Latitude = 21.09m, Longitude = 79.05m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Nashik", CountryName = "India", Latitude = 19.59m, Longitude = 73.47m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Bengaluru", CountryName = "India", Latitude = 12.58m, Longitude = 77.35m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Chennai", CountryName = "India", Latitude = 13.05m, Longitude = 80.16m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Hyderabad", CountryName = "India", Latitude = 17.23m, Longitude = 78.29m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Kolkata", CountryName = "India", Latitude = 22.34m, Longitude = 88.22m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Ahmedabad", CountryName = "India", Latitude = 23.02m, Longitude = 72.35m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Surat", CountryName = "India", Latitude = 21.10m, Longitude = 72.50m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Vadodara", CountryName = "India", Latitude = 22.18m, Longitude = 73.12m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Jaipur", CountryName = "India", Latitude = 26.55m, Longitude = 75.49m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Jodhpur", CountryName = "India", Latitude = 26.17m, Longitude = 73.01m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Udaipur", CountryName = "India", Latitude = 24.35m, Longitude = 73.41m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Lucknow", CountryName = "India", Latitude = 26.51m, Longitude = 80.57m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Varanasi", CountryName = "India", Latitude = 25.19m, Longitude = 83.00m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Prayagraj", CountryName = "India", Latitude = 25.27m, Longitude = 81.51m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Ayodhya", CountryName = "India", Latitude = 26.48m, Longitude = 82.12m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Kanpur", CountryName = "India", Latitude = 26.27m, Longitude = 80.20m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Agra", CountryName = "India", Latitude = 27.11m, Longitude = 78.00m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Bhopal", CountryName = "India", Latitude = 23.15m, Longitude = 77.25m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Indore", CountryName = "India", Latitude = 22.43m, Longitude = 75.51m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Ujjain", CountryName = "India", Latitude = 23.11m, Longitude = 75.47m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Patna", CountryName = "India", Latitude = 25.36m, Longitude = 85.08m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Shimla", CountryName = "India", Latitude = 31.06m, Longitude = 77.10m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Dehradun", CountryName = "India", Latitude = 30.19m, Longitude = 78.02m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Haridwar", CountryName = "India", Latitude = 29.57m, Longitude = 78.10m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Jammu", CountryName = "India", Latitude = 32.44m, Longitude = 74.52m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Srinagar", CountryName = "India", Latitude = 34.05m, Longitude = 74.48m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Guwahati", CountryName = "India", Latitude = 26.11m, Longitude = 91.44m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Bhubaneswar", CountryName = "India", Latitude = 20.16m, Longitude = 85.50m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Kochi", CountryName = "India", Latitude = 9.56m, Longitude = 76.16m, TimeZone = "5.30" },
+            new PlaceModel { PlaceID = 0, PlaceName = "London", CountryName = "United Kingdom", Latitude = 51.30m, Longitude = -0.07m, TimeZone = "0.00" },
+            new PlaceModel { PlaceID = 0, PlaceName = "New York", CountryName = "USA", Latitude = 40.43m, Longitude = -74.00m, TimeZone = "-5.00" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Toronto", CountryName = "Canada", Latitude = 43.39m, Longitude = -79.23m, TimeZone = "-5.00" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Dubai", CountryName = "UAE", Latitude = 25.12m, Longitude = 55.16m, TimeZone = "4.00" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Singapore", CountryName = "Singapore", Latitude = 1.17m, Longitude = 103.51m, TimeZone = "8.00" },
+            new PlaceModel { PlaceID = 0, PlaceName = "Sydney", CountryName = "Australia", Latitude = -33.52m, Longitude = 151.12m, TimeZone = "10.00" }
+        };
+
         // GET: Home/SearchPlace (AJAX)
         [HttpGet]
         public JsonResult SearchPlace(string keyword)
         {
-            if (string.IsNullOrWhiteSpace(keyword) || keyword.Length < 2)
+            var term = (keyword ?? "").Trim();
+            if (term.Length < 2)
             {
                 return Json(new List<object>(), JsonRequestBehavior.AllowGet);
             }
+
+            List<PlaceModel> places = new List<PlaceModel>();
             try
             {
-                var places = _placeRepo.SearchPlaces(keyword);
-                var result = new List<object>();
-                foreach (var p in places)
-                {
-                    result.Add(new
-                    {
-                        placeId = p.PlaceID,
-                        placeName = p.PlaceName,
-                        countryName = p.CountryName,
-                        latitude = p.Latitude,
-                        longitude = p.Longitude,
-                        timezone = p.TimeZone,
-                        smtCorr = p.SMTCorr ?? "",
-                        displayText = p.DisplayText
-                    });
-                }
-                return Json(result, JsonRequestBehavior.AllowGet);
+                places = _placeRepo.SearchPlaces(term) ?? new List<PlaceModel>();
             }
             catch (Exception ex)
             {
-                System.Diagnostics.Trace.WriteLine("[SearchPlace Error] " + ex.Message);
-                return Json(new { success = false, message = "Error searching places." }, JsonRequestBehavior.AllowGet);
+                System.Diagnostics.Trace.WriteLine("[SearchPlace DB Error] " + ex.Message);
             }
+
+            if (places.Count == 0)
+            {
+                places = FallbackCities
+                    .Where(c => (!string.IsNullOrEmpty(c.PlaceName) && c.PlaceName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
+                             || (!string.IsNullOrEmpty(c.CountryName) && c.CountryName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0))
+                    .Take(20)
+                    .ToList();
+            }
+
+            var result = new List<object>();
+            foreach (var p in places)
+            {
+                result.Add(new
+                {
+                    placeId = p.PlaceID,
+                    placeName = p.PlaceName,
+                    countryName = p.CountryName,
+                    latitude = p.Latitude,
+                    longitude = p.Longitude,
+                    timezone = p.TimeZone,
+                    timeZone = p.TimeZone,
+                    smtCorr = p.SMTCorr ?? "",
+                    displayText = p.DisplayText
+                });
+            }
+            return Json(result, JsonRequestBehavior.AllowGet);
         }
 
         // GET: Home/GetCountries (AJAX)

@@ -1,0 +1,67 @@
+@model System.Collections.Generic.List<NirmalaAstrology_Web.Models.AppUser>
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Users & Roles";
+    var roles = new[] { "Public", "Guest", "RegisteredFree", "Paid", "Admin" };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-people-fill text-danger me-2"></i>Users &amp; 5-Tier RBAC Roles</h1>
+        <small class="text-muted">Manage portal accounts, assign Public / Guest / RegisteredFree / Paid / Admin tiers, and toggle active status.</small>
+    </div>
+    <form method="get" class="d-flex gap-2">
+        <input type="text" name="q" value="@ViewBag.Query" class="form-control form-control-sm" placeholder="Search username/email..." />
+        <button type="submit" class="btn btn-sm btn-outline-danger">Search</button>
+    </form>
+</div>
+
+<div class="portal-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead><tr><th>ID</th><th>User</th><th>Email / Mobile</th><th>Current Roles</th><th>Assign Role</th><th>Status</th></tr></thead>
+            <tbody>
+                @foreach (var u in Model)
+                {
+                    var curRole = (u.Roles != null && u.Roles.Length > 0) ? u.Roles[0] : "Public";
+                    <tr>
+                        <td>@u.UserId</td>
+                        <td><strong>@u.Username</strong><div class="small text-muted">@u.DisplayName</div></td>
+                        <td class="small">@u.Email<div class="text-muted">@u.Mobile</div></td>
+                        <td>
+                            @foreach (var r in (u.Roles ?? new string[0]))
+                            {
+                                <span class="badge @(r == "Admin" ? "bg-danger" : (r == "Paid" ? "bg-warning text-dark" : "bg-secondary")) me-1">@r</span>
+                            }
+                        </td>
+                        <td>
+                            @using (Html.BeginForm("AssignRole", "Users", new { area = "Admin" }, FormMethod.Post, new { @class = "d-flex gap-1" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@u.UserId" />
+                                <select name="roleCode" class="form-select form-select-sm" style="width:155px;">
+                                    @foreach (var r in roles)
+                                    {
+                                        <option value="@r" @(curRole == r ? "selected" : "")>@r</option>
+                                    }
+                                </select>
+                                <button type="submit" class="btn btn-sm btn-outline-danger py-0">Save</button>
+                            }
+                        </td>
+                        <td>
+                            @using (Html.BeginForm("ToggleActive", "Users", new { area = "Admin" }, FormMethod.Post, new { @class = "d-inline" }))
+                            {
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="userId" value="@u.UserId" />
+                                <input type="hidden" name="isActive" value="@(u.IsActive ? "false" : "true")" />
+                                <button type="submit" class="btn btn-sm @(u.IsActive ? "btn-success" : "btn-outline-secondary") py-0">
+                                    @(u.IsActive ? "Active" : "Disabled")
+                                </button>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

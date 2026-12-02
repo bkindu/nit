@@ -1,0 +1,965 @@
+﻿{
+    "description":  "Parity cases for Ashtakoot Milan. Fill legacyExpected from VB6 nMatchMaking for identical inputs. newActual is filled by Tools/MatchMakingParity.",
+    "cases":  [
+                  {
+                      "id":  "P01_same_nak_diff_nadi_risk",
+                      "note":  "Same nakshatra edge (Nadi); typical North India TZ",
+                      "male":  {
+                                   "name":  "Boy A",
+                                   "day":  15,
+                                   "month":  8,
+                                   "year":  1990,
+                                   "hour":  10,
+                                   "minute":  30,
+                                   "lat":  30.3398,
+                                   "lng":  76.3869,
+                                   "tz":  5.5,
+                                   "place":  "Patiala"
+                               },
+                      "female":  {
+                                     "name":  "Girl A",
+                                     "day":  20,
+                                     "month":  3,
+                                     "year":  1992,
+                                     "hour":  14,
+                                     "minute":  15,
+                                     "lat":  30.7333,
+                                     "lng":  76.7794,
+                                     "tz":  5.5,
+                                     "place":  "Chandigarh"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  26.5,
+                                        "maleManglik":  true,
+                                        "totalNormal":  20,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "GANA",
+                                                          "dosha":  true,
+                                                          "modified":  3,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  true,
+                                                          "modified":  3.5,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  8,
+                                                          "name":  "NADI",
+                                                          "dosha":  false,
+                                                          "modified":  8,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  true,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P02_same_nadi",
+                      "note":  "Force same Nadi pair when possible via close moons",
+                      "male":  {
+                                   "name":  "Boy B",
+                                   "day":  1,
+                                   "month":  1,
+                                   "year":  1988,
+                                   "hour":  6,
+                                   "minute":  0,
+                                   "lat":  28.6139,
+                                   "lng":  77.2090,
+                                   "tz":  5.5,
+                                   "place":  "Delhi"
+                               },
+                      "female":  {
+                                     "name":  "Girl B",
+                                     "day":  5,
+                                     "month":  1,
+                                     "year":  1990,
+                                     "hour":  18,
+                                     "minute":  45,
+                                     "lat":  28.6139,
+                                     "lng":  77.2090,
+                                     "tz":  5.5,
+                                     "place":  "Delhi"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  26.5,
+                                        "maleManglik":  true,
+                                        "totalNormal":  21.5,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "VARAN",
+                                                          "dosha":  true,
+                                                          "modified":  0.5,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  1.5,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  1.5,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  6,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  true,
+                                                          "modified":  3.5,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  8,
+                                                          "name":  "NADI",
+                                                          "dosha":  false,
+                                                          "modified":  8,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Neutral (by cancellation of Dosha)",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  true
+                                    }
+                  },
+                  {
+                      "id":  "P03_manglik_both",
+                      "note":  "Both manglik-prone (Mars in dusthana from lagna often)",
+                      "male":  {
+                                   "name":  "Boy C",
+                                   "day":  12,
+                                   "month":  7,
+                                   "year":  1985,
+                                   "hour":  21,
+                                   "minute":  10,
+                                   "lat":  19.0760,
+                                   "lng":  72.8777,
+                                   "tz":  5.5,
+                                   "place":  "Mumbai"
+                               },
+                      "female":  {
+                                     "name":  "Girl C",
+                                     "day":  8,
+                                     "month":  11,
+                                     "year":  1987,
+                                     "hour":  9,
+                                     "minute":  20,
+                                     "lat":  18.5204,
+                                     "lng":  73.8567,
+                                     "tz":  5.5,
+                                     "place":  "Pune"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  27,
+                                        "maleManglik":  false,
+                                        "totalNormal":  23.5,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  1.5,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  1.5,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  6,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  6,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  true,
+                                                          "modified":  3.5,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  8,
+                                                          "name":  "NADI",
+                                                          "dosha":  false,
+                                                          "modified":  8,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P04_manglik_male_only",
+                      "note":  "Male manglik / female not (triggers Manglik_Bhang path)",
+                      "male":  {
+                                   "name":  "Boy D",
+                                   "day":  25,
+                                   "month":  4,
+                                   "year":  1991,
+                                   "hour":  7,
+                                   "minute":  5,
+                                   "lat":  26.9124,
+                                   "lng":  75.7873,
+                                   "tz":  5.5,
+                                   "place":  "Jaipur"
+                               },
+                      "female":  {
+                                     "name":  "Girl D",
+                                     "day":  14,
+                                     "month":  9,
+                                     "year":  1993,
+                                     "hour":  16,
+                                     "minute":  40,
+                                     "lat":  26.8467,
+                                     "lng":  80.9462,
+                                     "tz":  5.5,
+                                     "place":  "Lucknow"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  33,
+                                        "maleManglik":  false,
+                                        "totalNormal":  30,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  4,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  4,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "GANA",
+                                                          "dosha":  true,
+                                                          "modified":  3,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  7,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  false,
+                                                          "modified":  7,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  8,
+                                                          "name":  "NADI",
+                                                          "dosha":  false,
+                                                          "modified":  8,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P05_manglik_female_only",
+                      "note":  "Female manglik / male not (legacy Chandra check uses boy moon houses)",
+                      "male":  {
+                                   "name":  "Boy E",
+                                   "day":  3,
+                                   "month":  2,
+                                   "year":  1989,
+                                   "hour":  11,
+                                   "minute":  55,
+                                   "lat":  22.5726,
+                                   "lng":  88.3639,
+                                   "tz":  5.5,
+                                   "place":  "Kolkata"
+                               },
+                      "female":  {
+                                     "name":  "Girl E",
+                                     "day":  19,
+                                     "month":  6,
+                                     "year":  1991,
+                                     "hour":  22,
+                                     "minute":  30,
+                                     "lat":  22.5726,
+                                     "lng":  88.3639,
+                                     "tz":  5.5,
+                                     "place":  "Kolkata"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  18,
+                                        "maleManglik":  true,
+                                        "totalNormal":  15,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  1.5,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  1.5,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  0.5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  0.5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  4,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  7,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  false,
+                                                          "modified":  7,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "NADI",
+                                                          "dosha":  true,
+                                                          "modified":  0,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Unsuitable",
+                                        "manglikMaitri":  "Neutral (by cancellation of Dosha)",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  true
+                                    }
+                  },
+                  {
+                      "id":  "P06_near_midnight",
+                      "note":  "Birth time near midnight",
+                      "male":  {
+                                   "name":  "Boy F",
+                                   "day":  10,
+                                   "month":  10,
+                                   "year":  1994,
+                                   "hour":  23,
+                                   "minute":  55,
+                                   "lat":  13.0827,
+                                   "lng":  80.2707,
+                                   "tz":  5.5,
+                                   "place":  "Chennai"
+                               },
+                      "female":  {
+                                     "name":  "Girl F",
+                                     "day":  11,
+                                     "month":  10,
+                                     "year":  1994,
+                                     "hour":  0,
+                                     "minute":  10,
+                                     "lat":  12.9716,
+                                     "lng":  77.5946,
+                                     "tz":  5.5,
+                                     "place":  "Bengaluru"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  32,
+                                        "maleManglik":  false,
+                                        "totalNormal":  28,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  4,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  4,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  6,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  6,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  7,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  false,
+                                                          "modified":  7,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "NADI",
+                                                          "dosha":  true,
+                                                          "modified":  4,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P07_timezone_us",
+                      "note":  "Different timezone (US Eastern)",
+                      "male":  {
+                                   "name":  "Boy G",
+                                   "day":  4,
+                                   "month":  7,
+                                   "year":  1986,
+                                   "hour":  8,
+                                   "minute":  0,
+                                   "lat":  40.7128,
+                                   "lng":  -74.0060,
+                                   "tz":  -5.0,
+                                   "place":  "New York"
+                               },
+                      "female":  {
+                                     "name":  "Girl G",
+                                     "day":  21,
+                                     "month":  12,
+                                     "year":  1988,
+                                     "hour":  15,
+                                     "minute":  30,
+                                     "lat":  34.0522,
+                                     "lng":  -118.2437,
+                                     "tz":  -8.0,
+                                     "place":  "Los Angeles"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  32,
+                                        "maleManglik":  false,
+                                        "totalNormal":  28,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  4,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  4,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  6,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  6,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  7,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  false,
+                                                          "modified":  7,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "NADI",
+                                                          "dosha":  true,
+                                                          "modified":  4,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P08_uk_tz",
+                      "note":  "UK timezone",
+                      "male":  {
+                                   "name":  "Boy H",
+                                   "day":  17,
+                                   "month":  5,
+                                   "year":  1992,
+                                   "hour":  13,
+                                   "minute":  25,
+                                   "lat":  51.5074,
+                                   "lng":  -0.1278,
+                                   "tz":  0.0,
+                                   "place":  "London"
+                               },
+                      "female":  {
+                                     "name":  "Girl H",
+                                     "day":  9,
+                                     "month":  8,
+                                     "year":  1994,
+                                     "hour":  4,
+                                     "minute":  50,
+                                     "lat":  53.4808,
+                                     "lng":  -2.2426,
+                                     "tz":  0.0,
+                                     "place":  "Manchester"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  24.5,
+                                        "maleManglik":  true,
+                                        "totalNormal":  23.5,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  true,
+                                                          "modified":  1,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  1.5,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  1.5,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  6,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  6,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  7,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  false,
+                                                          "modified":  7,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "NADI",
+                                                          "dosha":  true,
+                                                          "modified":  0,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  true,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P09_high_guna_candidate",
+                      "note":  "Diverse rashis for score spread",
+                      "male":  {
+                                   "name":  "Boy I",
+                                   "day":  28,
+                                   "month":  2,
+                                   "year":  1984,
+                                   "hour":  5,
+                                   "minute":  15,
+                                   "lat":  23.0225,
+                                   "lng":  72.5714,
+                                   "tz":  5.5,
+                                   "place":  "Ahmedabad"
+                               },
+                      "female":  {
+                                     "name":  "Girl I",
+                                     "day":  6,
+                                     "month":  12,
+                                     "year":  1986,
+                                     "hour":  19,
+                                     "minute":  0,
+                                     "lat":  21.1702,
+                                     "lng":  72.8311,
+                                     "tz":  5.5,
+                                     "place":  "Surat"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  29.5,
+                                        "maleManglik":  false,
+                                        "totalNormal":  26.5,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  1,
+                                                          "name":  "VARAN",
+                                                          "dosha":  false,
+                                                          "modified":  1,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  1.5,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  1.5,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  2,
+                                                          "name":  "YONI",
+                                                          "dosha":  false,
+                                                          "modified":  2,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  5,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "GANA",
+                                                          "dosha":  true,
+                                                          "modified":  3,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  7,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  false,
+                                                          "modified":  7,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  8,
+                                                          "name":  "NADI",
+                                                          "dosha":  false,
+                                                          "modified":  8,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Suitable",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  false
+                                    }
+                  },
+                  {
+                      "id":  "P10_low_guna_candidate",
+                      "note":  "Another diverse pair / edge charan",
+                      "male":  {
+                                   "name":  "Boy J",
+                                   "day":  30,
+                                   "month":  11,
+                                   "year":  1995,
+                                   "hour":  2,
+                                   "minute":  2,
+                                   "lat":  17.3850,
+                                   "lng":  78.4867,
+                                   "tz":  5.5,
+                                   "place":  "Hyderabad"
+                               },
+                      "female":  {
+                                     "name":  "Girl J",
+                                     "day":  7,
+                                     "month":  4,
+                                     "year":  1997,
+                                     "hour":  12,
+                                     "minute":  0,
+                                     "lat":  15.2993,
+                                     "lng":  74.1240,
+                                     "tz":  5.5,
+                                     "place":  "Goa"
+                                 },
+                      "legacyExpected":  null,
+                      "newActual":  {
+                                        "totalModified":  25,
+                                        "maleManglik":  true,
+                                        "totalNormal":  18,
+                                        "koots":  [
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "VARAN",
+                                                          "dosha":  true,
+                                                          "modified":  0.5,
+                                                          "n":  1
+                                                      },
+                                                      {
+                                                          "normal":  0.5,
+                                                          "name":  "VASAYA",
+                                                          "dosha":  false,
+                                                          "modified":  0.5,
+                                                          "n":  2
+                                                      },
+                                                      {
+                                                          "normal":  1.5,
+                                                          "name":  "TARA",
+                                                          "dosha":  false,
+                                                          "modified":  1.5,
+                                                          "n":  3
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "YONI",
+                                                          "dosha":  true,
+                                                          "modified":  2,
+                                                          "n":  4
+                                                      },
+                                                      {
+                                                          "normal":  3,
+                                                          "name":  "RASHIS MAITRI",
+                                                          "dosha":  false,
+                                                          "modified":  3,
+                                                          "n":  5
+                                                      },
+                                                      {
+                                                          "normal":  5,
+                                                          "name":  "GANA",
+                                                          "dosha":  false,
+                                                          "modified":  6,
+                                                          "n":  6
+                                                      },
+                                                      {
+                                                          "normal":  0,
+                                                          "name":  "BHAKOOT",
+                                                          "dosha":  true,
+                                                          "modified":  3.5,
+                                                          "n":  7
+                                                      },
+                                                      {
+                                                          "normal":  8,
+                                                          "name":  "NADI",
+                                                          "dosha":  false,
+                                                          "modified":  8,
+                                                          "n":  8
+                                                      }
+                                                  ],
+                                        "verdict":  "Suitable",
+                                        "manglikMaitri":  "Neutral (by cancellation of Dosha)",
+                                        "femaleManglik":  false,
+                                        "manglikBhang":  true
+                                    }
+                  }
+              ]
+}

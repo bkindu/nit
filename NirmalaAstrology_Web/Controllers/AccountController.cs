@@ -49,6 +49,12 @@ namespace NirmalaAstrology_Web.Controllers
             ViewBag.Title = "My Account";
             var user = _auth.GetByUsername(User.Identity.Name);
             if (user == null) return RedirectToAction("Login", "Auth");
+            var tier = new TierAccessService();
+            var access = tier.ResolveCurrentUser(HttpContext);
+            ViewBag.Access = access;
+            ViewBag.ActiveSub = tier.GetActiveSubscription(user.UserId);
+            ViewBag.Profiles = tier.GetUserProfiles(user.UserId);
+            ViewBag.SavedReports = tier.GetSavedReports(user.UserId, 20);
             var appts = new AppointmentService().GetForUser(user.UserId);
             ViewBag.Appointments = appts;
             return View(new ProfileViewModel
@@ -60,6 +66,74 @@ namespace NirmalaAstrology_Web.Controllers
                 Mobile = user.Mobile,
                 Roles = user.Roles
             });
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public ActionResult SaveBirthProfile(Models.UserBirthProfileModel profile)
+        {
+            var tier = new TierAccessService();
+            var access = tier.ResolveCurrentUser(HttpContext);
+            if (profile == null || string.IsNullOrWhiteSpace(profile.ProfileName))
+            {
+                TempData["ErrorMessage"] = "Profile name and birth date are required.";
+                return RedirectToAction("Index");
+            }
+            int pid;
+            var err = tier.SaveUserProfile(access, profile, out pid);
+            if (!string.IsNullOrEmpty(err))
+                TempData["ErrorMessage"] = err;
+            else
+                TempData["SuccessMessage"] = "Birth profile '" + profile.ProfileName + "' saved.";
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public ActionResult DeleteBirthProfile(int profileId)
+        {
+            var user = _auth.GetByUsername(User.Identity.Name);
+            if (user != null)
+            {
+                new TierAccessService().DeleteUserProfile(user.UserId, profileId);
+                TempData["SuccessMessage"] = "Birth profile removed.";
+            }
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public ActionResult UseProfile(int profileId)
+        {
+            var user = _auth.GetByUsername(User.Identity.Name);
+            if (user == null) return RedirectToAction("Login", "Auth");
+            var profiles = new TierAccessService().GetUserProfiles(user.UserId);
+            var p = profiles.Find(x => x.ProfileId == profileId);
+            if (p != null)
+            {
+                BirthDataSessionStore.Set(Session, new Models.BirthDataSessionModel
+                {
+                    Name = p.ProfileName,
+                    Gender = p.Gender,
+                    Day = p.BirthDate.Day,
+                    Month = p.BirthDate.Month,
+                    Year = p.BirthDate.Year,
+                    Hours = p.BirthHour,
+                    Minutes = p.BirthMinute,
+                    PlaceId = p.PlaceId,
+                    Place = p.PlaceName,
+                    Country = p.CountryName,
+                    Latitude = (double)p.Latitude,
+                    Longitude = (double)p.Longitude,
+                    Timezone = CoreCalcAdapter.ParseTimeZoneToDecimal(p.TimeZone, 5.5)
+                });
+                TempData["SuccessMessage"] = "Loaded profile '" + p.ProfileName + "' into workspace.";
+                return RedirectToAction("Index", "Kundli");
+            }
+            return RedirectToAction("Index");
         }
 
         [HttpPost]
