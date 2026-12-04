@@ -1,0 +1,170 @@
+@model NirmalaAstrology_Web.Services.MonthlyPanchangResult
+@using NirmalaAstrology_Web.Helpers
+@{
+    ViewBag.Title = "Monthly Panchang";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    var isHi = Html.IsHindi();
+    string fromIso = (ViewBag.FromIso as string) ?? Model.From.ToString("yyyy-MM-dd");
+    string toIso = (ViewBag.ToIso as string) ?? Model.To.ToString("yyyy-MM-dd");
+    bool trimmed = ViewBag.Trimmed != null && (bool)ViewBag.Trimmed;
+    int maxDays = ViewBag.MaxDays != null ? (int)ViewBag.MaxDays : 366;
+
+    // Query mein diye gaye custom location ko export links mein bhi saath rakho
+    string locQuery = "";
+    foreach (var k in new[] { "lat", "lon", "tz", "place" })
+    {
+        var v = Request.QueryString[k];
+        if (!string.IsNullOrEmpty(v)) { locQuery += "&" + k + "=" + HttpUtility.UrlEncode(v); }
+    }
+    string baseQuery = "from=" + fromIso + "&to=" + toIso + locQuery;
+
+    var thisFirst = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+    var prevFirst = thisFirst.AddMonths(-1);
+    var nextFirst = thisFirst.AddMonths(1);
+    Func<DateTime, string> monthLink = delegate (DateTime first)
+    {
+        return "/Panchang/Monthly?from=" + first.ToString("yyyy-MM-dd") + "&to=" + first.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd") + locQuery;
+    };
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color: var(--maroon);"><i class="bi bi-calendar3 text-danger me-2"></i>@(isHi ? "मासिक पंचांग" : "Monthly Panchang")</h1>
+        <small class="text-muted">@Model.PlaceName &bull; @Model.From.ToString("dd MMM yyyy") &ndash; @Model.To.ToString("dd MMM yyyy") &bull; @Model.Rows.Count @(isHi ? "दिन" : "days")</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/Panchang"><i class="bi bi-calendar2-week me-1"></i>@(isHi ? "दैनिक पंचांग" : "Daily Panchang")</a>
+        <a class="btn btn-sm btn-success" href="/Panchang/Monthly?@(baseQuery)&format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel (.xlsx)</a>
+        <a class="btn btn-sm btn-outline-success" href="/Panchang/Monthly?@(baseQuery)&format=csv"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
+        <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>@Html.T("common.print", "Print")</button>
+    </div>
+</div>
+
+<div class="portal-card mb-3">
+    <form method="get" action="/Panchang/Monthly" class="row g-2 align-items-end">
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small mb-1" for="mpFrom">@(isHi ? "से" : "From")</label>
+            <input type="date" id="mpFrom" name="from" class="form-control form-control-sm" value="@fromIso" required />
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small mb-1" for="mpTo">@(isHi ? "तक" : "To")</label>
+            <input type="date" id="mpTo" name="to" class="form-control form-control-sm" value="@toIso" required />
+        </div>
+        @foreach (var k in new[] { "lat", "lon", "tz", "place" })
+        {
+            var qv = Request.QueryString[k];
+            if (!string.IsNullOrEmpty(qv))
+            {
+                <input type="hidden" name="@k" value="@qv" />
+            }
+        }
+        <div class="col-12 col-md-auto">
+            <button type="submit" class="btn btn-sm btn-danger"><i class="bi bi-search me-1"></i>@(isHi ? "पंचांग देखें" : "Show Panchang")</button>
+        </div>
+        <div class="col-12 col-md-auto d-flex flex-wrap gap-2">
+            <a class="btn btn-sm btn-outline-secondary" href="@monthLink(prevFirst)">@prevFirst.ToString("MMM yyyy")</a>
+            <a class="btn btn-sm btn-outline-secondary" href="@monthLink(thisFirst)">@(isHi ? "इस माह" : "This month")</a>
+            <a class="btn btn-sm btn-outline-secondary" href="@monthLink(nextFirst)">@nextFirst.ToString("MMM yyyy")</a>
+        </div>
+    </form>
+    <div class="small text-muted mt-2">@(isHi ? "अधिकतम" : "Maximum") @maxDays @(isHi ? "दिन एक बार में।" : "days per request.")</div>
+</div>
+
+@if (trimmed)
+{
+    <div class="alert alert-warning py-2 small">Range was longer than @maxDays days, so only the first @maxDays days are shown.</div>
+}
+@if (Model.Failed > 0)
+{
+    <div class="alert alert-warning py-2 small">@Model.Failed day(s) could not be calculated and are missing from the table.</div>
+}
+
+@if (Model.Rows.Count == 0)
+{
+    <div class="portal-card text-muted">@(isHi ? "इस अवधि के लिए पंचांग उपलब्ध नहीं।" : "No panchang could be calculated for this range.")</div>
+}
+else
+{
+    <div class="portal-card mb-4 p-0">
+        <div class="table-responsive" style="max-height:70vh;">
+            <table class="table table-sm table-hover align-middle mb-0 small">
+                <thead class="table-light" style="position:sticky;top:0;z-index:2;">
+                    <tr>
+                        <th>@(isHi ? "तिथि" : "Date")</th>
+                        <th>@(isHi ? "वार" : "Day")</th>
+                        <th>@(isHi ? "सूर्योदय / अस्त" : "Sunrise / Sunset")</th>
+                        <th>@(isHi ? "चंद्रोदय / अस्त" : "Moonrise / Moonset")</th>
+                        <th>@(isHi ? "तिथि" : "Tithi")</th>
+                        <th>@(isHi ? "नक्षत्र" : "Nakshatra")</th>
+                        <th>@(isHi ? "योग" : "Yoga")</th>
+                        <th>@(isHi ? "करण" : "Karana")</th>
+                        <th>@(isHi ? "चंद्र राशि" : "Moon Sign")</th>
+                        <th>@(isHi ? "राहु काल" : "Rahu Kaal")</th>
+                        <th>@(isHi ? "ग्रह घटना" : "Events")</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in Model.Rows)
+                    {
+                        var r = row.R;
+                        bool krishna = r.Tithi.Number > 15;
+                        bool isToday = row.Date == DateTime.Today;
+                        <tr class="@(isToday ? "table-warning" : "")">
+                            <td class="text-nowrap fw-semibold"><a href="/Panchang?date=@row.Date.ToString("yyyy-MM-dd")@locQuery" class="text-decoration-none">@row.Date.ToString("dd MMM yyyy")</a></td>
+                            <td class="text-nowrap">@(isHi ? r.VaarNameHi : r.VaarName)</td>
+                            <td class="text-nowrap">@r.Sunrise.Display<br /><span class="text-muted">@r.Sunset.Display</span></td>
+                            <td class="text-nowrap">@(r.Moonrise != null ? r.Moonrise.Display : "-")<br /><span class="text-muted">@(r.Moonset != null ? r.Moonset.Display : "-")</span></td>
+                            <td>
+                                @(isHi ? r.Tithi.NameHi : r.Tithi.Name) <span class="badge @(krishna ? "bg-dark" : "bg-warning text-dark")">@(krishna ? "K" : "S")</span><br />
+                                <span class="text-muted">@(isHi ? "तक" : "till") @r.Tithi.End.Display</span>
+                            </td>
+                            <td>@(isHi ? r.Nakshatra.NameHi : r.Nakshatra.Name)<br /><span class="text-muted">@(isHi ? "तक" : "till") @r.Nakshatra.End.Display</span></td>
+                            <td>@(isHi ? r.Yoga.NameHi : r.Yoga.Name)<br /><span class="text-muted">@(isHi ? "तक" : "till") @r.Yoga.End.Display</span></td>
+                            <td>
+                                @foreach (var k in r.Karanas)
+                                {
+                                    <div class="text-nowrap">@(isHi ? k.NameHi : k.Name) <span class="text-muted">@k.End.Display</span></div>
+                                }
+                            </td>
+                            <td class="text-nowrap">@(isHi ? r.MoonRashi.NameHi : r.MoonRashi.Name)</td>
+                            <td class="text-nowrap">@r.RahuKaal.Start.Display &ndash; @r.RahuKaal.End.Display</td>
+                            <td>
+                                @foreach (var ev in row.Events)
+                                {
+                                    <div>@ev</div>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@if (Model.Events.Count > 0)
+{
+    <div class="portal-card mb-4">
+        <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-stars text-warning me-2"></i>@(isHi ? "ग्रह घटनाएँ (संक्रांति, राशि परिवर्तन, वक्री/मार्गी, उदय/अस्त)" : "Planetary events (Sankranti, ingress, Vakri/Margi, Uday/Asta)")</h2>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead><tr><th>@(isHi ? "समय" : "Date & time")</th><th>@(isHi ? "प्रकार" : "Type")</th><th>@(isHi ? "घटना" : "Event")</th></tr></thead>
+                <tbody>
+                    @foreach (var ev in Model.Events)
+                    {
+                        string badge = ev.Kind == "Sankranti" ? "bg-warning text-dark"
+                            : (ev.Kind == "Ingress" ? "bg-primary"
+                            : (ev.Kind == "Vakri" ? "bg-danger"
+                            : (ev.Kind == "Margi" ? "bg-success"
+                            : (ev.Kind == "Asta" ? "bg-dark" : "bg-info text-dark"))));
+                        <tr>
+                            <td class="text-nowrap">@Core.Calculations.Swiss.PanchangEvents.TimeText(ev.Local)</td>
+                            <td><span class="badge @badge">@ev.Kind</span></td>
+                            <td>@ev.Title</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

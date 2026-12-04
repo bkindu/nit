@@ -83,6 +83,7 @@
       <HintPath>..\packages\System.Buffers.4.5.1\lib\net461\System.Buffers.dll</HintPath>
     </Reference>
     <Reference Include="System.Data" />
+    <Reference Include="System.IO.Compression" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.Management" />
     <Reference Include="System.Memory, Version=4.0.1.2, Culture=neutral, PublicKeyToken=cc7b13ffcd2ddd51, processorArchitecture=MSIL">
@@ -308,6 +309,7 @@
     <Compile Include="Filters\UsageRateLimitAttribute.cs" />
     <Compile Include="Services\CoreCalcAdapter.cs" />
     <Compile Include="Services\PanchangCacheService.cs" />
+    <Compile Include="Services\MonthlyPanchangService.cs" />
     <Compile Include="Services\SwissEphemerisHost.cs" />
     <Compile Include="Services\SwissPanchangAdapter.cs" />
     <Compile Include="Services\PortalSchemaService.cs" />
@@ -334,13 +336,6 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="App_Data\nuget-install.txt" />
-    <Content Include="App_Data\ephe\sepl_18.se1" />
-    <Content Include="App_Data\ephe\semo_18.se1" />
-    <Content Include="App_Data\ephe\seas_18.se1" />
-    <None Include="Native\swedll64.dll">
-      <Link>swedll64.dll</Link>
-      <CopyToOutputDirectory>Always</CopyToOutputDirectory>
-    </None>
     <Content Include="App_Data\05_tbl_match_det.sql" />
     <Content Include="App_Data\04_tbl_native.sql" />
     <Content Include="App_Data\MIGRATION_README.txt" />
@@ -509,6 +504,7 @@
     <Content Include="Views\Zodiac\Detail.cshtml" />
     <Content Include="Views\Contact\Index.cshtml" />
     <Content Include="Views\Panchang\Index.cshtml" />
+    <Content Include="Views\Panchang\Monthly.cshtml" />
     <Content Include="Views\Vastu\Index.cshtml" />
     <Content Include="Views\Mantras\Index.cshtml" />
     <Content Include="Views\Pricing\Index.cshtml" />

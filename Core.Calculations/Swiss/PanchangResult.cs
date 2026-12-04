@@ -99,6 +99,15 @@ namespace Core.Calculations.Swiss
         public TimeWindow Gulika { get; set; }
         public List<TimeWindow> DayChoghadiya { get; } = new List<TimeWindow>();
         public List<TimeWindow> NightChoghadiya { get; } = new List<TimeWindow>();
+        public List<TimeWindow> DayHora { get; } = new List<TimeWindow>();
+        public List<TimeWindow> NightHora { get; } = new List<TimeWindow>();
+        public List<TimeWindow> Durmuhurta { get; } = new List<TimeWindow>();
+        public List<TimeWindow> Varjyam { get; } = new List<TimeWindow>();
+        public List<TimeWindow> AmritKalam { get; } = new List<TimeWindow>();
+        public TimeWindow Nishita { get; set; }
+        public TimeWindow Godhuli { get; set; }
+        public string DishaShool { get; set; } = string.Empty;
+        public string DishaShoolHi { get; set; } = string.Empty;
 
         public string AmantaMaas { get; set; } = string.Empty;
         public string PurnimantaMaas { get; set; } = string.Empty;

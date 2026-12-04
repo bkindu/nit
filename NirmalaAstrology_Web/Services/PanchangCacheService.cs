@@ -30,7 +30,7 @@ namespace NirmalaAstrology_Web.Services
             var swiss = GetSwissResult(day, p);
             if (swiss != null)
             {
-                string fKey = CacheKey("swe-full", day, p);
+                string fKey = CacheKey("vedic-full", day, p);
                 var fHit = Get<FullDailyPanchang>(fKey);
                 if (fHit != null) return fHit;
                 var full = SwissPanchangAdapter.ToFullDailyPanchang(swiss, p.CountryName);
@@ -55,7 +55,7 @@ namespace NirmalaAstrology_Web.Services
             if (!SwissEphemerisHost.IsAvailable) return null;
             var p = place ?? CoreCalcAdapter.ResolvePlaceOrDefault(null);
 
-            string key = CacheKey("swe", day, p);
+            string key = CacheKey("vedic", day, p);
             var hit = Get<PanchangResult>(key);
             if (hit != null) return hit;
 

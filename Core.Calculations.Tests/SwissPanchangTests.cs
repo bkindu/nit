@@ -1,5 +1,4 @@
 using System;
-using System.IO;
 using Core.Calculations.Swiss;
 using Xunit;
 
@@ -11,12 +10,6 @@ namespace Core.Calculations.Tests
         private const double DelhiLon = 77.2090;
         private const double Ist = 5.5;
         private static readonly DateTime Dec1 = new DateTime(2026, 12, 1);
-
-        static SwissPanchangTests()
-        {
-            string baseDir = AppContext.BaseDirectory;
-            SweNative.Initialize(baseDir, Path.Combine(baseDir, "ephe"));
-        }
 
         private static void AssertNear(DateTime expectedLocal, PanchangTime actual, string what, double toleranceMinutes = 2.0)
         {
@@ -38,7 +31,17 @@ namespace Core.Calculations.Tests
             var p = PanchangService.Compute(Dec1, DelhiLat, DelhiLon, Ist, "New Delhi", new DateTime(2026, 12, 1, 6, 0, 0, DateTimeKind.Utc));
 
             AssertNear(At(6, 56), p.Sunrise, "Sunrise");
-            AssertNear(At(17, 24), p.Sunset, "Sunset");
+            AssertNear(At(17, 24), p.Sunset, "Sunset", 1.0);
+            double nightHours = (p.NextSunrise.JdUt - p.Sunset.JdUt) * 24.0;
+            var ratri = TimeSpan.Parse(p.RatrimaanText, System.Globalization.CultureInfo.InvariantCulture);
+            Assert.True(Math.Abs(ratri.TotalHours - nightHours) < (2.0 / 3600.0), "Ratrimaan " + p.RatrimaanText);
+            Assert.Equal(12, p.DayHora.Count);
+            Assert.Equal(12, p.NightHora.Count);
+            Assert.True(p.Varjyam.Count >= 1);
+            Assert.True(p.AmritKalam.Count >= 1);
+            Assert.NotNull(p.Nishita);
+            Assert.NotNull(p.Godhuli);
+            Assert.Equal("North", p.DishaShool);
 
             Assert.Equal(23, p.Tithi.Number);
             Assert.Equal("Ashtami", p.Tithi.Name);
@@ -110,6 +113,17 @@ namespace Core.Calculations.Tests
             foreach (var s in p.DayChoghadiya) if (s.IsNow) nowCount++;
             foreach (var s in p.NightChoghadiya) if (s.IsNow) nowCount++;
             Assert.Equal(1, nowCount);
+        }
+
+        [Fact]
+        public void Wednesday_Abhijit_KeepsClockTime()
+        {
+            var p = PanchangService.Compute(new DateTime(2026, 12, 2), DelhiLat, DelhiLon, Ist);
+            Assert.False(p.Abhijit.IsAuspicious);
+            Assert.Contains(":", p.Abhijit.Start.Text);
+            Assert.Contains(":", p.Abhijit.End.Text);
+            Assert.Equal("North", p.DishaShool);
+            Assert.True(p.Durmuhurta.Count >= 1);
         }
 
         [Theory]

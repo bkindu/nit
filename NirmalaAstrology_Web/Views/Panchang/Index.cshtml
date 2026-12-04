@@ -17,7 +17,7 @@
         <div class="small mt-1">
             @if (swiss != null)
             {
-                <span class="badge bg-success-subtle text-success" title="Lahiri ayanamsa, DrikPanchang style sunrise">Swiss Ephemeris</span>
+                <span class="badge bg-success-subtle text-success" title="Lahiri ayanamsa, DrikPanchang style sunrise">Vedic ephemeris</span>
             }
             else
             {
@@ -30,6 +30,7 @@
         <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#globalLocationModal">
             <i class="bi bi-geo-alt-fill text-danger me-1"></i>@Model.PlaceName
         </button>
+        <a class="btn btn-sm btn-outline-secondary" href="/Panchang/Monthly@(ViewBag.MonthFirstIso != null ? "?from=" + ViewBag.MonthFirstIso + "&to=" + ViewBag.MonthLastIso : "")"><i class="bi bi-calendar3 me-1"></i>@(isHi ? "मासिक पंचांग / एक्सपोर्ट" : "Monthly / Export")</a>
         <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>@Html.T("common.print", "Print")</button>
     </form>
 </div>
@@ -99,7 +100,7 @@
         @{
             var wins = new[]
             {
-                new { W = Model.AbhijitMuhurta, Cls = "border-success text-success", Tag = "Auspicious" },
+                new { W = Model.AbhijitMuhurta, Cls = Model.AbhijitMuhurta.IsAuspicious ? "border-success text-success" : "border-warning text-warning-emphasis", Tag = string.IsNullOrEmpty(Model.AbhijitMuhurta.Extra) ? "Auspicious" : Model.AbhijitMuhurta.Extra },
                 new { W = Model.RahuKaal, Cls = "border-danger text-danger", Tag = "Avoid" },
                 new { W = Model.GulikaKaal, Cls = "border-warning text-warning-emphasis", Tag = "Caution" },
                 new { W = Model.Yamaganda, Cls = "border-secondary text-secondary", Tag = "Avoid" }
@@ -184,3 +185,161 @@
         </div>
     </div>
 </div>
+
+@if (swiss != null)
+{
+    <!-- Single-value timings: Nishita, Godhuli, Disha Shool -->
+    <div class="row g-3 mt-4 mb-4">
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <div class="panchang-metric-label">@(isHi ? "निशीथ काल" : "Nishita Kaal")</div>
+                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@swiss.Nishita.Start.Display – @swiss.Nishita.End.Display</div>
+                <div class="small text-muted">@(isHi ? "रात्रि का 8वाँ मुहूर्त (मध्य रात्रि)" : "8th of 15 night muhurtas (middle of the night)")</div>
+                @if (swiss.Nishita.IsNow) { <span class="badge bg-danger mt-2">NOW</span> }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <div class="panchang-metric-label">@(isHi ? "गोधूलि बेला" : "Godhuli Muhurta")</div>
+                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@swiss.Godhuli.Start.Display – @swiss.Godhuli.End.Display</div>
+                <div class="small text-muted">@(isHi ? "सूर्यास्त से 24 मिनट" : "24 minutes from sunset")</div>
+                @if (swiss.Godhuli.IsNow) { <span class="badge bg-danger mt-2">NOW</span> }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <div class="panchang-metric-label">@(isHi ? "दिशा शूल" : "Disha Shool")</div>
+                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@(isHi ? swiss.DishaShoolHi : swiss.DishaShool)</div>
+                <div class="small text-muted">@(isHi ? "आज इस दिशा में यात्रा से बचें" : "Avoid travel in this direction today")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Window lists: Durmuhurta, Varjyam, Amrit Kalam -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <h2 class="h6 fw-bold mb-3 text-danger"><i class="bi bi-exclamation-circle-fill me-2"></i>@(isHi ? "दुर्मुहूर्त" : "Durmuhurta")</h2>
+                @foreach (var w in swiss.Durmuhurta)
+                {
+                    <div class="d-flex justify-content-between align-items-center small border-bottom py-2">
+                        <span class="text-muted">@(isHi ? w.NameHi : w.Name)</span>
+                        <span class="fw-semibold text-nowrap">@w.Start.Display – @w.End.Display @if (w.IsNow) { <span class="badge bg-danger ms-1">NOW</span> }</span>
+                    </div>
+                }
+                @if (swiss.Durmuhurta.Count == 0)
+                {
+                    <div class="small text-muted">@(isHi ? "आज कोई दुर्मुहूर्त नहीं" : "No Durmuhurta today")</div>
+                }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <h2 class="h6 fw-bold mb-3 text-danger"><i class="bi bi-x-octagon-fill me-2"></i>Varjyam</h2>
+                @foreach (var w in swiss.Varjyam)
+                {
+                    <div class="d-flex justify-content-between align-items-center small border-bottom py-2">
+                        <span class="text-muted">@(isHi ? w.NameHi : w.Name)</span>
+                        <span class="fw-semibold text-nowrap">@w.Start.Display – @w.End.Display @if (w.IsNow) { <span class="badge bg-danger ms-1">NOW</span> }</span>
+                    </div>
+                }
+                @if (swiss.Varjyam.Count == 0)
+                {
+                    <div class="small text-muted">@(isHi ? "आज कोई वर्ज्यम नहीं" : "No Varjyam today")</div>
+                }
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="portal-card h-100">
+                <h2 class="h6 fw-bold mb-3 text-success"><i class="bi bi-check-circle-fill me-2"></i>@(isHi ? "अमृत काल" : "Amrit Kalam")</h2>
+                @foreach (var w in swiss.AmritKalam)
+                {
+                    <div class="d-flex justify-content-between align-items-center small border-bottom py-2">
+                        <span class="text-muted">@(isHi ? w.NameHi : w.Name)</span>
+                        <span class="fw-semibold text-nowrap">@w.Start.Display – @w.End.Display @if (w.IsNow) { <span class="badge bg-danger ms-1">NOW</span> }</span>
+                    </div>
+                }
+                @if (swiss.AmritKalam.Count == 0)
+                {
+                    <div class="small text-muted">@(isHi ? "आज कोई अमृत काल नहीं" : "No Amrit Kalam today")</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="portal-card h-100">
+                <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);">@(isHi ? "दिन होरा" : "Day Hora")</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            @for (int i = 0; i < swiss.DayHora.Count; i++)
+                            {
+                                var h = swiss.DayHora[i];
+                                <tr>
+                                    <td>@(i + 1)</td>
+                                    <td class="fw-semibold">@(isHi ? h.NameHi : h.Name)@if (h.IsNow) { <span class="badge bg-danger ms-1">NOW</span> }</td>
+                                    <td class="small">@h.Start.Display – @h.End.Display</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-6">
+            <div class="portal-card h-100">
+                <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);">@(isHi ? "रात्रि होरा" : "Night Hora")</h2>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0">
+                        <tbody>
+                            @for (int i = 0; i < swiss.NightHora.Count; i++)
+                            {
+                                var h = swiss.NightHora[i];
+                                <tr>
+                                    <td>@(i + 1)</td>
+                                    <td class="fw-semibold">@(isHi ? h.NameHi : h.Name)@if (h.IsNow) { <span class="badge bg-danger ms-1">NOW</span> }</td>
+                                    <td class="small">@h.Start.Display – @h.End.Display</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@{
+    var monthEvents = ViewBag.MonthEvents as System.Collections.Generic.List<Core.Calculations.Swiss.PanchangEvent>;
+}
+@if (swiss != null && monthEvents != null && monthEvents.Count > 0)
+{
+    <div class="portal-card mt-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-stars text-warning me-2"></i>@(isHi ? "इस माह की ग्रह घटनाएँ" : "Planetary events this month") &ndash; @swiss.Date.ToString("MMMM yyyy")</h2>
+            <a class="btn btn-sm btn-outline-success" href="/Panchang/Monthly?from=@ViewBag.MonthFirstIso&amp;to=@ViewBag.MonthLastIso&amp;format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0 small">
+                <thead><tr><th>@(isHi ? "समय" : "Date & time")</th><th>@(isHi ? "प्रकार" : "Type")</th><th>@(isHi ? "घटना" : "Event")</th></tr></thead>
+                <tbody>
+                    @foreach (var ev in monthEvents)
+                    {
+                        string evBadge = ev.Kind == "Sankranti" ? "bg-warning text-dark"
+                            : (ev.Kind == "Ingress" ? "bg-primary"
+                            : (ev.Kind == "Vakri" ? "bg-danger"
+                            : (ev.Kind == "Margi" ? "bg-success"
+                            : (ev.Kind == "Asta" ? "bg-dark" : "bg-info text-dark"))));
+                        <tr class="@(ev.Local.AddSeconds(30).Date == swiss.Date.Date ? "table-warning" : "")">
+                            <td class="text-nowrap">@Core.Calculations.Swiss.PanchangEvents.TimeText(ev.Local)</td>
+                            <td><span class="badge @evBadge">@ev.Kind</span></td>
+                            <td>@ev.Title</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}

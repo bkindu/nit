@@ -5,9 +5,9 @@ using System.Globalization;
 namespace Core.Calculations.Swiss
 {
     /// <summary>
-    /// Swiss Ephemeris (Lahiri, sidereal) par based Vedic Panchang — DrikPanchang style.
+    /// MIT VedicPanchang (Lahiri, sidereal) par based Vedic Panchang — DrikPanchang style.
     /// Panchang din = local sunrise se agle sunrise tak. Sab times local zone (default IST) me.
-    /// Pehle <see cref="SweNative.Initialize"/> call hona chahiye.
+    /// MIT VedicPanchang ephemeris (koi native DLL nahi).
     /// </summary>
     public static class PanchangService
     {
@@ -199,20 +199,21 @@ namespace Core.Calculations.Swiss
         /// </summary>
         public static PanchangResult Compute(DateTime date, double lat, double lon, double tz, string placeName = null, DateTime? nowUtc = null)
         {
+            IPanchangSky sky = VedicSky.Instance;
             DateTime day = date.Date;
-            var ctx = new Ctx { Day = day, Tz = tz };
+            var ctx = new Ctx { Day = day, Tz = tz, Sky = sky };
 
             // Local midnight ka JD (UT)
-            double jdMidnightUt = SweNative.JulDay(day.Year, day.Month, day.Day, 0.0) - tz / 24.0;
+            double jdMidnightUt = sky.JulianDayUt(day.Year, day.Month, day.Day, 0.0) - tz / 24.0;
 
-            // 1. Sunrise / Sunset / agla Sunrise (upper limb + refraction, atpress=0 attemp=0)
-            double sunrise = RequireEvent(SweNative.RiseTrans(jdMidnightUt, SweNative.SE_SUN, SweNative.SE_CALC_RISE, lon, lat), "Sunrise");
-            double sunset = RequireEvent(SweNative.RiseTrans(sunrise, SweNative.SE_SUN, SweNative.SE_CALC_SET, lon, lat), "Sunset");
-            double nextSunrise = RequireEvent(SweNative.RiseTrans(sunset, SweNative.SE_SUN, SweNative.SE_CALC_RISE, lon, lat), "Next sunrise");
+            // 1. Sunrise / Sunset / agla Sunrise (upper limb + refraction)
+            double sunrise = RequireEvent(sky.NextSunEvent(jdMidnightUt, true, lon, lat), "Sunrise");
+            double sunset = RequireEvent(sky.NextSunEvent(sunrise, false, lon, lat), "Sunset");
+            double nextSunrise = RequireEvent(sky.NextSunEvent(sunset, true, lon, lat), "Next sunrise");
 
-            // 2. Moonrise / Moonset — Panchang din (sunrise ke baad) ka pehla event; Moon ke liye disc centre + no refraction
-            double? moonrise = SweNative.RiseTrans(sunrise, SweNative.SE_MOON, SweNative.SE_CALC_RISE | SweNative.MoonRiseBits, lon, lat);
-            double? moonset = SweNative.RiseTrans(sunrise, SweNative.SE_MOON, SweNative.SE_CALC_SET | SweNative.MoonRiseBits, lon, lat);
+            // 2. Moonrise / Moonset — sunrise ke baad ka pehla event
+            double? moonrise = sky.NextMoonEvent(sunrise, true, lon, lat);
+            double? moonset = sky.NextMoonEvent(sunrise, false, lon, lat);
 
             int vaar = (int)day.DayOfWeek; // 0 = Sunday (civil weekday)
 
@@ -234,23 +235,24 @@ namespace Core.Calculations.Swiss
                 Moonset = moonset.HasValue ? ctx.Time(moonset.Value) : null
             };
 
-            res.Ayanamsa = SweNative.AyanamsaUt(sunrise);
+            res.Engine = sky.Name;
+            res.Ayanamsa = sky.Ayanamsa(sunrise);
             res.AyanamsaText = FormatDms(res.Ayanamsa);
 
             // 3-6. Angas: Tithi, Nakshatra, Yoga, Karana (sunrise -> next sunrise window)
-            var tithis = CollectSpans(Elongation, 12.0, 30, sunrise, nextSunrise);
+            var tithis = CollectSpans(jd => Elongation(sky, jd), 12.0, 30, sunrise, nextSunrise);
             res.Tithi = MakeTithi(ctx, tithis[0]);
             res.NextTithi = MakeTithi(ctx, tithis[1]);
 
-            var naks = CollectSpans(MoonLon, Seg27, 27, sunrise, nextSunrise);
-            res.Nakshatra = MakeNakshatra(ctx, naks[0], PadaAt(sunrise));
+            var naks = CollectSpans(jd => MoonLon(sky, jd), Seg27, 27, sunrise, nextSunrise);
+            res.Nakshatra = MakeNakshatra(ctx, naks[0], PadaAt(sky, sunrise));
             res.NextNakshatra = MakeNakshatra(ctx, naks[1], 1);
 
-            var yogas = CollectSpans(YogaSum, Seg27, 27, sunrise, nextSunrise);
+            var yogas = CollectSpans(jd => YogaSum(sky, jd), Seg27, 27, sunrise, nextSunrise);
             res.Yoga = MakeYoga(ctx, yogas[0]);
             res.NextYoga = MakeYoga(ctx, yogas[1]);
 
-            var karanas = CollectSpans(Elongation, 6.0, 60, sunrise, nextSunrise);
+            var karanas = CollectSpans(jd => Elongation(sky, jd), 6.0, 60, sunrise, nextSunrise);
             foreach (var k in karanas)
             {
                 if (k.StartJd >= nextSunrise) break;
@@ -265,12 +267,12 @@ namespace Core.Calculations.Swiss
             }
 
             // 7. Sun / Moon rashi (nirayana, sunrise par)
-            res.SunRashi = MakeRashi(SunLon(sunrise));
-            res.MoonRashi = MakeRashi(MoonLon(sunrise));
+            res.SunRashi = MakeRashi(SunLon(sky, sunrise));
+            res.MoonRashi = MakeRashi(MoonLon(sky, sunrise));
 
             // 8. Dinmaan / Ratrimaan / Ghatyadi
             double dinDays = sunset - sunrise;
-            double ratriDays = 1.0 - dinDays; // rule: Ratrimaan = 24h - Dinmaan
+            double ratriDays = nextSunrise - sunset;
             res.DinmaanHours = dinDays * 24.0;
             res.DinmaanText = FormatHms(dinDays * 24.0);
             res.RatrimaanText = FormatHms(ratriDays * 24.0);
@@ -279,7 +281,7 @@ namespace Core.Calculations.Swiss
 
             // NOW marker ke liye current JD (UT)
             DateTime n = (nowUtc ?? DateTime.UtcNow);
-            double nowJd = SweNative.JulDay(n.Year, n.Month, n.Day, n.TimeOfDay.TotalHours);
+            double nowJd = sky.JulianDayUt(n.Year, n.Month, n.Day, n.TimeOfDay.TotalHours);
 
             // 9. Rahu / Yamaganda / Gulika — ek bhaag = dinmaan / 8
             double part = dinDays / 8.0;
@@ -308,7 +310,10 @@ namespace Core.Calculations.Swiss
             }
 
             // 12. Maas + Samvat
-            FillMaasAndSamvat(res, sunrise, res.Tithi.Number);
+            FillMaasAndSamvat(sky, res, sunrise, res.Tithi.Number);
+
+            // 13. Hora, Durmuhurta, Varjyam, Amrit, Nishita, Godhuli, Disha Shool
+            FillDrikSections(sky, ctx, res, vaar, sunrise, sunset, nextSunrise, dinDays, ratriDays, nowJd);
 
             return res;
         }
@@ -319,10 +324,17 @@ namespace Core.Calculations.Swiss
         public static void RefreshNow(PanchangResult r, DateTime nowUtc)
         {
             if (r == null) return;
-            double nowJd = SweNative.JulDay(nowUtc.Year, nowUtc.Month, nowUtc.Day, nowUtc.TimeOfDay.TotalHours);
+            double nowJd = SkyTime.JulianDayUt(nowUtc.Year, nowUtc.Month, nowUtc.Day, nowUtc.TimeOfDay.TotalHours);
             foreach (var w in new[] { r.RahuKaal, r.Yamaganda, r.Gulika, r.Abhijit, r.BrahmaMuhurta }) MarkNow(w, nowJd);
             foreach (var w in r.DayChoghadiya) MarkNow(w, nowJd);
             foreach (var w in r.NightChoghadiya) MarkNow(w, nowJd);
+            foreach (var w in r.DayHora) MarkNow(w, nowJd);
+            foreach (var w in r.NightHora) MarkNow(w, nowJd);
+            foreach (var w in r.Durmuhurta) MarkNow(w, nowJd);
+            foreach (var w in r.Varjyam) MarkNow(w, nowJd);
+            foreach (var w in r.AmritKalam) MarkNow(w, nowJd);
+            MarkNow(r.Nishita, nowJd);
+            MarkNow(r.Godhuli, nowJd);
         }
 
         private static void MarkNow(TimeWindow w, double nowJd)
@@ -331,18 +343,100 @@ namespace Core.Calculations.Swiss
             w.IsNow = nowJd >= w.Start.JdUt && nowJd < w.End.JdUt;
         }
 
+        // Hora lords: Sun, Venus, Mercury, Moon, Saturn, Jupiter, Mars.
+        // Weekday lord ka index isi order mein (Sun=0 .. Sat=6).
+        private static readonly int[] HoraLordIndex = { 0, 3, 6, 2, 5, 1, 4 };
+        private static readonly string[] HoraEn = { "Sun", "Venus", "Mercury", "Moon", "Saturn", "Jupiter", "Mars" };
+        private static readonly string[] HoraHi = { "सूर्य", "शुक्र", "बुध", "चन्द्र", "शनि", "गुरु", "मंगल" };
+
+        // Din ke 15 muhurta mein Durmuhurta (1-based). Drik daytime table.
+        private static readonly int[][] DurmuhurtaSlots =
+        {
+            new[] { 14 },
+            new[] { 8, 12 },
+            new[] { 4, 10 },
+            new[] { 8 },
+            new[] { 6, 12 },
+            new[] { 4, 9 },
+            new[] { 1, 2, 7, 8 }
+        };
+
+        // Nakshatra ke 60 ghati mein Varjyam / Amrit ka start. Dono ki lambai 4 ghati (Drik / Prashnamarga).
+        // Mula varjyam 56: almanac wala value (kuch granth 20 likhte hain).
+        private static readonly double[] VarjyamGhati =
+        {
+            50, 24, 30, 40, 14, 21, 30, 20, 32, 30, 20, 18, 21, 20, 14, 14, 10, 14, 56, 24, 20, 10, 10, 18, 16, 24, 30
+        };
+        private static readonly double[] AmritGhati =
+        {
+            42, 48, 54, 52, 38, 45, 54, 44, 56, 54, 44, 42, 45, 44, 38, 38, 34, 38, 44, 48, 44, 34, 34, 42, 40, 48, 54
+        };
+
+        private static readonly string[] DishaEn = { "West", "East", "North", "North", "South", "West", "East" };
+        private static readonly string[] DishaHi = { "पश्चिम", "पूर्व", "उत्तर", "उत्तर", "दक्षिण", "पश्चिम", "पूर्व" };
+
+        private static void FillDrikSections(IPanchangSky sky, Ctx ctx, PanchangResult res, int vaar, double sunrise, double sunset, double nextSunrise, double dinDays, double ratriDays, double nowJd)
+        {
+            int lord0 = HoraLordIndex[vaar];
+            double dayHora = dinDays / 12.0;
+            double nightHora = ratriDays / 12.0;
+            for (int i = 0; i < 12; i++)
+            {
+                int d = (lord0 + i) % 7;
+                int n = (lord0 + 12 + i) % 7;
+                res.DayHora.Add(MakeWindow(ctx, HoraEn[d], HoraHi[d], sunrise + i * dayHora, dayHora, true, "Hora", nowJd));
+                res.NightHora.Add(MakeWindow(ctx, HoraEn[n], HoraHi[n], sunset + i * nightHora, nightHora, true, "Hora", nowJd));
+            }
+
+            double muhurta = dinDays / 15.0;
+            foreach (int slot in DurmuhurtaSlots[vaar])
+            {
+                res.Durmuhurta.Add(MakeWindow(ctx, "Durmuhurta", "दुर्मुहूर्त", sunrise + (slot - 1) * muhurta, muhurta, false, "Inauspicious", nowJd));
+            }
+
+            double nightMuhurta = ratriDays / 15.0;
+            res.Nishita = MakeWindow(ctx, "Nishita", "निशीथ", sunset + 7 * nightMuhurta, nightMuhurta, true, "Auspicious", nowJd);
+            res.Godhuli = MakeWindow(ctx, "Godhuli", "गोधूलि", sunset, 24.0 / 1440.0, true, "Auspicious", nowJd);
+            res.DishaShool = DishaEn[vaar];
+            res.DishaShoolHi = DishaHi[vaar];
+
+            var naks = CollectSpans(jd => MoonLon(sky, jd), Seg27, 27, sunrise - 0.05, nextSunrise + 0.05);
+            foreach (var s in naks)
+            {
+                if (s.EndJd <= sunrise || s.StartJd >= nextSunrise) continue;
+                double dur = s.EndJd - s.StartJd;
+                if (dur <= 0) continue;
+                int idx = s.Number - 1;
+                AddGhatiWindow(ctx, res.Varjyam, "Varjyam", "वर्ज्यम्", s, VarjyamGhati[idx], sunrise, nextSunrise, false, nowJd);
+                AddGhatiWindow(ctx, res.AmritKalam, "Amrit Kalam", "अमृत काल", s, AmritGhati[idx], sunrise, nextSunrise, true, nowJd);
+            }
+        }
+
+        /// <summary>Nakshatra ke 60 ghati par 4 ghati ki khidki, phir panchang din (sunrise..next sunrise) tak kaat do.</summary>
+        private static void AddGhatiWindow(Ctx ctx, List<TimeWindow> list, string name, string nameHi, RawSpan span, double startGhati, double winStart, double winEnd, bool good, double nowJd)
+        {
+            double dur = span.EndJd - span.StartJd;
+            double a = span.StartJd + (startGhati / 60.0) * dur;
+            double b = a + (4.0 / 60.0) * dur;
+            if (b > span.EndJd) b = span.EndJd;
+            double c0 = a > winStart ? a : winStart;
+            double c1 = b < winEnd ? b : winEnd;
+            if (c1 - c0 < 30.0 / 86400.0) return;
+            list.Add(MakeWindow(ctx, name, nameHi, c0, c1 - c0, good, good ? "Auspicious" : "Inauspicious", nowJd));
+        }
+
         // ------------------------------------------------------------------
         // Longitudes (sidereal Lahiri)
         // ------------------------------------------------------------------
 
-        private static double SunLon(double jd) { return SweNative.CalcUt(jd, SweNative.SE_SUN, SweNative.SiderealFlags)[0]; }
-        private static double MoonLon(double jd) { return SweNative.CalcUt(jd, SweNative.SE_MOON, SweNative.SiderealFlags)[0]; }
-        private static double Elongation(double jd) { return Normalize360(MoonLon(jd) - SunLon(jd)); }
-        private static double YogaSum(double jd) { return Normalize360(SunLon(jd) + MoonLon(jd)); }
+        private static double SunLon(IPanchangSky sky, double jd) { return sky.SunSidereal(jd); }
+        private static double MoonLon(IPanchangSky sky, double jd) { return sky.MoonSidereal(jd); }
+        private static double Elongation(IPanchangSky sky, double jd) { return Normalize360(MoonLon(sky, jd) - SunLon(sky, jd)); }
+        private static double YogaSum(IPanchangSky sky, double jd) { return Normalize360(SunLon(sky, jd) + MoonLon(sky, jd)); }
 
-        private static int PadaAt(double jd)
+        private static int PadaAt(IPanchangSky sky, double jd)
         {
-            double m = MoonLon(jd);
+            double m = MoonLon(sky, jd);
             int pada = (int)Math.Floor((m % Seg27) / (Seg27 / 4.0)) + 1;
             return Math.Min(Math.Max(pada, 1), 4);
         }
@@ -420,15 +514,13 @@ namespace Core.Calculations.Swiss
         }
 
         /// <summary>Amavasya (Moon-Sun elongation = 0) — Newton iteration with relative speed.</summary>
-        private static double FindNewMoon(double jdGuess)
+        private static double FindNewMoon(IPanchangSky sky, double jdGuess)
         {
             double jd = jdGuess;
             for (int i = 0; i < 30; i++)
             {
-                double[] m = SweNative.CalcUt(jd, SweNative.SE_MOON, SweNative.SiderealFlags);
-                double[] s = SweNative.CalcUt(jd, SweNative.SE_SUN, SweNative.SiderealFlags);
-                double diff = Normalize180(m[0] - s[0]);
-                double speed = m[3] - s[3];
+                double diff = Normalize180(MoonLon(sky, jd) - SunLon(sky, jd));
+                double speed = sky.MoonSpeedDegPerDay(jd) - sky.SunSpeedDegPerDay(jd);
                 if (speed <= 0) speed = 12.19;
                 double step = diff / speed;
                 jd -= step;
@@ -441,15 +533,15 @@ namespace Core.Calculations.Swiss
         // Maas / Samvat
         // ------------------------------------------------------------------
 
-        private static void FillMaasAndSamvat(PanchangResult res, double sunrise, int tithiAtSunrise)
+        private static void FillMaasAndSamvat(IPanchangSky sky, PanchangResult res, double sunrise, int tithiAtSunrise)
         {
-            double elong = Elongation(sunrise);
-            double prevNm = FindNewMoon(sunrise - elong / 12.19);
-            if (prevNm > sunrise) prevNm = FindNewMoon(prevNm - 29.53);
-            double nextNm = FindNewMoon(prevNm + 29.53);
+            double elong = Elongation(sky, sunrise);
+            double prevNm = FindNewMoon(sky, sunrise - elong / 12.19);
+            if (prevNm > sunrise) prevNm = FindNewMoon(sky, prevNm - 29.53);
+            double nextNm = FindNewMoon(sky, prevNm + 29.53);
 
-            int r1 = (int)Math.Floor(SunLon(prevNm) / 30.0) % 12;
-            int r2 = (int)Math.Floor(SunLon(nextNm) / 30.0) % 12;
+            int r1 = (int)Math.Floor(SunLon(sky, prevNm) / 30.0) % 12;
+            int r2 = (int)Math.Floor(SunLon(sky, nextNm) / 30.0) % 12;
 
             // Amanta month: Amavasya par Sun ki rashi + 1 (0 = Chaitra). Rashi same rahe => koi sankranti nahi => Adhik.
             int amanta = (r1 + 1) % 12;
@@ -476,11 +568,12 @@ namespace Core.Calculations.Swiss
         {
             public DateTime Day;
             public double Tz;
+            public IPanchangSky Sky;
 
             /// <summary>JD (UT) -> local time + text + Prev/Next label (requested date ke relative).</summary>
             public PanchangTime Time(double jdUt)
             {
-                DateTime local = SweNative.RevJul(jdUt + Tz / 24.0);
+                DateTime local = Sky.ToUtc(jdUt + Tz / 24.0);
                 DateTime rounded = local.AddSeconds(30);
                 rounded = new DateTime(rounded.Year, rounded.Month, rounded.Day, rounded.Hour, rounded.Minute, 0);
                 string label = rounded.Date > Day ? "Next" : (rounded.Date < Day ? "Prev" : string.Empty);

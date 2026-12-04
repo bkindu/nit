@@ -28,8 +28,18 @@ namespace NirmalaAstrology_Web.Controllers
             if (model == null) model = new RegisterViewModel();
             if (!ModelState.IsValid) return View(model);
 
-            string error;
-            var user = _auth.RegisterPublicUser(model.Username, model.Password, model.DisplayName, model.Email, model.Mobile, out error);
+            string error = null;
+            Models.AppUser user;
+            try
+            {
+                user = _auth.RegisterPublicUser(model.Username, model.Password, model.DisplayName, model.Email, model.Mobile, out error);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Register] " + ex.GetType().Name + ": " + ex.Message);
+                user = null;
+                error = "Service is temporarily unavailable. Please try again later.";
+            }
             if (user == null)
             {
                 ModelState.AddModelError("", error ?? "Unable to create account.");
@@ -213,7 +223,18 @@ namespace NirmalaAstrology_Web.Controllers
                 return View(model);
             }
 
-            var user = _auth.FindByEmail(model.Email);
+            Models.AppUser user;
+            try
+            {
+                user = _auth.FindByEmail(model.Email);
+            }
+            catch (Exception ex)
+            {
+                // DB/credentials ki detail public page par nahi dikhani; sirf log mein.
+                System.Diagnostics.Trace.WriteLine("[ForgotPassword.FindByEmail] " + ex.GetType().Name + ": " + ex.Message);
+                ModelState.AddModelError("", "Service is temporarily unavailable. Please try again later or contact support.");
+                return View(model);
+            }
             // Always show the same outcome text when user is unknown (anti-enumeration),
             // but if user exists and mail fails, show a clear SMTP error.
             if (user == null)
@@ -236,8 +257,19 @@ namespace NirmalaAstrology_Web.Controllers
                 return View(model);
             }
 
-            string setError;
-            if (!_auth.SetPassword(user.UserId, temp, out setError))
+            string setError = null;
+            bool passwordSet;
+            try
+            {
+                passwordSet = _auth.SetPassword(user.UserId, temp, out setError);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[ForgotPassword.SetPassword] " + ex.GetType().Name + ": " + ex.Message);
+                passwordSet = false;
+                setError = "Service is temporarily unavailable. Please try again later or contact support.";
+            }
+            if (!passwordSet)
             {
                 ModelState.AddModelError("", setError ?? "Password could not be updated.");
                 return View(model);

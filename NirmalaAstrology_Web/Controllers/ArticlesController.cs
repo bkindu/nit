@@ -12,14 +12,30 @@ namespace NirmalaAstrology_Web.Controllers
         public ActionResult Index()
         {
             ViewBag.Title = "Articles";
-            return View(_articles.GetPublished(50));
+            try
+            {
+                return View(_articles.GetPublished(50));
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Articles.Index] " + ex.Message);
+                return View(new System.Collections.Generic.List<NirmalaAstrology_Web.Models.ArticleRecord>());
+            }
         }
 
         [HttpGet]
         [AllowAnonymous]
         public ActionResult Detail(string slug)
         {
-            var article = _articles.GetBySlug(slug, publishedOnly: true);
+            NirmalaAstrology_Web.Models.ArticleRecord article = null;
+            try
+            {
+                article = _articles.GetBySlug(slug, publishedOnly: true);
+            }
+            catch (System.Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Articles.Detail] " + ex.Message);
+            }
             if (article == null) return HttpNotFound();
             ViewBag.Title = article.Title;
             return View(article);

@@ -109,17 +109,7 @@ namespace NirmalaAstrology_Web.Services
             var w = Window(r.Abhijit);
             w.Name = "Abhijit Muhurta";
             w.NameHi = "अभिजीत मुहूर्त";
-            if (r.VaarNumber == 4)
-            {
-                // Budhvaar ko Abhijit shubh nahi — purane engine jaisa display
-                w.Extra = "Avoid on Wednesday";
-                w.StartText = "Inauspicious (Wed)";
-                w.EndText = "-";
-            }
-            else
-            {
-                w.Extra = "Auspicious";
-            }
+            w.Extra = r.VaarNumber == 4 ? "Inauspicious (Wed)" : "Auspicious";
             return w;
         }
 

@@ -11,6 +11,7 @@ namespace NirmalaAstrology_Web.Controllers
     public class PanchangController : Controller
     {
         private readonly PanchangCacheService _cache = new PanchangCacheService();
+        private readonly MonthlyPanchangService _monthly = new MonthlyPanchangService();
 
         /// <summary>
         /// /Panchang?date=2026-12-01&amp;lat=30.4745&amp;lon=74.5164&amp;tz=5.5[&amp;format=json]
@@ -32,7 +33,60 @@ namespace NirmalaAstrology_Web.Controllers
             ViewBag.SelectedLocation = loc;
             ViewBag.Swiss = swiss;
             ViewBag.SwissError = swiss == null ? SwissEphemerisHost.LastError : null;
+            if (swiss != null)
+            {
+                var first = new DateTime(day.Year, day.Month, 1);
+                ViewBag.MonthEvents = _monthly.GetEvents(first, first.AddMonths(1), swiss.TimeZone);
+                ViewBag.MonthFirstIso = first.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+                ViewBag.MonthLastIso = first.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            }
             return View(full);
+        }
+
+        /// <summary>
+        /// /Panchang/Monthly?from=2026-12-01&amp;to=2026-12-31[&amp;format=csv|xlsx]
+        /// Date range ka Panchang table (max 366 din) aur CSV / Excel download.
+        /// </summary>
+        [HttpGet]
+        public ActionResult Monthly(DateTime? from = null, DateTime? to = null, double? lat = null, double? lon = null, string tz = null, string format = null, string place = null)
+        {
+            DateTime today = DateTime.Today;
+            DateTime start = (from ?? new DateTime(today.Year, today.Month, 1)).Date;
+            DateTime end = (to ?? start.AddMonths(1).AddDays(-1)).Date;
+            if (end < start) { var t = start; start = end; end = t; }
+
+            bool trimmed = (end - start).TotalDays + 1 > MonthlyPanchangService.MaxDays;
+            PlaceModel loc = ResolveLocation(lat, lon, tz, place);
+            var result = _monthly.Build(start, end, loc);
+
+            bool wantCsv = string.Equals(format, "csv", StringComparison.OrdinalIgnoreCase);
+            bool wantXlsx = string.Equals(format, "xlsx", StringComparison.OrdinalIgnoreCase) || string.Equals(format, "excel", StringComparison.OrdinalIgnoreCase);
+            if (wantCsv || wantXlsx)
+            {
+                string baseName = "Panchang_" + SafeFileName(result.PlaceName) + "_" + result.From.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
+                    + "_" + result.To.ToString("yyyyMMdd", CultureInfo.InvariantCulture);
+                if (wantCsv)
+                    return File(MonthlyPanchangService.ToCsv(result), "text/csv; charset=utf-8", baseName + ".csv");
+                return File(MonthlyPanchangService.ToXlsx(result),
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", baseName + ".xlsx");
+            }
+
+            ViewBag.Title = "Monthly Panchang";
+            ViewBag.SelectedLocation = loc;
+            ViewBag.FromIso = result.From.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            ViewBag.ToIso = result.To.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            ViewBag.Trimmed = trimmed;
+            ViewBag.MaxDays = MonthlyPanchangService.MaxDays;
+            return View(result);
+        }
+
+        private static string SafeFileName(string name)
+        {
+            if (string.IsNullOrWhiteSpace(name)) return "Place";
+            var sb = new System.Text.StringBuilder();
+            foreach (char c in name)
+                sb.Append(char.IsLetterOrDigit(c) && c < 128 ? c : '_');
+            return sb.ToString();
         }
 
         private ActionResult BuildJson(Core.Calculations.FullDailyPanchang full, PanchangResult swiss)
@@ -44,7 +98,7 @@ namespace NirmalaAstrology_Web.Controllers
                 lock (swiss)
                 {
                     PanchangService.RefreshNow(swiss, DateTime.UtcNow);
-                    json = JsonConvert.SerializeObject(new { success = true, message = string.Empty, engine = "SwissEphemeris", data = swiss }, settings);
+                    json = JsonConvert.SerializeObject(new { success = true, message = string.Empty, engine = "VedicPanchang", data = swiss }, settings);
                 }
             }
             else
@@ -52,7 +106,7 @@ namespace NirmalaAstrology_Web.Controllers
                 json = JsonConvert.SerializeObject(new
                 {
                     success = full != null,
-                    message = string.IsNullOrEmpty(SwissEphemerisHost.LastError) ? string.Empty : "Swiss Ephemeris unavailable: " + SwissEphemerisHost.LastError,
+                    message = string.IsNullOrEmpty(SwissEphemerisHost.LastError) ? string.Empty : "Vedic ephemeris failed: " + SwissEphemerisHost.LastError,
                     engine = "Legacy",
                     data = full
                 }, settings);
