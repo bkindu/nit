@@ -1,13 +1,18 @@
 using System;
 using System.Configuration;
-using System.Net;
-using System.Net.Mail;
+using System.IO;
 using System.Text;
+using System.Web.Hosting;
+using System.Xml;
+using MailKit.Net.Smtp;
+using MailKit.Security;
+using MimeKit;
 
 namespace NirmalaAstrology_Web.Services
 {
     /// <summary>
-    /// Config-driven SMTP (no credentials in code). Failures are logged without secrets.
+    /// SMTP via MailKit (implicit SSL on 465 + AUTH).
+    /// Prefers App_Data/smtp.local.config so an old Web.config password (e.g. Ankari@2009) cannot win.
     /// </summary>
     public sealed class EmailService
     {
@@ -22,7 +27,7 @@ namespace NirmalaAstrology_Web.Services
 
             try
             {
-                var enabled = string.Equals(ConfigurationManager.AppSettings["Email:Enabled"], "true", StringComparison.OrdinalIgnoreCase);
+                var enabled = string.Equals(Setting("Email:Enabled"), "true", StringComparison.OrdinalIgnoreCase);
                 if (!enabled)
                 {
                     error = "Email is disabled. Set Email:Enabled=true in App_Data/smtp.local.config.";
@@ -30,56 +35,94 @@ namespace NirmalaAstrology_Web.Services
                     return false;
                 }
 
-                var host = ConfigurationManager.AppSettings["Email:SmtpHost"];
-                var portText = ConfigurationManager.AppSettings["Email:SmtpPort"] ?? "587";
-                var from = ConfigurationManager.AppSettings["Email:FromAddress"];
-                var fromName = ConfigurationManager.AppSettings["Email:FromName"] ?? "Nirmala Astrology";
-                var user = ConfigurationManager.AppSettings["Email:SmtpUser"];
-                var pass = ConfigurationManager.AppSettings["Email:SmtpPassword"];
-                var enableSsl = !string.Equals(ConfigurationManager.AppSettings["Email:EnableSsl"], "false", StringComparison.OrdinalIgnoreCase);
+                var host = Setting("Email:SmtpHost");
+                var portText = Setting("Email:SmtpPort") ?? "465";
+                var from = Setting("Email:FromAddress");
+                var fromName = Setting("Email:FromName") ?? "Nirmala Astrology";
+                var user = Setting("Email:SmtpUser");
+                var pass = Setting("Email:SmtpPassword");
+                var enableSsl = !string.Equals(Setting("Email:EnableSsl"), "false", StringComparison.OrdinalIgnoreCase);
+                System.Diagnostics.Trace.WriteLine("[EmailService] Using host=" + host + " port=" + portText + " user=" + user + " (password length=" + (pass == null ? 0 : pass.Length) + ")");
 
-                if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(from) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(pass))
+                if (string.IsNullOrWhiteSpace(host) || string.IsNullOrWhiteSpace(user) || string.IsNullOrWhiteSpace(pass))
                 {
-                    error = "SMTP is not configured. Fill App_Data/smtp.local.config (host, from, user, password).";
+                    error = "SMTP is not configured. Fill App_Data/smtp.local.config (host, user, mailbox password).";
                     return false;
                 }
 
-                // Prefer real mailbox as From when FromAddress is still a placeholder.
-                if (from.IndexOf("your@", StringComparison.OrdinalIgnoreCase) >= 0
-                    || from.IndexOf("YOUR_", StringComparison.OrdinalIgnoreCase) >= 0)
+                if (IsPlaceholderPassword(pass))
                 {
-                    from = user;
+                    error = "Set the real mailbox password in App_Data/smtp.local.config (Email:SmtpPassword).";
+                    return false;
+                }
+
+                var authUser = user.Trim();
+                // MailEnable often logs in as "domain\mailbox" while From must stay a real email.
+                if (string.IsNullOrWhiteSpace(from)
+                    || from.IndexOf("your@", StringComparison.OrdinalIgnoreCase) >= 0
+                    || from.IndexOf("YOUR_", StringComparison.OrdinalIgnoreCase) >= 0
+                    || from.IndexOf('@') < 0)
+                {
+                    if (authUser.IndexOf('@') >= 0)
+                        from = authUser;
+                    else
+                        from = "indusharma@nirmalaastrology.com";
                 }
 
                 int port;
-                if (!int.TryParse(portText, out port)) port = 587;
+                if (!int.TryParse(portText, out port)) port = 465;
 
-                using (var smtp = new SmtpClient(host, port))
+                var message = new MimeMessage();
+                message.From.Add(new MailboxAddress(Encoding.UTF8, fromName, from.Trim()));
+                message.To.Add(new MailboxAddress(Encoding.UTF8, string.IsNullOrWhiteSpace(toName) ? toEmail.Trim() : toName.Trim(), toEmail.Trim()));
+                message.Subject = subject ?? string.Empty;
+                message.Body = new TextPart("html") { Text = htmlBody ?? string.Empty };
+
+                using (var client = new SmtpClient())
                 {
-                    smtp.DeliveryMethod = SmtpDeliveryMethod.Network;
-                    smtp.EnableSsl = enableSsl;
-                    smtp.Timeout = 45000;
-                    smtp.UseDefaultCredentials = false;
-                    smtp.Credentials = new NetworkCredential(user, pass);
+                    client.Timeout = 45000;
+                    // 465 = SSL from connect. 587 = STARTTLS.
+                    SecureSocketOptions socketOptions;
+                    if (port == 465)
+                        socketOptions = SecureSocketOptions.SslOnConnect;
+                    else if (enableSsl)
+                        socketOptions = SecureSocketOptions.StartTls;
+                    else
+                        socketOptions = SecureSocketOptions.None;
 
-                    using (var mail = new MailMessage())
+                    client.Connect(host.Trim(), port, socketOptions);
+                    client.AuthenticationMechanisms.Remove("XOAUTH2");
+
+                    string authError;
+                    if (!TryAuthenticate(client, authUser, from.Trim(), pass, out authError))
                     {
-                        mail.From = new MailAddress(from.Trim(), fromName, Encoding.UTF8);
-                        mail.To.Add(new MailAddress(toEmail.Trim(), toName ?? toEmail.Trim(), Encoding.UTF8));
-                        mail.Subject = subject ?? "";
-                        mail.SubjectEncoding = Encoding.UTF8;
-                        mail.Body = htmlBody ?? "";
-                        mail.BodyEncoding = Encoding.UTF8;
-                        mail.IsBodyHtml = true;
-                        smtp.Send(mail);
+                        client.Disconnect(false);
+                        error = authError;
+                        return false;
                     }
+
+                    client.Send(message);
+                    client.Disconnect(true);
                 }
                 return true;
             }
-            catch (SmtpException ex)
+            catch (AuthenticationException ex)
             {
-                error = "Email delivery failed (SMTP). Check host/port/SSL and mailbox password.";
-                System.Diagnostics.Trace.WriteLine("[EmailService] SmtpException: " + ex.Message);
+                // 535 = password/user wrong on the mail server (config IS being read — debugger shows pass).
+                error = "SMTP login rejected by mail server (" + FirstLine(ex.Message) + "). Reset mailbox password in Plesk and put the SAME password in Email:SmtpPassword.";
+                System.Diagnostics.Trace.WriteLine("[EmailService] AuthenticationException: " + ex.Message);
+                return false;
+            }
+            catch (SmtpCommandException ex)
+            {
+                error = "Email delivery failed (SMTP " + ex.StatusCode + "): " + FirstLine(ex.Message);
+                System.Diagnostics.Trace.WriteLine("[EmailService] SmtpCommandException: " + ex.Message + " Status=" + ex.StatusCode);
+                return false;
+            }
+            catch (SmtpProtocolException ex)
+            {
+                error = "Email delivery failed (SMTP protocol). Check host/port/SSL.";
+                System.Diagnostics.Trace.WriteLine("[EmailService] SmtpProtocolException: " + ex.Message);
                 return false;
             }
             catch (Exception ex)
@@ -90,10 +133,121 @@ namespace NirmalaAstrology_Web.Services
             }
         }
 
+        private static bool IsPlaceholderPassword(string pass)
+        {
+            if (string.IsNullOrWhiteSpace(pass)) return true;
+            var p = pass.Trim();
+            return p.IndexOf("PUT_", StringComparison.OrdinalIgnoreCase) >= 0
+                || p.IndexOf("YOUR_", StringComparison.OrdinalIgnoreCase) >= 0
+                || p.IndexOf("PASSWORD_HERE", StringComparison.OrdinalIgnoreCase) >= 0
+                || string.Equals(p, "password", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p, "changeme", StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string FirstLine(string message)
+        {
+            if (string.IsNullOrEmpty(message)) return "authentication failed";
+            var line = message.Replace("\r", " ").Replace("\n", " ").Trim();
+            return line.Length > 160 ? line.Substring(0, 160) : line;
+        }
+
+        /// <summary>
+        /// Tries configured user, then full email From, then domain\local, then local part only.
+        /// </summary>
+        private static bool TryAuthenticate(SmtpClient client, string configuredUser, string fromEmail, string pass, out string error)
+        {
+            error = null;
+            var tried = new System.Collections.Generic.List<string>();
+            foreach (var candidate in AuthUserCandidates(configuredUser, fromEmail))
+            {
+                if (tried.Exists(x => string.Equals(x, candidate, StringComparison.OrdinalIgnoreCase)))
+                    continue;
+                tried.Add(candidate);
+                try
+                {
+                    client.Authenticate(candidate, pass);
+                    System.Diagnostics.Trace.WriteLine("[EmailService] Authenticated as " + candidate);
+                    return true;
+                }
+                catch (AuthenticationException ex)
+                {
+                    System.Diagnostics.Trace.WriteLine("[EmailService] Auth failed for '" + candidate + "': " + ex.Message);
+                    error = "SMTP login rejected (" + FirstLine(ex.Message) + ") for user '" + candidate
+                        + "'. Password in appSettings is reaching the app, but the mail server does not accept it. In Plesk: Mail → Email Addresses → Change Password, then update Email:SmtpPassword to match.";
+                }
+                catch (SmtpCommandException ex)
+                {
+                    System.Diagnostics.Trace.WriteLine("[EmailService] Auth cmd failed for '" + candidate + "': " + ex.Message);
+                    error = "SMTP login rejected (" + FirstLine(ex.Message) + ") for user '" + candidate
+                        + "'. Reset the mailbox password in Plesk and update Email:SmtpPassword.";
+                }
+            }
+            if (string.IsNullOrEmpty(error))
+                error = "SMTP login failed for users: " + string.Join(", ", tried.ToArray());
+            return false;
+        }
+
+        private static System.Collections.Generic.IEnumerable<string> AuthUserCandidates(string configuredUser, string fromEmail)
+        {
+            if (!string.IsNullOrWhiteSpace(configuredUser))
+                yield return configuredUser.Trim();
+
+            if (!string.IsNullOrWhiteSpace(fromEmail) && fromEmail.IndexOf('@') > 0)
+            {
+                yield return fromEmail.Trim();
+                var at = fromEmail.IndexOf('@');
+                var local = fromEmail.Substring(0, at).Trim();
+                var domain = fromEmail.Substring(at + 1).Trim();
+                if (local.Length > 0 && domain.Length > 0)
+                {
+                    // MailEnable Windows style — some servers want this; others return 501.
+                    yield return domain + "\\" + local;
+                    yield return local;
+                }
+            }
+        }
+
+        /// <summary>
+        /// App_Data/smtp.local.config pehle (fresh password), phir Web.config / ConfigurationManager.
+        /// Isse server pe purana Email:SmtpPassword Web.config se nahi chalta jab local file maujood ho.
+        /// </summary>
+        private static string Setting(string key)
+        {
+            var fromFile = ReadLocalSmtpSetting(key);
+            if (!string.IsNullOrWhiteSpace(fromFile)) return fromFile.Trim();
+            return ConfigurationManager.AppSettings[key];
+        }
+
+        private static string ReadLocalSmtpSetting(string key)
+        {
+            try
+            {
+                string path = null;
+                if (HostingEnvironment.IsHosted)
+                    path = HostingEnvironment.MapPath("~/App_Data/smtp.local.config");
+                if (string.IsNullOrEmpty(path) || !File.Exists(path))
+                {
+                    var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                    path = Path.Combine(baseDir, "App_Data", "smtp.local.config");
+                }
+                if (!File.Exists(path)) return null;
+
+                var doc = new XmlDocument();
+                doc.Load(path);
+                var node = doc.SelectSingleNode("//add[@key='" + key + "']/@value");
+                return node == null ? null : node.Value;
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[EmailService] smtp.local.config read: " + ex.Message);
+                return null;
+            }
+        }
+
         /// <summary>True when Email:Enabled is true (credentials may still be missing).</summary>
         public static bool IsEnabled()
         {
-            return string.Equals(ConfigurationManager.AppSettings["Email:Enabled"], "true", StringComparison.OrdinalIgnoreCase);
+            return string.Equals(Setting("Email:Enabled"), "true", StringComparison.OrdinalIgnoreCase);
         }
 
         /// <summary>
