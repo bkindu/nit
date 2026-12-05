@@ -10,9 +10,25 @@
     var currentPath = (Request.Url != null ? Request.Url.AbsolutePath : "/").ToLowerInvariant();
     var currentQuery = (Request.Url != null ? Request.Url.Query : "").ToLowerInvariant();
     var currentFull = currentPath + currentQuery;
-    var coreItems = menuItems.Where(m => m.MenuGroup == "Core").ToList();
-    var desktopItems = menuItems.Where(m => m.MenuGroup == "Desktop").ToList();
-    var accountItems = menuItems.Where(m => m.MenuGroup == "Account").ToList();
+    // Admin: one Jyotish Suite list (Core + Desktop). Public: Core only.
+    var coreItems = access.IsAdmin
+        ? new System.Collections.Generic.List<PortalMenuItem>()
+        : menuItems.Where(m => m.MenuGroup == "Core").ToList();
+    var desktopItems = access.IsAdmin
+        ? menuItems
+            .Where(m =>
+                (m.MenuGroup == "Core" || m.MenuGroup == "Desktop")
+                && !string.Equals(m.MenuKey, "kundli", StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(m.MenuKey, "home", StringComparison.OrdinalIgnoreCase))
+            .OrderBy(m => PortalHtmlHelpers.AdminSuiteSortRank(m.MenuKey))
+            .ThenBy(m => m.SortOrder)
+            .ThenBy(m => m.TitleEn)
+            .ToList()
+        : new System.Collections.Generic.List<PortalMenuItem>();
+    // Account / Pricing — public users only (admin has full access, no upsell).
+    var accountItems = access.IsAdmin
+        ? new System.Collections.Generic.List<PortalMenuItem>()
+        : menuItems.Where(m => m.MenuGroup == "Account").ToList();
     var adminItems = menuItems.Where(m => m.MenuGroup == "Admin").ToList();
     string pageTitle = string.IsNullOrWhiteSpace(ViewBag.Title as string)
         ? Html.T("brand.name", "Nirmala Astrology")
@@ -45,8 +61,8 @@
     <link href="@Url.Content("~/Content/bootstrap.min.css")" rel="stylesheet" />
     <link href="@Url.Content("~/Content/vendor/bootstrap-icons/bootstrap-icons.min.css")" rel="stylesheet" />
     <link href="@Url.Content("~/Content/vendor/fontawesome/css/all.min.css")" rel="stylesheet" />
-    <link href="@Url.Content("~/Content/css/site.css")?v=3.0" rel="stylesheet" />
-    <link href="@Url.Content("~/Content/css/portal.css")?v=3.1" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/site.css")?v=3.4" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/portal.css")?v=3.4" rel="stylesheet" />
     @RenderSection("styles", required: false)
 </head>
 <body class="portal-body">
@@ -81,7 +97,7 @@
                             <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
                                 <i class="bi @item.IconClass portal-nav-icon"></i>
                                 <span class="portal-nav-label">@lbl</span>
-                                @if (item.IsLockedForUser)
+                                @if (!access.IsAdmin && item.IsLockedForUser)
                                 {
                                     <i class="bi bi-lock-fill portal-nav-lock" title="Pro"></i>
                                 }
@@ -92,16 +108,16 @@
 
                 @if (desktopItems.Any())
                 {
-                    <div class="portal-nav-group-label">@Html.T("nav.desktop", "Jyotish Software Suite")</div>
+                    <div class="portal-nav-group-label">@(access.IsAdmin ? Html.T("nav.suite", "Jyotish Suite") : Html.T("nav.desktop", "Jyotish Software Suite"))</div>
                     <nav class="portal-nav-list">
                         @foreach (var item in desktopItems)
                         {
-                            var active = currentFull.StartsWith(item.RouteUrl.ToLowerInvariant());
+                            var active = currentFull.StartsWith((item.RouteUrl ?? "").ToLowerInvariant());
                             var lbl = isHi ? item.TitleHi : item.TitleEn;
                             <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
                                 <i class="bi @item.IconClass portal-nav-icon"></i>
                                 <span class="portal-nav-label">@lbl</span>
-                                @if (item.IsLockedForUser)
+                                @if (!access.IsAdmin && item.IsLockedForUser)
                                 {
                                     <i class="bi bi-lock-fill portal-nav-lock" title="Pro"></i>
                                 }
@@ -129,12 +145,15 @@
                 @if (adminItems.Any())
                 {
                     <div class="portal-nav-group-label portal-nav-group-admin">@Html.T("nav.admin", "Admin Console")</div>
-                    <nav class="portal-nav-list">
+                    <div class="px-2 mb-2">
+                        <input type="search" id="adminNavFilter" class="form-control form-control-sm" placeholder="Filter admin…" autocomplete="off" />
+                    </div>
+                    <nav class="portal-nav-list" id="adminNavList">
                         @foreach (var item in adminItems)
                         {
                             var active = currentPath.StartsWith(item.RouteUrl.ToLowerInvariant());
                             var lbl = isHi ? item.TitleHi : item.TitleEn;
-                            <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl">
+                            <a href="@item.RouteUrl" class="portal-nav-link @(active ? "active" : "")" data-bs-title="@lbl" data-admin-label="@lbl.ToLowerInvariant()">
                                 <i class="bi @item.IconClass portal-nav-icon"></i>
                                 <span class="portal-nav-label">@lbl</span>
                             </a>
@@ -203,11 +222,13 @@
                                 <span class="badge @(access.IsAdmin ? "bg-danger" : (access.IsPaid ? "bg-warning text-dark" : "bg-secondary")) ms-1">@access.TierCode</span>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end shadow-sm">
-                                <li><a class="dropdown-item" href="/Account"><i class="bi bi-person-circle me-2"></i>My Account &amp; Profiles</a></li>
-                                <li><a class="dropdown-item" href="/Pricing"><i class="bi bi-award me-2"></i>Plan: @access.PlanName</a></li>
+                                @if (!access.IsAdmin)
+                                {
+                                    <li><a class="dropdown-item" href="/Account"><i class="bi bi-person-circle me-2"></i>My Account &amp; Profiles</a></li>
+                                    <li><a class="dropdown-item" href="/Pricing"><i class="bi bi-award me-2"></i>Plan: @access.PlanName</a></li>
+                                }
                                 @if (access.IsAdmin)
                                 {
-                                    <li><hr class="dropdown-divider" /></li>
                                     <li><a class="dropdown-item text-danger fw-semibold" href="/Admin/Dashboard"><i class="bi bi-speedometer2 me-2"></i>Admin Console</a></li>
                                 }
                                 <li><hr class="dropdown-divider" /></li>
@@ -266,11 +287,21 @@
                     <div class="d-flex flex-wrap gap-3 small">
                         <a href="/Panchang">Panchang</a>
                         <a href="/Panchang/Monthly">Monthly Panchang</a>
-                        <a href="/Kundli">Kundali</a>
+                        @if (access.IsAdmin)
+                        {
+                            <a href="/BirthData">Kundli Generation</a>
+                        }
+                        else
+                        {
+                            <a href="/Kundli">Kundali</a>
+                        }
                         <a href="/Vastu">Vastu</a>
                         <a href="/Mantras">Mantras</a>
                         <a href="/Articles">Articles</a>
-                        <a href="/Pricing">Pricing</a>
+                        @if (!access.IsAdmin)
+                        {
+                            <a href="/Pricing">Pricing</a>
+                        }
                         <a href="/Contact">Contact</a>
                     </div>
                 </div>
@@ -296,16 +327,8 @@
                     </div>
                     <div id="globalPlaceResults" class="list-group mb-3"></div>
                     <div class="small text-muted mb-2 fw-semibold">Popular Cities</div>
-                    <div class="d-flex flex-wrap gap-2">
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="New Delhi" data-lat="28.6139" data-lon="77.2090" data-tz="5.5">New Delhi</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Patiala" data-lat="30.3398" data-lon="76.3869" data-tz="5.5">Patiala</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Mumbai" data-lat="19.0760" data-lon="72.8777" data-tz="5.5">Mumbai</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Varanasi" data-lat="25.3176" data-lon="82.9739" data-tz="5.5">Varanasi</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Jaipur" data-lat="26.9124" data-lon="75.7873" data-tz="5.5">Jaipur</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Bengaluru" data-lat="12.9716" data-lon="77.5946" data-tz="5.5">Bengaluru</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="Kolkata" data-lat="22.5726" data-lon="88.3639" data-tz="5.5">Kolkata</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="London" data-lat="51.5074" data-lon="-0.1278" data-tz="0">London</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" data-id="0" data-name="New York" data-lat="40.7128" data-lon="-74.0060" data-tz="-5">New York</button>
+                    <div id="globalQuickCities" class="d-flex flex-wrap gap-2">
+                        <span class="small text-muted">Loading from atlas…</span>
                     </div>
                 </div>
             </div>
@@ -315,7 +338,22 @@
     <script src="@Url.Content("~/Scripts/jquery-3.7.0.min.js")"></script>
     <script src="@Url.Content("~/Scripts/bootstrap.bundle.min.js")"></script>
     <script src="@Url.Content("~/Scripts/Custom/site.js")?v=3.0"></script>
-    <script src="@Url.Content("~/Scripts/Custom/portal-shell.js")?v=3.2"></script>
+    <script src="@Url.Content("~/Scripts/Custom/portal-shell.js")?v=3.3"></script>
+    <script>
+        (function () {
+            var input = document.getElementById('adminNavFilter');
+            var list = document.getElementById('adminNavList');
+            if (!input || !list) return;
+            input.addEventListener('input', function () {
+                var q = (input.value || '').toLowerCase().trim();
+                var links = list.querySelectorAll('.portal-nav-link');
+                for (var i = 0; i < links.length; i++) {
+                    var label = links[i].getAttribute('data-admin-label') || '';
+                    links[i].style.display = (!q || label.indexOf(q) >= 0) ? '' : 'none';
+                }
+            });
+        })();
+    </script>
     @RenderSection("scripts", required: false)
 </body>
 </html>

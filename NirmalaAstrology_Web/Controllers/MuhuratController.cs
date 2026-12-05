@@ -1,15 +1,16 @@
 using System;
 using System.Web.Mvc;
 using System.Web.SessionState;
+using NirmalaAstrology_Web.Filters;
 using NirmalaAstrology_Web.Services;
 using NirmalaAstrology_Web.ViewModels;
 
 namespace NirmalaAstrology_Web.Controllers
 {
     /// <summary>
-    /// Muhurat & Kaal Shuddhi module — open to all tiers with automatic today/location calculation
-    /// and server-side Free vs Paid gating (Free: Abhijit, Rahu Kaal & Day Choghadiya; Paid/Admin: Night Choghadiya, Gulika/Yamaganda & Kaal Shuddhi).
+    /// Muhurat & Kaal Shuddhi — Admin-only Jyotish Software Suite (desktop parity).
     /// </summary>
+    [AdminAuthorize]
     [SessionState(SessionStateBehavior.Required)]
     public class MuhuratController : Controller
     {

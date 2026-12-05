@@ -1,0 +1,55 @@
+@model NirmalaAstrology_Web.ViewModels.KundliBasicInfoViewModel
+@{
+    var details = Model.Details;
+}
+
+<section class="glass-card p-3 suite-panel">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h6 text-gold mb-0 suite-panel-title">Nirayana Graha Spasta</h2>
+        <div class="suite-table-filter">
+            <label class="visually-hidden" for="grahaSpastaFilter">Filter by Graha</label>
+            <input type="search" id="grahaSpastaFilter" class="form-control form-control-sm glass-input" placeholder="Filter Graha…" autocomplete="off" />
+        </div>
+    </div>
+    @if (details != null && details.Planets != null && details.Planets.Count > 0)
+    {
+        <div class="table-responsive suite-table-wrap">
+            <table class="table table-sm table-hover app-table suite-spasta-table suite-spasta-table-roomy align-middle mb-0" id="grahaSpastaTable">
+                <thead>
+                    <tr>
+                        <th>Graha</th>
+                        <th>Position</th>
+                        <th>Gati</th>
+                        <th>Margi/Vakri</th>
+                        <th>Udya/Astha</th>
+                        <th>Nak/Pada</th>
+                        <th>Nak-Swami</th>
+                        <th>Grh Devta</th>
+                        <th>Ucha-adi</th>
+                    </tr>
+                </thead>
+                <tbody>
+                @foreach (var pl in details.Planets)
+                {
+                    var graha = (pl.FullName ?? pl.Name) ?? "";
+                    <tr data-graha="@graha.ToLowerInvariant()">
+                        <td>@graha@if (!string.IsNullOrEmpty(pl.Code)) { <span class="text-muted"> (@pl.Code)</span> }</td>
+                        <td class="font-monospace">@(pl.PositionRakv ?? "—")</td>
+                        <td>@(string.IsNullOrWhiteSpace(pl.Gati) ? "—" : pl.Gati)</td>
+                        <td>@(string.IsNullOrWhiteSpace(pl.Motion) ? (pl.IsRetrograde ? "Vakri" : "—") : pl.Motion)</td>
+                        <td>@(string.IsNullOrWhiteSpace(pl.UdayAsta) ? "—" : pl.UdayAsta)</td>
+                        <td>@(pl.NakshatraNumber)/@(pl.NakshatraPada)</td>
+                        <td>@(pl.NakshatraLord ?? "—")</td>
+                        <td>@(pl.NakshatraDevta ?? "—")</td>
+                        <td>@(pl.Dignity ?? "—")</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <p class="text-muted small mb-0">Planet table unavailable.</p>
+    }
+</section>

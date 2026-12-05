@@ -220,12 +220,13 @@ namespace NirmalaAstrology_Web.Services
         }
 
         /// <summary>
-        /// Atlas timezone is stored as HH.MM (e.g. 5.30 = 5h30m). Converts with <see cref="FnDg"/>.
+        /// Atlas timezone may be HH.MM packed (5.30) or decimal hours (5.5).
+        /// Blind <see cref="FnDg"/> on 5.5 wrongly yields ~5.833h.
         /// </summary>
-        public static double NormalizeAtlasTimezone(double packedHhMm)
+        public static double NormalizeAtlasTimezone(double packedOrDecimalHh)
         {
-            if (Math.Abs(packedHhMm) < 1e-12) return 5.5;
-            return FnDg(packedHhMm);
+            if (Math.Abs(packedOrDecimalHh) < 1e-12) return 5.5;
+            return CoreCalcAdapter.NormalizeTimeZoneToDecimal(packedOrDecimalHh);
         }
 
         /// <summary>VB6 DT2JDF without summer-time corrections (India default path).</summary>
@@ -397,8 +398,8 @@ namespace NirmalaAstrology_Web.Services
             int year, int month, int day,
             double atlasLatPacked, double atlasLonPacked, double atlasTzPacked)
         {
-            var lat = FnDg(atlasLatPacked);
-            var lon = FnDg(atlasLonPacked);
+            var lat = CoreCalcAdapter.NormalizeCoordinateToDecimal(atlasLatPacked);
+            var lon = CoreCalcAdapter.NormalizeCoordinateToDecimal(atlasLonPacked);
             var tz = NormalizeAtlasTimezone(atlasTzPacked);
             var jdf = Dt2Jdf(new DateTime(year, month, day), 12.0, tz);
             return SunRiseSetTimeZst(jdf, lat, lon, tz);

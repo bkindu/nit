@@ -303,11 +303,32 @@ ORDER BY sort_order, menu_id");
                             continue;
                         if (string.Equals(grp, "Admin", StringComparison.OrdinalIgnoreCase) && userTier != PortalTier.Admin)
                             continue;
+                        // Jyotish Software Suite (Desktop) — Admin only, like full desktop reports
+                        if (string.Equals(grp, "Desktop", StringComparison.OrdinalIgnoreCase) && userTier != PortalTier.Admin)
+                            continue;
+
+                        string menuKey = Convert.ToString(r["menu_key"]);
+                        // Admin: full suite access — hide public Kundli, split kundli modules (use Kundli Generation), Account upsell.
+                        if (userTier == PortalTier.Admin)
+                        {
+                            if (string.Equals(menuKey, "kundli", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "home", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "prashan", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "medium", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "detailed", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "lal", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "varsh", StringComparison.OrdinalIgnoreCase))
+                                continue;
+                            if (string.Equals(grp, "Account", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "pricing", StringComparison.OrdinalIgnoreCase)
+                                || string.Equals(menuKey, "account", StringComparison.OrdinalIgnoreCase))
+                                continue;
+                        }
 
                         list.Add(new PortalMenuItem
                         {
                             MenuId = Convert.ToInt32(r["menu_id"]),
-                            MenuKey = Convert.ToString(r["menu_key"]),
+                            MenuKey = menuKey,
                             ParentKey = r["parent_key"] == DBNull.Value ? null : Convert.ToString(r["parent_key"]),
                             MenuGroup = grp,
                             TitleEn = Convert.ToString(r["title_en"]),
@@ -318,7 +339,7 @@ ORDER BY sort_order, menu_id");
                             MinTier = Convert.ToString(r["min_tier"]),
                             IsDesktopModule = Convert.ToInt32(r["is_desktop_module"]) != 0,
                             IsEnabled = true,
-                            IsLockedForUser = userTier < minTier
+                            IsLockedForUser = userTier != PortalTier.Admin && userTier < minTier
                         });
                     }
                 }

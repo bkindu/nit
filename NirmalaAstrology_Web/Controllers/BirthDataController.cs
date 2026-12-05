@@ -17,16 +17,22 @@ namespace NirmalaAstrology_Web.Controllers
         private readonly NativeRepository _natives = new NativeRepository();
 
         [HttpGet]
-        public ActionResult Index(int? id)
+        public ActionResult Index(int? id, string report = null)
         {
             ViewBag.Title = "Birth Data";
             var model = new BirthDataViewModel();
+            var loadedExisting = false;
             if (id.HasValue)
             {
                 try
                 {
                     var native = _natives.GetById(id.Value);
-                    if (native != null) model = FromNative(native);
+                    if (native != null)
+                    {
+                        model = FromNative(native);
+                        model.AllowGeoAutofill = false;
+                        loadedExisting = true;
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -37,8 +43,36 @@ namespace NirmalaAstrology_Web.Controllers
             else
             {
                 var session = BirthDataSessionStore.Get(Session);
-                if (session != null) model = FromSession(session);
+                if (session != null)
+                {
+                    model = FromSession(session);
+                    model.AllowGeoAutofill = false;
+                    loadedExisting = true;
+                }
             }
+
+            if (!loadedExisting)
+            {
+                model.ApplyNowClock(DateTime.Now);
+                try
+                {
+                    var loc = LocalizationService.GetSelectedLocation(HttpContext);
+                    if (loc != null) model.ApplyPlace(loc);
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Trace.WriteLine("[BirthData.Index loc] " + ex.Message);
+                }
+                model.AllowGeoAutofill = true;
+            }
+
+            // Desktop suite deep-link: /BirthData?report=DETAILED|MEDIUM|PRASHAN
+            var choice = NormalizeReportChoice(report);
+            if (!string.IsNullOrEmpty(choice))
+                model.ReportChoice = choice;
+            else if (string.IsNullOrWhiteSpace(model.ReportChoice))
+                model.ReportChoice = "DETAILED";
+
             return View(model);
         }
 
@@ -67,9 +101,10 @@ namespace NirmalaAstrology_Web.Controllers
                 PlaceId = model.PlaceId,
                 Place = model.PlaceName,
                 Country = model.CountryName,
-                ReportChoice = String.IsNullOrWhiteSpace(model.ReportChoice) ? "KUNDALI" : model.ReportChoice.ToUpperInvariant()
+                ReportChoice = NormalizeReportChoice(model.ReportChoice) ?? "DETAILED"
             };
             BirthDataSessionStore.Set(Session, session);
+            KundliWorkflowCache.Clear(Session);
 
             if (model.SaveRecord || String.Equals(command, "save", StringComparison.OrdinalIgnoreCase))
             {
@@ -96,12 +131,107 @@ namespace NirmalaAstrology_Web.Controllers
                 }
             }
 
-            if (String.Equals(command, "match", StringComparison.OrdinalIgnoreCase))
+            if (String.Equals(command, "match", StringComparison.OrdinalIgnoreCase)
+                || String.Equals(session.ReportChoice, "MATCH_MAKING", StringComparison.OrdinalIgnoreCase))
                 return RedirectToAction("Index", "MatchMaking");
             if (String.Equals(command, "numerology", StringComparison.OrdinalIgnoreCase))
                 return RedirectToAction("Index", "Numerology");
+            if (String.Equals(command, "lalkitab", StringComparison.OrdinalIgnoreCase)
+                || String.Equals(session.ReportChoice, "LALKITAB", StringComparison.OrdinalIgnoreCase))
+                return RedirectToAction("Index", "LalKitab");
+            if (String.Equals(command, "varshphal", StringComparison.OrdinalIgnoreCase)
+                || String.Equals(session.ReportChoice, "VARSHPHAL", StringComparison.OrdinalIgnoreCase)
+                || String.Equals(session.ReportChoice, "VARSH", StringComparison.OrdinalIgnoreCase))
+                return RedirectToAction("Index", "VarshPhal");
 
-            return RedirectToAction("KundliResult", "Home");
+            // Screen 1 — Detailed / Medium / Prashan kundli result dashboard.
+            return RedirectToAction("BasicInfo");
+        }
+
+        /// <summary>
+        /// Screen 1 — birth + panchang + planet summary (desktop Prn_HoroPanchang order).
+        /// Print → Report/KundliPreview (full MEDIUM/DETAILED PDF).
+        /// </summary>
+        [HttpGet]
+        public ActionResult BasicInfo()
+        {
+            ViewBag.Title = "Horoscope — Basic Information";
+            var birth = BirthDataSessionStore.Get(Session);
+            if (birth == null || birth.Year < 1)
+            {
+                TempData["ErrorMessage"] = "Enter birth data first, then generate the kundli.";
+                return RedirectToAction("Index");
+            }
+
+            var choice = string.IsNullOrWhiteSpace(birth.ReportChoice) ? "DETAILED" : birth.ReportChoice.Trim().ToUpperInvariant();
+            if (choice != "MEDIUM" && choice != "DETAILED" && choice != "PRASHAN" && choice != "KUNDALI")
+                choice = "DETAILED";
+
+            KundliWorkflowResult workflow = null;
+            try
+            {
+                var cached = KundliWorkflowCache.GetWorkflow(Session);
+                if (cached != null
+                    && string.Equals(cached.Choice, choice, StringComparison.OrdinalIgnoreCase))
+                {
+                    workflow = cached;
+                }
+                else
+                {
+                    // DETAILED/MEDIUM need full ganit; PRASHAN/KUNDALI map to DETAILED-style page-1 + chart data.
+                    var runChoice = (choice == "MEDIUM") ? "MEDIUM" : "DETAILED";
+                    if (choice == "PRASHAN" || choice == "KUNDALI")
+                        runChoice = "DETAILED";
+                    var scriptPath = Server.MapPath("~/Scripts/Custom/kundli-reference-engine.js");
+                    workflow = new KundliWorkflowService(scriptPath).Generate(runChoice, new KundliWorkflowRequest
+                    {
+                        Day = birth.Day,
+                        Month = birth.Month,
+                        Year = birth.Year,
+                        Hour = birth.Hours,
+                        Minute = birth.Minutes,
+                        Latitude = birth.Latitude,
+                        Longitude = birth.Longitude,
+                        // Decimal hours (5.5) or packed (5.30) — calculator normalizes both
+                        TimezoneOffset = CoreCalcAdapter.NormalizeTimeZoneToDecimal(birth.Timezone == 0 ? 5.5 : birth.Timezone)
+                    });
+                    // Preserve user's report label on session for PDF builder.
+                    if (!string.Equals(workflow.Choice, choice, StringComparison.OrdinalIgnoreCase)
+                        && (choice == "PRASHAN" || choice == "KUNDALI"))
+                    {
+                        workflow.Choice = choice;
+                    }
+                    KundliWorkflowCache.Store(Session, workflow);
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[BirthData.BasicInfo] " + ex);
+                TempData["ErrorMessage"] = "Astronomy calculation failed. Check date, time and place.";
+                return RedirectToAction("Index", new { report = choice });
+            }
+
+            var vm = new KundliBasicInfoViewModel
+            {
+                Birth = birth,
+                ReportChoice = choice,
+                Workflow = workflow,
+                Details = workflow != null ? workflow.Details : null,
+                Calculation = workflow != null ? workflow.Calculation : null
+            };
+            return View(vm);
+        }
+
+        private static string NormalizeReportChoice(string report)
+        {
+            if (string.IsNullOrWhiteSpace(report)) return null;
+            var c = report.Trim().ToUpperInvariant();
+            if (c == "DETAILED" || c == "MEDIUM" || c == "PRASHAN" || c == "KUNDALI" || c == "OPT_KUNDLI" || c == "MATCH_MAKING" || c == "LALKITAB" || c == "VARSHPHAL")
+                return c;
+            if (c == "DETAIL" || c == "DETAILED_HOROSCOPE") return "DETAILED";
+            if (c == "MED") return "MEDIUM";
+            if (c == "VARSH" || c == "VARSH_PHAL" || c == "VARSHPHAL_HOROSCOPE") return "VARSHPHAL";
+            return null;
         }
 
         private static string ExpandGender(string gender)

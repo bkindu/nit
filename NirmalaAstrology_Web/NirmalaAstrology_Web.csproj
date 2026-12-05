@@ -230,11 +230,23 @@
     <Compile Include="Areas\Admin\Controllers\SettingsController.cs" />
     <Compile Include="Areas\Admin\Controllers\AppointmentsController.cs" />
     <Compile Include="Areas\Admin\Controllers\ArticlesController.cs" />
+    <Compile Include="Services\AdminReportService.cs" />
+    <Compile Include="Services\DesktopAuthService.cs" />
+    <Compile Include="Services\AdminMasterService.cs" />
+    <Compile Include="Services\AdminBulkUploadService.cs" />
+    <Compile Include="Services\AdminUpsertKeys.cs" />
+    <Compile Include="Services\AdminPanelSchemaService.cs" />
+    <Compile Include="Models\AdminPanelModels.cs" />
+    <Compile Include="Areas\Admin\Controllers\ChartSummaryController.cs" />
+    <Compile Include="Areas\Admin\Controllers\ReportsController.cs" />
+    <Compile Include="Areas\Admin\Controllers\RemediesController.cs" />
+    <Compile Include="Controllers\DesktopApiController.cs" />
     <Compile Include="DAL\DatabaseHelper.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Helpers\CustomHtmlHelpers.cs" />
+    <Compile Include="Helpers\DesktopPercentHelper.cs" />
     <Compile Include="Helpers\PortalHtmlHelpers.cs" />
     <Compile Include="Services\LocalizationService.cs" />
     <Compile Include="Models\ArticleModels.cs" />
@@ -348,6 +360,7 @@
     <Compile Include="ViewModels\VivahMuhurtaViewModel.cs" />
     <Compile Include="ViewModels\GocharPhalViewModel.cs" />
     <Compile Include="ViewModels\BirthDataViewModel.cs" />
+    <Compile Include="ViewModels\KundliBasicInfoViewModel.cs" />
     <Compile Include="ViewModels\HomeViewModel.cs" />
     <Compile Include="ViewModels\ZodiacDetailViewModel.cs" />
   </ItemGroup>
@@ -393,6 +406,17 @@
     <Content Include="Areas\Admin\Views\Appointments\Details.cshtml" />
     <Content Include="Areas\Admin\Views\Articles\Index.cshtml" />
     <Content Include="Areas\Admin\Views\Articles\Edit.cshtml" />
+    <Content Include="Areas\Admin\Views\Mantras\DbList.cshtml" />
+    <Content Include="Areas\Admin\Views\Users\Edit.cshtml" />
+    <Content Include="Areas\Admin\Views\Users\Create.cshtml" />
+    <Content Include="Areas\Admin\Views\ChartSummary\Edit.cshtml" />
+    <Content Include="Areas\Admin\Views\ChartSummary\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Reports\Index.cshtml" />
+    <Content Include="Areas\Admin\Views\Remedies\Edit.cshtml" />
+    <Content Include="Areas\Admin\Views\Remedies\Index.cshtml" />
+    <Content Include="App_Data\docs\desktop-validate-user.vb" />
+    <Content Include="App_Data\ADMIN_PANEL_README.md" />
+    <Content Include="App_Data\11_admin_panel_extensions.sql" />
     <Content Include="Views\Articles\Index.cshtml" />
     <Content Include="Views\Articles\Detail.cshtml" />
     <Content Include="Content\uploads\articles\.gitkeep" />
@@ -494,6 +518,15 @@
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_AppLayout.cshtml" />
     <Content Include="Views\BirthData\Index.cshtml" />
+    <Content Include="Views\BirthData\BasicInfo.cshtml" />
+    <Content Include="Views\Shared\Kundli\_LagnaChartAndLifeBars.cshtml" />
+    <Content Include="Views\Shared\Kundli\_PlanetStrengthAndGrahaSpasta.cshtml" />
+    <Content Include="Views\Shared\Kundli\_TabKundli.cshtml" />
+    <Content Include="Views\Shared\Kundli\_TabGraphs.cshtml" />
+    <Content Include="Views\Shared\Kundli\_TabTables.cshtml" />
+    <Content Include="Docs\DESKTOP_PARITY_README.md" />
+    <Content Include="App_Data\parity\kundli_cases.json" />
+    <Content Include="App_Data\parity\kundli_parity_report.md" />
     <Content Include="Views\Records\Index.cshtml" />
     <Content Include="Views\Report\KundliPreview.cshtml" />
     <Content Include="Views\Report\KundliPrint.cshtml" />
@@ -533,13 +566,14 @@
     <Folder Include="Content\fonts\" />
     <Folder Include="Content\images\zodiac\" />
   </ItemGroup>
-  <ItemGroup Condition="$([System.Version]::Parse('$(MSBuildVersion)').Major) &gt;= 18">
+  <!-- Prefer project reference so AdminUpsertKeys / calc types stay in sync with IDE (VS 2022 MSBuild 17 included). -->
+  <ItemGroup Condition="Exists('..\Core.Calculations\Core.Calculations.csproj')">
     <ProjectReference Include="..\Core.Calculations\Core.Calculations.csproj">
       <Project>{7D6FE65F-71B7-49CA-9C94-EF14405E9CF4}</Project>
       <Name>Core.Calculations</Name>
     </ProjectReference>
   </ItemGroup>
-  <ItemGroup Condition="$([System.Version]::Parse('$(MSBuildVersion)').Major) &lt; 18">
+  <ItemGroup Condition="!Exists('..\Core.Calculations\Core.Calculations.csproj')">
     <Reference Include="Core.Calculations">
       <HintPath>lib\Core.Calculations.dll</HintPath>
       <Private>True</Private>

@@ -10,7 +10,10 @@
         <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-file-earmark-code-fill text-danger me-2"></i>Mantra JSON Manager (<code>/data/mantras.json</code>)</h1>
         <small class="text-muted">Edit directly or upload a validated JSON file. Saving updates <code>/data/mantras.json</code> and mirrors to <code>tbl_mantra</code>.</small>
     </div>
-    <a href="/Mantras" class="btn btn-sm btn-outline-danger" target="_blank"><i class="bi bi-box-arrow-up-right me-1"></i>Preview Mantra Page</a>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("DbList")" class="btn btn-sm btn-outline-secondary"><i class="bi bi-table me-1"></i>DB list + bulk</a>
+        <a href="/Mantras" class="btn btn-sm btn-outline-danger" target="_blank"><i class="bi bi-box-arrow-up-right me-1"></i>Preview Mantra Page</a>
+    </div>
 </div>
 
 <div class="row g-4">

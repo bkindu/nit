@@ -35,6 +35,13 @@ namespace NirmalaAstrology_Web.Services
             return session == null ? null : session[PdfKey] as CachedPdf;
         }
 
+        public static void Clear(HttpSessionStateBase session)
+        {
+            if (session == null) return;
+            session.Remove(WorkflowKey);
+            session.Remove(PdfKey);
+        }
+
         public sealed class CachedPdf
         {
             public byte[] Bytes { get; set; }

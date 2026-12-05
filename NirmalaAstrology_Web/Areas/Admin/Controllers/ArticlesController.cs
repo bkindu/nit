@@ -1,3 +1,4 @@
+using System.Web;
 using System.Web.Mvc;
 using NirmalaAstrology_Web.Filters;
 using NirmalaAstrology_Web.Models;
@@ -10,6 +11,8 @@ namespace NirmalaAstrology_Web.Areas.Admin.Controllers
     {
         private readonly ArticleService _articles = new ArticleService();
         private readonly AuthService _auth = new AuthService();
+        private readonly AdminMasterService _masters = new AdminMasterService();
+        private readonly AdminBulkUploadService _bulk = new AdminBulkUploadService();
 
         [HttpGet]
         public ActionResult Index()
@@ -73,11 +76,42 @@ namespace NirmalaAstrology_Web.Areas.Admin.Controllers
         [ValidateAntiForgeryToken]
         public ActionResult Delete(int id)
         {
-            string error;
-            if (!_articles.Delete(id, out error))
-                TempData["ErrorMessage"] = error;
-            else
-                TempData["SuccessMessage"] = "Article deleted.";
+            // Soft-deactivate: unpublish (no hard delete)
+            _masters.SetArticlePublished(id, false);
+            TempData["SuccessMessage"] = "Article unpublished (soft-deactivated).";
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult TogglePublished(int id, bool isPublished)
+        {
+            _masters.SetArticlePublished(id, isPublished);
+            TempData["SuccessMessage"] = "Article #" + id + (isPublished ? " published." : " unpublished.");
+            return RedirectToAction("Index");
+        }
+
+        [HttpGet]
+        public ActionResult Template()
+        {
+            return File(_bulk.BuildTemplateCsv("article"), "text/csv", "articles_template.csv");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult BulkUpload(HttpPostedFileBase file)
+        {
+            if (file == null || file.ContentLength <= 0)
+            {
+                TempData["ErrorMessage"] = "Choose a CSV or XLSX file.";
+                return RedirectToAction("Index");
+            }
+            var admin = _auth.GetByUsername(User.Identity.Name);
+            var result = _bulk.ProcessUpload(file.InputStream, file.FileName, "article",
+                admin != null ? (int?)admin.UserId : null);
+            TempData["SuccessMessage"] = string.Format(
+                "Bulk article upload #{0}: inserted={1}, updated={2}, skipped={3}, failed={4}",
+                result.BatchId, result.Inserted, result.Updated, result.Skipped, result.Failed);
             return RedirectToAction("Index");
         }
     }

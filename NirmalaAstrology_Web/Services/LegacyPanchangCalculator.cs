@@ -72,9 +72,9 @@ namespace NirmalaAstrology_Web.Services
             int solarRashi = Math.Min(12, (int)Math.Floor(Normalize(sunLong) / 30.0) + 1);
             int ascRashi = lagna == null ? 0 : lagna.Rashi;
             double birthHours = request.Hour + request.Minute / 60.0;
-            double tzHours = AstroMath.FnDg(request.TimezoneOffset);
-            double dLatt = AstroMath.FnDg(request.Latitude);
-            double dLong = AstroMath.FnDg(request.Longitude);
+            double tzHours = CoreCalcAdapter.NormalizeTimeZoneToDecimal(request.TimezoneOffset);
+            double dLatt = CoreCalcAdapter.NormalizeCoordinateToDecimal(request.Latitude);
+            double dLong = CoreCalcAdapter.NormalizeCoordinateToDecimal(request.Longitude);
             double dJdf = result.JulianDayFraction > 0
                 ? result.JulianDayFraction
                 : AstroMath.Dt2Jdf(new DateTime(request.Year, request.Month, request.Day), birthHours, tzHours);

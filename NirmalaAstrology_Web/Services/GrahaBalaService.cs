@@ -84,8 +84,9 @@ namespace NirmalaAstrology_Web.Services
             var dinGhatis = dinmanHm * 2.5;
             var ratriGhatis = ratriManHm * 2.5;
 
-            var jdf = AstroMath.Dt2Jdf(birthDate, birthHours, request.TimezoneOffset);
-            var jdfSr = AstroMath.Dt2Jdf(birthDate, sunrise, request.TimezoneOffset);
+            var tzHours = CoreCalcAdapter.NormalizeTimeZoneToDecimal(request.TimezoneOffset);
+            var jdf = AstroMath.Dt2Jdf(birthDate, birthHours, tzHours);
+            var jdfSr = AstroMath.Dt2Jdf(birthDate, sunrise, tzHours);
 
             // Hindu weekday: Ravivar=1 … Shanivar=7 (.NET Sunday=0 → +1).
             var iVaarAnkHindu = (int)birthDate.DayOfWeek + 1;
@@ -479,6 +480,11 @@ namespace NirmalaAstrology_Web.Services
                 var lord = RasiLords[signOfHouse];
                 var lordShadbala = (lord >= 2 && lord <= 8) ? dSadBalTot[lord] : 0;
 
+                var total = lordShadbala / 4.0 + dig;
+                // LEGACY TRACE: oYogasWithGrammar HsBal % display — (HB_T+10)*100/20 clamp 5..95
+                var pct = (total + 10.0) * 100.0 / 20.0;
+                if (pct > 95) pct = 95;
+                else if (pct < 5) pct = 5;
                 result.Bhavas.Add(new BhavaBalaRow
                 {
                     House = hs,
@@ -486,7 +492,8 @@ namespace NirmalaAstrology_Web.Services
                     LordPlanetName = (lord >= 2 && lord <= 8) ? PlanetNames[lord] : "",
                     Dig = dig,
                     LordShadbala = lordShadbala,
-                    Total = lordShadbala / 4.0 + dig
+                    Total = total,
+                    Percent = pct
                 });
             }
 

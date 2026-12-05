@@ -1,0 +1,82 @@
+@model NirmalaAstrology_Web.ViewModels.KundliBasicInfoViewModel
+@using System.Globalization
+@using System.Linq
+@using NirmalaAstrology_Web.Helpers
+@using Newtonsoft.Json
+@{
+    var calc = Model.Calculation;
+    var details = Model.Details;
+    var ganit = Model.Workflow != null ? Model.Workflow.Ganit : null;
+    var bhavas = ganit != null && ganit.GrahaBala != null ? ganit.GrahaBala.Bhavas : null;
+    int lagna = 1;
+    if (calc != null && calc.Houses != null && calc.Houses.Count > 0)
+    {
+        lagna = calc.Houses[0].Rashi > 0 ? calc.Houses[0].Rashi : 1;
+    }
+    else if (details != null && details.BirthRashi > 0)
+    {
+        lagna = details.BirthRashi;
+    }
+
+    var planetJson = "[]";
+    if (calc != null && calc.PlanetPositions != null)
+    {
+        planetJson = JsonConvert.SerializeObject(calc.PlanetPositions.Select(p => new
+        {
+            name = p.Name,
+            rashi = p.Rashi,
+            house = p.House,
+            isRetrograde = p.IsRetrograde
+        }));
+    }
+}
+
+<div class="row g-2 mb-2 suite-desktop-row suite-dense-row">
+    <div class="col-lg-5">
+        <section class="glass-card p-2 h-100 suite-panel">
+            <h2 class="h6 text-gold mb-1 suite-panel-title">Lagna Kundli</h2>
+            <div id="basicInfoLagnaChart" class="kundli-chart-host suite-chart-host"
+                 data-lagna="@lagna"
+                 data-planets='@Html.Raw(planetJson)'></div>
+        </section>
+    </div>
+    <div class="col-lg-7">
+        <section class="glass-card p-2 h-100 suite-panel">
+            <h2 class="h6 text-gold mb-1 suite-panel-title">12 Divisions of Life (%)</h2>
+            <div class="suite-pct-grid">
+                @if (bhavas != null && bhavas.Count > 0)
+                {
+                    foreach (var h in bhavas.OrderBy(x => x.House))
+                    {
+                        var pct = h.Percent;
+                        var word = DesktopPercentHelper.Percent2Word(pct);
+                        var css = DesktopPercentHelper.BarCssClass(pct);
+                        <div class="suite-pct-row suite-pct-row-compact">
+                            <div class="suite-pct-label">@DesktopPercentHelper.LifeLabel(h.House)</div>
+                            <div class="suite-pct-track"><div class="suite-pct-fill @css" style="width:@pct.ToString("0", CultureInfo.InvariantCulture)%"></div></div>
+                            <div class="suite-pct-meta"><span class="suite-pct-val">@pct.ToString("0", CultureInfo.InvariantCulture)%</span> <span class="suite-pct-word @css">@word</span></div>
+                        </div>
+                    }
+                }
+                else if (details != null && details.HousePercentages != null && details.HousePercentages.Count > 0)
+                {
+                    foreach (var h in details.HousePercentages.OrderBy(x => x.House))
+                    {
+                        var pct = (double)h.OccupancyPercent;
+                        var word = DesktopPercentHelper.Percent2Word(pct);
+                        var css = DesktopPercentHelper.BarCssClass(pct);
+                        <div class="suite-pct-row suite-pct-row-compact">
+                            <div class="suite-pct-label">@DesktopPercentHelper.LifeLabel(h.House)</div>
+                            <div class="suite-pct-track"><div class="suite-pct-fill @css" style="width:@pct.ToString("0", CultureInfo.InvariantCulture)%"></div></div>
+                            <div class="suite-pct-meta"><span class="suite-pct-val">@pct.ToString("0", CultureInfo.InvariantCulture)%</span> <span class="suite-pct-word @css">@word</span></div>
+                        </div>
+                    }
+                }
+                else
+                {
+                    <p class="text-muted small mb-0">House strength appears after ganit calculation.</p>
+                }
+            </div>
+        </section>
+    </div>
+</div>

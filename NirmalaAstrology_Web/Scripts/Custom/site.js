@@ -278,7 +278,7 @@
             $dropdown.html(html).addClass('show');
             $dropdown.find('.place-item').on('click', function () { selectPlace($(this)); });
         } else {
-            $dropdown.html('<div class="place-item text-center text-light-muted">No places found. <a href="#" data-bs-toggle="modal" data-bs-target="#addPlaceModal" class="text-gold">Add new place</a></div>').addClass('show');
+            $dropdown.html('<div class="place-item text-center text-light-muted">No places found. Try a fuller spelling (e.g. Ambala, Jind). Adding new places is Admin-only.</div>').addClass('show');
         }
     }
 

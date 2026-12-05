@@ -137,17 +137,42 @@
         var gpsBtn = document.getElementById('useMyLocationBtn');
         var timer = null;
 
-        document.querySelectorAll('.quick-city-btn').forEach(function (btn) {
-            btn.addEventListener('click', function () {
-                saveGlobalLocation({
-                    placeId: parseInt(btn.getAttribute('data-id') || '0', 10),
-                    placeName: btn.getAttribute('data-name'),
-                    lat: parseFloat(btn.getAttribute('data-lat')),
-                    lon: parseFloat(btn.getAttribute('data-lon')),
-                    tz: parseFloat(btn.getAttribute('data-tz') || '5.5')
+        var quickBox = document.getElementById('globalQuickCities');
+        if (quickBox) {
+            fetch('/Home/PopularPlaces')
+                .then(function (r) { return r.json(); })
+                .then(function (items) {
+                    var list = Array.isArray(items) ? items : [];
+                    if (!list.length) {
+                        quickBox.innerHTML = '<span class="small text-muted">No cities in atlas. Import tbl_place / 03_places_from_access.sql.</span>';
+                        return;
+                    }
+                    quickBox.innerHTML = list.map(function (p) {
+                        var id = p.placeId || p.PlaceID || 0;
+                        var name = p.placeName || p.PlaceName || '';
+                        var lat = p.latitude || p.Latitude || 0;
+                        var lon = p.longitude || p.Longitude || 0;
+                        var tz = p.timezone || p.timeZone || p.TimeZone || '5.30';
+                        return '<button type="button" class="btn btn-sm btn-outline-secondary quick-city-btn" ' +
+                            'data-id="' + id + '" data-name="' + String(name).replace(/"/g, '&quot;') +
+                            '" data-lat="' + lat + '" data-lon="' + lon + '" data-tz="' + tz + '">' + name + '</button>';
+                    }).join('');
+                    quickBox.querySelectorAll('.quick-city-btn').forEach(function (btn) {
+                        btn.addEventListener('click', function () {
+                            saveGlobalLocation({
+                                placeId: parseInt(btn.getAttribute('data-id') || '0', 10),
+                                placeName: btn.getAttribute('data-name'),
+                                lat: parseFloat(btn.getAttribute('data-lat')),
+                                lon: parseFloat(btn.getAttribute('data-lon')),
+                                tz: parseFloat(btn.getAttribute('data-tz') || '5.5')
+                            });
+                        });
+                    });
+                })
+                .catch(function () {
+                    quickBox.innerHTML = '<span class="small text-danger">Could not load cities from database.</span>';
                 });
-            });
-        });
+        }
 
         if (searchInput && resultsBox) {
             searchInput.addEventListener('input', function () {

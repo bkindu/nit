@@ -42,6 +42,13 @@ namespace NirmalaAstrology_Web
                 namespaces: rootNs
             );
 
+            routes.MapRoute(
+                name: "DesktopValidateUser",
+                url: "api/desktop/validate-user",
+                defaults: new { controller = "DesktopApi", action = "ValidateUser" },
+                namespaces: rootNs
+            );
+
             // Versioned REST API (/api/v1/*)
             routes.MapRoute(name: "ApiV1Panchang", url: "api/v1/panchang", defaults: new { controller = "PortalApi", action = "Panchang" }, namespaces: rootNs);
             routes.MapRoute(name: "ApiV1Mantras", url: "api/v1/mantras", defaults: new { controller = "PortalApi", action = "Mantras" }, namespaces: rootNs);

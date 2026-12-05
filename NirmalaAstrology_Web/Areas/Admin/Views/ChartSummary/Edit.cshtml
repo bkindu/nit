@@ -1,0 +1,29 @@
+@model NirmalaAstrology_Web.Models.ChartSummaryModel
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = Model.SummaryId > 0 ? "Edit Chart Summary" : "New Chart Summary";
+}
+
+<div class="mb-3">
+    <h1 class="h4 fw-bold" style="color:var(--maroon);">@ViewBag.Title</h1>
+    <a href="@Url.Action("Index")" class="small">← Back</a>
+</div>
+
+<div class="portal-card">
+    @using (Html.BeginForm("Edit", "ChartSummary", new { area = "Admin" }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.SummaryId)
+        <div class="row g-3">
+            <div class="col-md-6"><label class="form-label">Client name</label>@Html.TextBoxFor(m => m.ClientName, new { @class = "form-control", required = "required" })</div>
+            <div class="col-md-3"><label class="form-label">Birth date</label><input type="date" name="BirthDate" value="@Model.BirthDate.ToString("yyyy-MM-dd")" class="form-control" required /></div>
+            <div class="col-md-3"><label class="form-label">Birth time</label><input type="text" name="birthTimeText" value="@(Model.BirthTime.HasValue ? Model.BirthTime.Value.ToString(@"hh\:mm") : "")" class="form-control" placeholder="HH:mm" /></div>
+            <div class="col-md-6"><label class="form-label">Place</label>@Html.TextBoxFor(m => m.PlaceText, new { @class = "form-control" })</div>
+            <div class="col-md-2"><label class="form-label">Lagna</label>@Html.TextBoxFor(m => m.LagnaText, new { @class = "form-control" })</div>
+            <div class="col-md-2"><label class="form-label">Moon</label>@Html.TextBoxFor(m => m.MoonText, new { @class = "form-control" })</div>
+            <div class="col-md-2"><label class="form-label">Sun</label>@Html.TextBoxFor(m => m.SunText, new { @class = "form-control" })</div>
+            <div class="col-12"><label class="form-label">Highlights (text / JSON)</label>@Html.TextAreaFor(m => m.HighlightsJson, 6, 40, new { @class = "form-control" })</div>
+            <div class="col-12"><button type="submit" class="btn btn-gold">Save</button></div>
+        </div>
+    }
+</div>

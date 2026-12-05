@@ -1,0 +1,95 @@
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Admin Reports";
+    var uploads = ViewBag.Uploads as System.Collections.Generic.IList<NirmalaAstrology_Web.Models.AdminUploadBatchRow>
+        ?? new System.Collections.Generic.List<NirmalaAstrology_Web.Models.AdminUploadBatchRow>();
+    var charts = ViewBag.Charts as System.Collections.Generic.IList<NirmalaAstrology_Web.Models.ChartSummaryModel>
+        ?? new System.Collections.Generic.List<NirmalaAstrology_Web.Models.ChartSummaryModel>();
+}
+
+<div class="mb-3">
+    <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-file-earmark-pdf text-danger me-2"></i>Admin Reports</h1>
+    <small class="text-muted">PDF via PDFsharp; email via EmailService. Phaladesh is template text (not full VB engine).</small>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-6">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold">Download PDF</h2>
+            <div class="d-flex flex-column gap-2">
+                <a class="btn btn-outline-danger btn-sm" href="@Url.Action("Pdf", new { type = "remedies" })">Remedies catalog</a>
+                <a class="btn btn-outline-danger btn-sm" href="@Url.Action("Pdf", new { type = "mantras" })">Mantras catalog</a>
+                <a class="btn btn-outline-danger btn-sm" href="@Url.Action("Pdf", new { type = "activity" })">User activity + uploads</a>
+                <a class="btn btn-outline-danger btn-sm" href="@Url.Action("Pdf", new { type = "phaladesh" })">Phaladesh template</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="portal-card h-100">
+            <h2 class="h6 fw-bold">Email report</h2>
+            @using (Html.BeginForm("Email", "Reports", new { area = "Admin" }, FormMethod.Post))
+            {
+                @Html.AntiForgeryToken()
+                <div class="mb-2">
+                    <select name="type" class="form-select form-select-sm">
+                        <option value="remedies">Remedies</option>
+                        <option value="mantras">Mantras</option>
+                        <option value="activity">User activity</option>
+                        <option value="phaladesh">Phaladesh</option>
+                        <option value="chart">Chart summary (needs id)</option>
+                    </select>
+                </div>
+                <div class="mb-2"><input name="id" class="form-control form-control-sm" placeholder="Chart summary id (optional)" /></div>
+                <div class="mb-2"><input name="toEmail" type="email" class="form-control form-control-sm" placeholder="To email" required /></div>
+                <div class="mb-2"><input name="ccEmail" class="form-control form-control-sm" placeholder="CC (optional)" /></div>
+                <div class="mb-2"><input name="subject" class="form-control form-control-sm" placeholder="Subject" /></div>
+                <button type="submit" class="btn btn-gold btn-sm">Send email</button>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="portal-card mb-4">
+    <h2 class="h6 fw-bold">Chart summaries (for PDF / Phaladesh)</h2>
+    <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+            <thead><tr><th>ID</th><th>Client</th><th>Birth</th><th>PDF</th></tr></thead>
+            <tbody>
+            @foreach (var c in charts)
+            {
+                <tr>
+                    <td>@c.SummaryId</td>
+                    <td>@c.ClientName</td>
+                    <td>@c.BirthDate.ToString("dd MMM yyyy")</td>
+                    <td><a href="@Url.Action("Pdf", new { type = "chart", id = c.SummaryId })">PDF</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <a href="/Admin/ChartSummary" class="btn btn-sm btn-outline-secondary mt-2">Manage chart summaries</a>
+</div>
+
+<div class="portal-card">
+    <h2 class="h6 fw-bold">Upload history</h2>
+    <div class="table-responsive">
+        <table class="table table-sm small mb-0">
+            <thead><tr><th>#</th><th>When</th><th>Master</th><th>File</th><th>Ins</th><th>Upd</th><th>Fail</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var u in uploads)
+            {
+                <tr>
+                    <td>@u.BatchId</td>
+                    <td>@u.UploadedAt.ToString("dd MMM HH:mm")</td>
+                    <td>@u.MasterType</td>
+                    <td>@u.FileName</td>
+                    <td>@u.RowsInserted</td>
+                    <td>@u.RowsUpdated</td>
+                    <td>@u.RowsFailed</td>
+                    <td>@u.Status</td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

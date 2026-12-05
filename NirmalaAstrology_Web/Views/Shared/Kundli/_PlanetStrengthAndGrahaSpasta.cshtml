@@ -1,0 +1,96 @@
+@model NirmalaAstrology_Web.ViewModels.KundliBasicInfoViewModel
+@using System.Globalization
+@using System.Linq
+@using NirmalaAstrology_Web.Helpers
+@{
+    var details = Model.Details;
+    var ganit = Model.Workflow != null ? Model.Workflow.Ganit : null;
+    var grahas = ganit != null && ganit.GrahaBala != null ? ganit.GrahaBala.Planets : null;
+    var planetLabels = new[]
+    {
+        new { Key = "Sun", Label = "Suraj", Code = "SUR" },
+        new { Key = "Moon", Label = "Chandrma", Code = "CHA" },
+        new { Key = "Mars", Label = "Mangal", Code = "MGL" },
+        new { Key = "Mercury", Label = "Budh", Code = "BUD" },
+        new { Key = "Jupiter", Label = "Guru", Code = "GUR" },
+        new { Key = "Venus", Label = "Shukar", Code = "SUK" },
+        new { Key = "Saturn", Label = "Shani", Code = "SAN" }
+    };
+}
+
+<div class="row g-2 mb-2 suite-desktop-row suite-dense-row">
+    <div class="col-lg-4">
+        <section class="glass-card p-2 h-100 suite-panel">
+            <h2 class="h6 text-gold mb-1 suite-panel-title">Planet Strength (%)</h2>
+            @if (grahas != null && grahas.Count > 0)
+            {
+                <div class="suite-pct-list suite-pct-list-tight">
+                    @foreach (var meta in planetLabels)
+                    {
+                        var row = grahas.FirstOrDefault(p =>
+                            string.Equals(p.Planet, meta.Key, StringComparison.OrdinalIgnoreCase)
+                            || string.Equals(p.Planet, meta.Code, StringComparison.OrdinalIgnoreCase)
+                            || (p.Planet != null && p.Planet.IndexOf(meta.Key, StringComparison.OrdinalIgnoreCase) >= 0));
+                        var pct = row != null ? row.Percent : 0;
+                        var word = DesktopPercentHelper.Percent2Word(pct);
+                        var css = DesktopPercentHelper.BarCssClass(pct);
+                        <div class="suite-pct-row suite-pct-row-compact">
+                            <div class="suite-pct-label">@meta.Label</div>
+                            <div class="suite-pct-track"><div class="suite-pct-fill @css" style="width:@Math.Min(100, pct).ToString("0", CultureInfo.InvariantCulture)%"></div></div>
+                            <div class="suite-pct-meta"><span class="suite-pct-val">@pct.ToString("0", CultureInfo.InvariantCulture)%</span> <span class="suite-pct-word @css">@word</span></div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted small mb-0">Graha Bala % available on Medium/Detailed/Prashan ganit.</p>
+            }
+        </section>
+    </div>
+    <div class="col-lg-8">
+        <section class="glass-card p-2 h-100 suite-panel">
+            <h2 class="h6 text-gold mb-1 suite-panel-title">Nirayana Graha Spasta</h2>
+            @if (details != null && details.Planets != null && details.Planets.Count > 0)
+            {
+                <div class="table-responsive suite-table-wrap">
+                    <table class="table table-sm table-hover app-table suite-spasta-table align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Graha</th>
+                                <th>Position</th>
+                                <th>Gati</th>
+                                <th>M/V</th>
+                                <th>U/A</th>
+                                <th>Nak/P</th>
+                                <th>Nak-Sw</th>
+                                <th>Devta</th>
+                                <th>Ucha</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                        @foreach (var pl in details.Planets)
+                        {
+                            <tr>
+                                <td>@(pl.FullName ?? pl.Name)@if (!string.IsNullOrEmpty(pl.Code)) { <span class="text-muted"> (@pl.Code)</span> }</td>
+                                <td class="font-monospace">@(pl.PositionRakv ?? "—")</td>
+                                <td>@(string.IsNullOrWhiteSpace(pl.Gati) ? "—" : pl.Gati)</td>
+                                <td>@(string.IsNullOrWhiteSpace(pl.Motion) ? (pl.IsRetrograde ? "Vakri" : "—") : pl.Motion)</td>
+                                <td>@(string.IsNullOrWhiteSpace(pl.UdayAsta) ? "—" : pl.UdayAsta)</td>
+                                <td>@(pl.NakshatraNumber)/@(pl.NakshatraPada)</td>
+                                <td>@(pl.NakshatraLord ?? "—")</td>
+                                <td>@(pl.NakshatraDevta ?? "—")</td>
+                                <td>@(pl.Dignity ?? "—")</td>
+                            </tr>
+                        }
+                        </tbody>
+                    </table>
+                </div>
+            }
+            else
+            {
+                <p class="text-muted small mb-0">Planet table unavailable.</p>
+            }
+        </section>
+    </div>
+</div>

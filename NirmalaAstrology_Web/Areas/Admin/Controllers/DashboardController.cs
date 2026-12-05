@@ -1,5 +1,7 @@
+using System.Collections.Generic;
 using System.Web.Mvc;
 using NirmalaAstrology_Web.Filters;
+using NirmalaAstrology_Web.Models;
 using NirmalaAstrology_Web.Services;
 
 namespace NirmalaAstrology_Web.Areas.Admin.Controllers
@@ -36,6 +38,21 @@ namespace NirmalaAstrology_Web.Areas.Admin.Controllers
             ViewBag.TotalProfiles = totalProfiles;
             ViewBag.TotalPlaces = totalPlaces;
             ViewBag.TotalArticles = totalArticles;
+
+            // New appointments (actionable = PendingApproval)
+            int pendingApproval = 0, pendingPayment = 0;
+            IList<AppointmentRecord> recentPending = new List<AppointmentRecord>();
+            try
+            {
+                var appt = new AppointmentService();
+                recentPending = appt.SearchAdmin(AppointmentStatuses.PendingApproval, null, 1, 5, out pendingApproval);
+                appt.SearchAdmin(AppointmentStatuses.PendingPayment, null, 1, 1, out pendingPayment);
+            }
+            catch { }
+            ViewBag.PendingAppointments = pendingApproval;
+            ViewBag.PendingPaymentAppointments = pendingPayment;
+            ViewBag.RecentAppointments = recentPending;
+
             return View();
         }
 

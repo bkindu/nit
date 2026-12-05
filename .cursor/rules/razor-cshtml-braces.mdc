@@ -1,0 +1,38 @@
+---
+description: Razor CSHTML requires braces on all if/else/for — never single-statement control flow
+globs: **/*.{cshtml,cshtml.cs}
+alwaysApply: true
+---
+
+# Razor CSHTML — always use `{ }`
+
+ASP.NET MVC Razor forbids brace-less `if` / `else` / `for` / `foreach` / `while`, **including inside `@{ }` code blocks**.
+
+Symptom:
+
+`HttpParseException: Expected a "{" but found a "…" … You cannot use single-statement control-flow statements in CSHTML pages.`
+
+## Forbidden
+
+```cshtml
+@{
+    if (asc != null && asc.Rashi > 0) lagna = asc.Rashi;
+}
+@if (ok)
+    <p>Hi</p>
+```
+
+## Required
+
+```cshtml
+@{
+    if (asc != null && asc.Rashi > 0) { lagna = asc.Rashi; }
+}
+@if (ok) {
+    <p>Hi</p>
+}
+```
+
+- Prefer ternaries for one-line assignments when clearer: `lagna = (x > 0) ? x : 1;`
+- JavaScript inside `<script>` may keep normal JS brace-less `if`; this rule is **Razor/C# only**.
+- Before finishing any `.cshtml` edit, scan for `if (...) stmt;` without `{`.

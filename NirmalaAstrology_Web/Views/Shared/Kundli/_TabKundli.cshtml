@@ -1,0 +1,143 @@
+@model NirmalaAstrology_Web.ViewModels.KundliBasicInfoViewModel
+@using System.Globalization
+@using System.Linq
+@using Newtonsoft.Json
+@{
+    var calc = Model.Calculation;
+    var details = Model.Details;
+    var birth = Model.Birth;
+    var workflow = Model.Workflow;
+    var p = details != null ? details.Panchang : null;
+
+    int lagna = 1;
+    if (calc != null && calc.Houses != null && calc.Houses.Count > 0 && calc.Houses[0].Rashi > 0)
+    {
+        lagna = calc.Houses[0].Rashi;
+    }
+    else if (calc != null && calc.Ascendant != null && calc.Ascendant.Rashi > 0)
+    {
+        lagna = calc.Ascendant.Rashi;
+    }
+    else if (calc != null && calc.PlanetPositions != null)
+    {
+        var asc = calc.PlanetPositions.FirstOrDefault(x =>
+            string.Equals(x.Name, "Lagna", System.StringComparison.OrdinalIgnoreCase)
+            || string.Equals(x.Name, "Ascendant", System.StringComparison.OrdinalIgnoreCase));
+        if (asc != null && asc.Rashi > 0) { lagna = asc.Rashi; }
+    }
+
+    var lagnaName = !string.IsNullOrWhiteSpace(calc != null ? calc.AscendantRashiName : null)
+        ? calc.AscendantRashiName
+        : (calc != null && calc.Houses != null && calc.Houses.Count > 0 && !string.IsNullOrWhiteSpace(calc.Houses[0].RashiName)
+            ? calc.Houses[0].RashiName
+            : "—");
+    var rashiName = details != null && !string.IsNullOrWhiteSpace(details.BirthRashiName)
+        ? details.BirthRashiName
+        : (p != null && !string.IsNullOrWhiteSpace(p.Rashi) ? p.Rashi : "—");
+    var nakName = details != null && !string.IsNullOrWhiteSpace(details.NakshatraName)
+        ? details.NakshatraName
+        : (p != null ? p.Nakshatra : null);
+    var nakPada = details != null && details.NakshatraPada > 0
+        ? details.NakshatraPada
+        : (p != null ? p.NakshatraPada : 0);
+    var nakDisplay = string.IsNullOrWhiteSpace(nakName) ? "—" : (nakPada > 0 ? nakName + " / " + nakPada : nakName);
+
+    var dasha = workflow != null ? workflow.Dasha : null;
+    string dashaDisplay = "—";
+    if (dasha != null)
+    {
+        if (!string.IsNullOrWhiteSpace(dasha.BirthLord))
+        {
+            dashaDisplay = dasha.BirthLord;
+            if (!string.IsNullOrWhiteSpace(dasha.BalanceText))
+            {
+                dashaDisplay += " (" + dasha.BalanceText + ")";
+            }
+        }
+        else if (dasha.MahaDashas != null && dasha.MahaDashas.Count > 0)
+        {
+            dashaDisplay = dasha.MahaDashas[0].Lord ?? "—";
+        }
+    }
+
+    string dob = birth == null ? "—" : string.Format(CultureInfo.InvariantCulture, "{0:00}.{1:00}.{2}", birth.Day, birth.Month, birth.Year);
+    string tob = birth == null ? "—" : string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", birth.Hours, birth.Minutes);
+
+    var planetJson = "[]";
+    if (calc != null && calc.PlanetPositions != null)
+    {
+        planetJson = JsonConvert.SerializeObject(calc.PlanetPositions.Select(pl => new
+        {
+            name = pl.Name,
+            rashi = pl.Rashi,
+            house = pl.House,
+            isRetrograde = pl.IsRetrograde
+        }));
+    }
+}
+
+<div class="row g-3 mb-3">
+    <div class="col-lg-6">
+        <section class="glass-card p-3 h-100 suite-panel">
+            <h2 class="h6 text-gold mb-2 suite-panel-title">Lagna Kundli</h2>
+            <div id="basicInfoLagnaChart" class="kundli-chart-host suite-chart-host suite-chart-host-lg"
+                 data-lagna="@lagna"
+                 data-planets='@Html.Raw(planetJson)'
+                 role="img"
+                 aria-label="Lagna Kundli chart"></div>
+        </section>
+    </div>
+    <div class="col-lg-6">
+        <section class="glass-card p-3 h-100 suite-panel suite-janam-panchang">
+            <h2 class="h6 text-gold mb-3 suite-panel-title">Janam Panchang / जन्म पंचांग</h2>
+
+            <div class="row g-2 mb-3">
+                <div class="col-6">
+                    <div class="suite-summary-card glass-card p-2 h-100">
+                        <div class="small text-muted">Lagna</div>
+                        <div class="fw-semibold text-gold">@lagnaName</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="suite-summary-card glass-card p-2 h-100">
+                        <div class="small text-muted">Rashi (Chandra)</div>
+                        <div class="fw-semibold text-gold">@rashiName</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="suite-summary-card glass-card p-2 h-100">
+                        <div class="small text-muted">Nakshatra</div>
+                        <div class="fw-semibold text-gold">@nakDisplay</div>
+                    </div>
+                </div>
+                <div class="col-6">
+                    <div class="suite-summary-card glass-card p-2 h-100">
+                        <div class="small text-muted">Current Dasha</div>
+                        <div class="fw-semibold text-gold">@dashaDisplay</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive">
+                <table class="table table-sm app-table suite-panchang-info mb-0">
+                    <tbody>
+                        <tr><th scope="row">Name</th><td>@(birth != null && !string.IsNullOrWhiteSpace(birth.Name) ? birth.Name : "—")</td></tr>
+                        <tr><th scope="row">Gender</th><td>@(birth != null ? (birth.Gender ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">DOB / Time</th><td>@dob · @tob</td></tr>
+                        <tr><th scope="row">Place</th><td>@(birth != null ? (birth.Place ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Tithi</th><td>@(p != null ? (p.Tithi ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Paksha</th><td>@(p != null ? (p.Paksha ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Yoga</th><td>@(p != null ? (p.Yoga ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Karan</th><td>@(p != null ? (p.Karan ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Vaar</th><td>@(p != null ? (!string.IsNullOrWhiteSpace(p.VaarHindu) ? p.VaarHindu : (p.VaarEnglish ?? "—")) : "—")</td></tr>
+                        <tr><th scope="row">Sun Sign</th><td>@(p != null && !string.IsNullOrWhiteSpace(p.SunSign) ? p.SunSign : (details != null ? (details.SunSignName ?? "—") : "—"))</td></tr>
+                        <tr><th scope="row">Samvatsar</th><td>@(p != null ? (p.Samvatsar ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Sunrise / Sunset</th><td>@(p != null ? ((p.Sunrise ?? "—") + " / " + (p.Sunset ?? "—")) : "—")</td></tr>
+                        <tr><th scope="row">Ishtakal</th><td>@(p != null ? (p.Ishtakal ?? "—") : "—")</td></tr>
+                        <tr><th scope="row">Ayanamsa</th><td>@(p != null ? (p.Ayanamsa ?? "—") : "—")</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    </div>
+</div>

@@ -1,9 +1,11 @@
 using System.Web.Mvc;
 using Core.Calculations;
+using NirmalaAstrology_Web.Filters;
 using NirmalaAstrology_Web.Services;
 
 namespace NirmalaAstrology_Web.Controllers
 {
+    [AdminAuthorize]
     public class GraphologyController : Controller
     {
         private readonly TierAccessService _tier = new TierAccessService();

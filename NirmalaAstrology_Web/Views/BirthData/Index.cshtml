@@ -1,12 +1,17 @@
 @model NirmalaAstrology_Web.ViewModels.BirthDataViewModel
 @{
     Layout = "~/Views/Shared/_AppLayout.cshtml";
-    ViewBag.Title = "Birth Data";
+    ViewBag.Title = "Kundli Generation / कुंडली निर्माण";
+    var choice = (Model.ReportChoice ?? "DETAILED").ToUpperInvariant();
+    if (choice != "MEDIUM" && choice != "DETAILED" && choice != "LALKITAB" && choice != "PRASHAN" && choice != "VARSHPHAL")
+    {
+        choice = "DETAILED";
+    }
 }
 
-<div class="page-header">
-    <h1>Birth Data</h1>
-    <p>VB6 Data Entry equivalent. Enter birth particulars, then generate Kundli, save the native, or continue to match making.</p>
+<div class="page-header suite-result-header mb-3">
+    <h1 class="h3 mb-1">Kundli Generation <span class="text-muted fs-5">/ कुंडली निर्माण</span></h1>
+    <p class="mb-0 text-muted">Enter birth particulars, choose a module, then generate — calculation runs for the selected report.</p>
 </div>
 
 @using (Html.BeginForm("Index", "BirthData", FormMethod.Post, new { id = "kundliForm", autocomplete = "off" }))
@@ -16,118 +21,294 @@
     @Html.HiddenFor(m => m.CountryName)
     @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
 
-    <section class="glass-card p-4 mb-4">
-        <h2 class="h5 text-gold mb-3">Native</h2>
-        <div class="row g-3">
-            <div class="col-md-6">
-                <label class="form-label">Name <span class="text-danger">*</span></label>
-                @Html.TextBoxFor(m => m.Name, new { @class = "form-control glass-input", placeholder = "Full name" })
-                @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger small" })
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Nick Name</label>
-                @Html.TextBoxFor(m => m.NickName, new { @class = "form-control glass-input" })
-            </div>
-            <div class="col-md-3">
-                <label class="form-label">Father's Name</label>
-                @Html.TextBoxFor(m => m.FatherName, new { @class = "form-control glass-input" })
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Gender</label>
-                <div class="d-flex gap-3 mt-2">
-                    <label class="form-check-label"><input class="form-check-input" type="radio" name="Gender" value="M" @(Model.Gender == "F" || Model.Gender == "O" ? "" : "checked") /> Male</label>
-                    <label class="form-check-label"><input class="form-check-input" type="radio" name="Gender" value="F" @(Model.Gender == "F" ? "checked" : "") /> Female</label>
+    <div class="row g-4 align-items-start">
+        <div class="col-lg-7">
+            <section class="glass-card p-4 mb-0">
+                <h2 class="h5 text-gold mb-3"><i class="bi bi-person-vcard me-1"></i>Native / जातक</h2>
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Name / नाम <span class="text-danger">*</span></label>
+                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control glass-input", id = "Name", placeholder = "Full name", required = "required" })
+                        @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Father's Name / पिता</label>
+                        @Html.TextBoxFor(m => m.FatherName, new { @class = "form-control glass-input" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Gender / लिंग <span class="text-danger">*</span></label>
+                        <div class="d-flex gap-3 mt-2">
+                            <label class="form-check-label"><input class="form-check-input js-birth-field" type="radio" name="Gender" value="M" @(Model.Gender == "F" || Model.Gender == "O" ? "" : "checked") /> Male / पुरुष</label>
+                            <label class="form-check-label"><input class="form-check-input js-birth-field" type="radio" name="Gender" value="F" @(Model.Gender == "F" ? "checked" : "") /> Female / स्त्री</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Date of Birth / जन्म तिथि <span class="text-danger">*</span></label>
+                        @Html.TextBoxFor(m => m.DateOfBirth, "{0:yyyy-MM-dd}", new { @class = "form-control glass-input js-birth-field", type = "date", required = "required" })
+                        @Html.ValidationMessageFor(m => m.DateOfBirth, "", new { @class = "text-danger small" })
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label">Hour</label>
+                        @Html.TextBoxFor(m => m.Hour, new { @class = "form-control glass-input js-birth-field", type = "number", min = "1", max = "12", required = "required" })
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label">Min</label>
+                        @Html.TextBoxFor(m => m.Minute, new { @class = "form-control glass-input js-birth-field", type = "number", min = "0", max = "59", required = "required" })
+                    </div>
+                    <div class="col-4 col-md-4">
+                        <label class="form-label">AM / PM</label>
+                        <div class="d-flex gap-3 mt-2">
+                            <label><input class="js-birth-field" type="radio" name="Meridiem" value="AM" @(Model.Meridiem == "PM" ? "" : "checked") /> AM</label>
+                            <label><input class="js-birth-field" type="radio" name="Meridiem" value="PM" @(Model.Meridiem == "PM" ? "checked" : "") /> PM</label>
+                        </div>
+                    </div>
+                    <div class="col-md-12">
+                        <label class="form-label">Birth Place / जन्म स्थान <span class="text-danger">*</span></label>
+                        <div class="position-relative">
+                            <input type="text" id="placeSearch" class="form-control glass-input js-birth-field" placeholder="Type city (state/country)…" value="@Model.PlaceName" autocomplete="off" required />
+                            @Html.HiddenFor(m => m.PlaceId, new { id = "placeId" })
+                            @Html.HiddenFor(m => m.PlaceName)
+                            <div id="placeDropdown" class="place-dropdown"></div>
+                        </div>
+                        <div class="form-text">Atlas autocomplete; lat / long / timezone fill automatically and stay editable.</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Latitude <span class="text-danger">*</span></label>
+                        @Html.TextBoxFor(m => m.Latitude, new { @class = "form-control glass-input js-birth-field", id = "latitude", required = "required" })
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Longitude <span class="text-danger">*</span></label>
+                        @Html.TextBoxFor(m => m.Longitude, new { @class = "form-control glass-input js-birth-field", id = "longitude", required = "required" })
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">Timezone <span class="text-danger">*</span></label>
+                        @Html.TextBoxFor(m => m.Timezone, new { @class = "form-control glass-input js-birth-field", id = "timezone", required = "required" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Reference / Address</label>
+                        @Html.TextBoxFor(m => m.Address, new { @class = "form-control glass-input" })
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Remarks</label>
+                        @Html.TextBoxFor(m => m.Remarks, new { @class = "form-control glass-input" })
+                    </div>
+                    <div class="col-12">
+                        <div class="form-check">
+                            <input class="form-check-input" type="checkbox" name="SaveRecord" value="true" id="saveRecord" @(Model.SaveRecord ? "checked" : "") />
+                            <label class="form-check-label" for="saveRecord">Save birth data to native records</label>
+                        </div>
+                    </div>
                 </div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Date of Birth <span class="text-danger">*</span></label>
-                @Html.TextBoxFor(m => m.DateOfBirth, "{0:yyyy-MM-dd}", new { @class = "form-control glass-input", type = "date" })
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">Hour</label>
-                @Html.TextBoxFor(m => m.Hour, new { @class = "form-control glass-input", type = "number", min = "1", max = "12" })
-            </div>
-            <div class="col-md-2">
-                <label class="form-label">Minute</label>
-                @Html.TextBoxFor(m => m.Minute, new { @class = "form-control glass-input", type = "number", min = "0", max = "59" })
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">AM / PM</label>
-                <div class="d-flex gap-3 mt-2">
-                    <label><input type="radio" name="Meridiem" value="AM" @(Model.Meridiem == "PM" ? "" : "checked") /> AM</label>
-                    <label><input type="radio" name="Meridiem" value="PM" @(Model.Meridiem == "PM" ? "checked" : "") /> PM</label>
-                </div>
-            </div>
-            <div class="col-md-8">
-                <label class="form-label">Birth Place <span class="text-danger">*</span></label>
-                <div class="position-relative">
-                    <input type="text" id="placeSearch" class="form-control glass-input" placeholder="Type at least 2 characters..." value="@Model.PlaceName" autocomplete="off" />
-                    @Html.HiddenFor(m => m.PlaceId, new { id = "placeId" })
-                    @Html.HiddenFor(m => m.PlaceName)
-                    <div id="placeDropdown" class="place-dropdown"></div>
-                </div>
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Latitude</label>
-                @Html.TextBoxFor(m => m.Latitude, new { @class = "form-control glass-input", id = "latitude", @readonly = "readonly" })
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Longitude</label>
-                @Html.TextBoxFor(m => m.Longitude, new { @class = "form-control glass-input", id = "longitude", @readonly = "readonly" })
-            </div>
-            <div class="col-md-4">
-                <label class="form-label">Timezone</label>
-                @Html.TextBoxFor(m => m.Timezone, new { @class = "form-control glass-input", id = "timezone", @readonly = "readonly" })
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Reference / Address</label>
-                @Html.TextBoxFor(m => m.Address, new { @class = "form-control glass-input" })
-            </div>
-            <div class="col-md-6">
-                <label class="form-label">Remarks</label>
-                @Html.TextBoxFor(m => m.Remarks, new { @class = "form-control glass-input" })
-            </div>
+            </section>
         </div>
-    </section>
 
-    <section class="glass-card p-4 mb-4">
-        <h2 class="h5 text-gold mb-3">Report choice</h2>
-        <p class="text-light-muted small">Maps to VB6 Control_Panel. DETAILED and MEDIUM run the full ganit chain; DETAILED also adds eDashasAll extras, Varga deities, and Dhoomadi + Mantreshwar/Parasari Gulikadi upagrahas.</p>
-        <div class="row g-2">
-            @foreach (var choice in new[] {
-                new { Id = "KUNDALI", Label = "Kundli" },
-                new { Id = "DETAILED", Label = "Detailed Horoscope" },
-                new { Id = "MEDIUM", Label = "Medium Horoscope" },
-                new { Id = "MATCH_MAKING", Label = "Match Making" }
-            })
-            {
-                <div class="col-md-3">
-                    <label class="choice-tile">
-                        <input type="radio" name="ReportChoice" value="@choice.Id" @(Model.ReportChoice == choice.Id ? "checked" : "") />
-                        <span>@choice.Label</span>
-                    </label>
-                </div>
-            }
-        </div>
-        <div class="form-check mt-3">
-            <input class="form-check-input" type="checkbox" name="SaveRecord" value="true" id="saveRecord" @(Model.SaveRecord ? "checked" : "") />
-            <label class="form-check-label" for="saveRecord">Save birth data to native records</label>
-        </div>
-    </section>
+        <div class="col-lg-5">
+            <section class="glass-card p-4 sticky-lg-top kundli-module-panel" style="top:1rem;">
+                <h2 class="h5 text-gold mb-1"><i class="bi bi-grid-1x2-fill me-1"></i>Choose module</h2>
+                <p class="small text-muted mb-3">One click selects the calculation path for the birth data on the left.</p>
 
-    <div class="d-flex flex-wrap gap-2">
-        <button type="submit" name="command" value="kundli" class="btn btn-gold">Generate Kundli</button>
-        <button type="submit" name="command" value="save" class="btn btn-outline-gold">Save Record</button>
-        <button type="submit" name="command" value="match" class="btn btn-outline-light">Match Making</button>
-        <button type="submit" name="command" value="numerology" class="btn btn-outline-light">Numerology</button>
-        <a class="btn btn-outline-light" href="@Url.Action("Index", "Records")">Search Records</a>
+                <label class="report-option-card report-option-card-lg mb-2 @(choice == "DETAILED" ? "is-selected" : "")">
+                    <input type="radio" name="ReportChoice" value="DETAILED" class="js-report-choice" data-label="Generate Detailed Horoscope" @(choice == "DETAILED" ? "checked" : "") />
+                    <span class="report-option-body">
+                        <span class="report-option-icon report-option-icon-detailed"><i class="bi bi-book-half"></i></span>
+                        <span>
+                            <strong>Detailed Horoscope</strong>
+                            <span class="d-block small text-muted mt-1">विस्तृत जन्मपत्रिका — full ganit, vargas, dashas, yogas.</span>
+                        </span>
+                    </span>
+                </label>
+
+                <label class="report-option-card report-option-card-lg mb-2 @(choice == "MEDIUM" ? "is-selected" : "")">
+                    <input type="radio" name="ReportChoice" value="MEDIUM" class="js-report-choice" data-label="Generate Medium Horoscope" @(choice == "MEDIUM" ? "checked" : "") />
+                    <span class="report-option-body">
+                        <span class="report-option-icon report-option-icon-medium"><i class="bi bi-file-earmark-text"></i></span>
+                        <span>
+                            <strong>Medium Horoscope</strong>
+                            <span class="d-block small text-muted mt-1">मध्यम जन्मपत्रिका — core chart, Vimshottari, 16 vargas, bala.</span>
+                        </span>
+                    </span>
+                </label>
+
+                <label class="report-option-card report-option-card-lg mb-2 @(choice == "PRASHAN" ? "is-selected" : "")">
+                    <input type="radio" name="ReportChoice" value="PRASHAN" class="js-report-choice" data-label="Generate Prashan Kundli" @(choice == "PRASHAN" ? "checked" : "") />
+                    <span class="report-option-body">
+                        <span class="report-option-icon report-option-icon-prashan"><i class="bi bi-question-diamond-fill"></i></span>
+                        <span>
+                            <strong>Prashan Kundli</strong>
+                            <span class="d-block small text-muted mt-1">प्रश्न कुंडली — question-time chart from entered date/time/place.</span>
+                        </span>
+                    </span>
+                </label>
+
+                <label class="report-option-card report-option-card-lg mb-2 @(choice == "VARSHPHAL" ? "is-selected" : "")">
+                    <input type="radio" name="ReportChoice" value="VARSHPHAL" class="js-report-choice" data-label="Open Varsh Phal" @(choice == "VARSHPHAL" ? "checked" : "") />
+                    <span class="report-option-body">
+                        <span class="report-option-icon report-option-icon-varsh"><i class="bi bi-sun-fill"></i></span>
+                        <span>
+                            <strong>Varsh Phal</strong>
+                            <span class="d-block small text-muted mt-1">वर्षफल — annual solar return with this birth session.</span>
+                        </span>
+                    </span>
+                </label>
+
+                <label class="report-option-card report-option-card-lg mb-3 @(choice == "LALKITAB" ? "is-selected" : "")">
+                    <input type="radio" name="ReportChoice" value="LALKITAB" class="js-report-choice" data-label="Open Lal Kitab" @(choice == "LALKITAB" ? "checked" : "") />
+                    <span class="report-option-body">
+                        <span class="report-option-icon report-option-icon-lal"><i class="bi bi-journal-bookmark-fill"></i></span>
+                        <span>
+                            <strong>Lal Kitab</strong>
+                            <span class="d-block small text-muted mt-1">लाल किताब — Janam / Varsh remedies &amp; house remap.</span>
+                        </span>
+                    </span>
+                </label>
+
+                <button type="submit" name="command" value="kundli" id="btnGenerateKundli" class="btn btn-gold w-100 mb-2 py-2" disabled>
+                    <i class="bi bi-stars me-1"></i><span id="btnGenerateLabel">Generate Detailed Horoscope</span>
+                </button>
+                <p class="small text-muted mb-3" id="generateHint">Fill required fields to enable generate.</p>
+
+                <div class="d-grid gap-2">
+                    <button type="submit" name="command" value="save" class="btn btn-outline-gold btn-sm">Save Record</button>
+                    <button type="submit" name="command" value="match" class="btn btn-outline-light btn-sm">Match Making</button>
+                    <a class="btn btn-outline-light btn-sm" href="@Url.Action("Index", "Records")">Search Records</a>
+                </div>
+            </section>
+        </div>
     </div>
 }
 
 @section Scripts {
-    <script>
-        $('#kundliForm').on('submit', function () {
-            $('#PlaceName').val($('#placeSearch').val());
-        });
-    </script>
+<script>
+(function () {
+    var $form = $('#kundliForm');
+    var $btn = $('#btnGenerateKundli');
+    var $hint = $('#generateHint');
+    var $label = $('#btnGenerateLabel');
+
+    function selectedChoice() {
+        return ($('input[name="ReportChoice"]:checked').val() || 'DETAILED').toUpperCase();
+    }
+
+    function syncGenerateLabel() {
+        var $sel = $('input[name="ReportChoice"]:checked');
+        var text = $sel.data('label') || 'Generate';
+        $label.text(text);
+    }
+
+    function refreshGenerate() {
+        var nameOk = $.trim($('#Name').val() || '').length > 0;
+        var dobOk = !!$('input[name="DateOfBirth"]').val();
+        var hour = parseInt($('#Hour').val(), 10);
+        var minute = parseInt($('#Minute').val(), 10);
+        var timeOk = !isNaN(hour) && hour >= 1 && hour <= 12 && !isNaN(minute) && minute >= 0 && minute <= 59;
+        var placeOk = $.trim($('#placeSearch').val() || '').length > 0;
+        var lat = parseFloat($('#latitude').val());
+        var lng = parseFloat($('#longitude').val());
+        var tz = parseFloat($('#timezone').val());
+        var geoOk = !isNaN(lat) && !isNaN(lng) && !isNaN(tz);
+        var ok = nameOk && dobOk && timeOk && placeOk && geoOk;
+        $btn.prop('disabled', !ok);
+        syncGenerateLabel();
+        var mod = selectedChoice();
+        var readyMsg = 'Ready — runs Detailed calculation.';
+        if (mod === 'MEDIUM') readyMsg = 'Ready — runs Medium calculation.';
+        else if (mod === 'PRASHAN') readyMsg = 'Ready — runs Prashan Kundli calculation.';
+        else if (mod === 'LALKITAB') readyMsg = 'Ready — opens Lal Kitab with this birth session.';
+        else if (mod === 'VARSHPHAL') readyMsg = 'Ready — opens Varsh Phal with this birth session.';
+        $hint.text(ok ? readyMsg : 'Fill name, DOB, time, place, lat/long/timezone to enable Generate.');
+    }
+
+    $form.on('input change', '.js-birth-field, .js-report-choice', refreshGenerate);
+    $form.on('submit', function () {
+        $('#PlaceName').val($('#placeSearch').val());
+        if ($(document.activeElement).attr('name') === 'command' && $(document.activeElement).val() === 'kundli' && $btn.prop('disabled')) {
+            return false;
+        }
+    });
+
+    $('.js-report-choice').on('change', function () {
+        $('.report-option-card').removeClass('is-selected');
+        $(this).closest('.report-option-card').addClass('is-selected');
+        refreshGenerate();
+    });
+
+    var timer = null, lastXhr = null;
+    var $input = $('#placeSearch');
+    var $drop = $('#placeDropdown');
+    $input.on('keyup', function () {
+        var q = $(this).val();
+        refreshGenerate();
+        if (q.length < 2) { $drop.removeClass('show').empty(); return; }
+        clearTimeout(timer);
+        timer = setTimeout(function () {
+            if (lastXhr) lastXhr.abort();
+            lastXhr = $.getJSON('@Url.Action("SearchPlace", "Home")', { keyword: q }, function (data) {
+                if (!data || !data.length) {
+                    $drop.html('<div class="place-item text-muted">No places found</div>').addClass('show');
+                    return;
+                }
+                var html = '';
+                data.forEach(function (p) {
+                    html += '<div class="place-item" data-id="' + p.placeId + '" data-lat="' + p.latitude + '" data-lng="' + p.longitude + '" data-tz="' + p.timezone + '" data-country="' + (p.countryName || '') + '" data-name="' + p.placeName + '">'
+                        + '<div class="place-item-name">' + p.placeName + '</div>'
+                        + '<div class="place-item-detail">' + (p.countryName || '') + '</div></div>';
+                });
+                $drop.html(html).addClass('show');
+                $drop.find('.place-item').on('click', function () {
+                    var $i = $(this);
+                    $input.val($i.data('name'));
+                    $('#placeId').val($i.data('id'));
+                    $('#PlaceName').val($i.data('name'));
+                    $('input[name="CountryName"]').val($i.data('country'));
+                    $('#latitude').val($i.data('lat'));
+                    $('#longitude').val($i.data('lng'));
+                    $('#timezone').val($i.data('tz'));
+                    $drop.removeClass('show');
+                    refreshGenerate();
+                });
+            });
+        }, 250);
+    });
+
+    function applyPlace(p) {
+        if (!p) return;
+        var name = p.placeName || p.PlaceName || '';
+        var id = p.placeId || p.PlaceID || 0;
+        var lat = p.latitude != null ? p.latitude : p.Latitude;
+        var lng = p.longitude != null ? p.longitude : p.Longitude;
+        var tz = p.timezone || p.timeZone || p.TimeZone || '';
+        var country = p.countryName || p.CountryName || '';
+        if (typeof tz === 'string' && tz.indexOf('.') >= 0 && tz.indexOf(':') < 0) {
+            var parts = tz.split('.');
+            var h = parseInt(parts[0], 10) || 0;
+            var mm = (parts[1] || '0') + '00';
+            var m = parseInt(mm.substring(0, 2), 10) || 0;
+            tz = h + (m / 60);
+        }
+        $input.val(name);
+        $('#placeId').val(id || '');
+        $('#PlaceName').val(name);
+        $('input[name="CountryName"]').val(country);
+        $('#latitude').val(lat);
+        $('#longitude').val(lng);
+        $('#timezone').val(tz);
+        refreshGenerate();
+    }
+
+    var allowGeo = @(Model.AllowGeoAutofill ? "true" : "false");
+    if (allowGeo && navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            $.getJSON('@Url.Action("NearestPlace", "Home")', {
+                lat: pos.coords.latitude,
+                lon: pos.coords.longitude,
+                limit: 1
+            }).done(function (res) {
+                if (res && res.success && res.place) applyPlace(res.place);
+            });
+        }, function () { }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 600000 });
+    }
+
+    refreshGenerate();
+})();
+</script>
 }

@@ -7,8 +7,8 @@
 }
 
 <div class="page-header">
-    <h1>Match Making</h1>
-    <p>Ashtakoot milan from VB6 <code>nMatchMaking</code> (Martand MatchDet matrix). Role: <strong>@role</strong></p>
+    <h1>Match Making <span class="text-muted fs-5">/ कुंडली मिलान</span></h1>
+    <p>Desktop <code>Opt_Match</code> / <code>Kundli_Milaan_Detailed</code> — Boy | Girl side by side, Ashtakoot + Manglik. Role: <strong>@role</strong></p>
 </div>
 
 @using (Html.BeginForm("Index", "MatchMaking", FormMethod.Post, new { id = "matchForm", autocomplete = "off" }))
@@ -18,18 +18,35 @@
     <div class="row g-4">
         @{
             var maleData = new ViewDataDictionary(ViewData) { TemplateInfo = new System.Web.Mvc.TemplateInfo { HtmlFieldPrefix = "Male" } };
-            maleData["Title"] = "Male";
+            maleData["Title"] = "Boy / वर";
             maleData["SearchId"] = "malePlaceSearch";
             Html.RenderPartial("_MatchPerson", Model.Male, maleData);
             var femaleData = new ViewDataDictionary(ViewData) { TemplateInfo = new System.Web.Mvc.TemplateInfo { HtmlFieldPrefix = "Female" } };
-            femaleData["Title"] = "Female";
+            femaleData["Title"] = "Girl / वधू";
             femaleData["SearchId"] = "femalePlaceSearch";
             Html.RenderPartial("_MatchPerson", Model.Female, femaleData);
         }
     </div>
-    <div class="mt-4">
-        <button type="submit" class="btn btn-gold">Calculate Gunas</button>
-        <a class="btn btn-outline-light" href="@Url.Action("Index", "Records")">Load from records</a>
+    <div class="glass-card p-3 mt-4">
+        <div class="row g-3 align-items-center">
+            <div class="col-md-8">
+                <label class="report-option-card is-selected mb-0">
+                    <input type="radio" name="ReportMode" value="FULL" checked="checked" />
+                    <span class="report-option-body">
+                        <span class="report-option-icon"><i class="bi bi-hearts"></i></span>
+                        <span>
+                            <strong>Full Report</strong>
+                            <span class="d-block small text-muted">Desktop detailed match — Ashtakoot, Manglik, secondary vichars, remedies, print/PDF.</span>
+                        </span>
+                    </span>
+                </label>
+            </div>
+            <div class="col-md-4 text-md-end">
+                <button type="submit" id="btnMatchGenerate" class="btn btn-gold" disabled>Generate Match</button>
+                <a class="btn btn-outline-light" href="@Url.Action("Index", "Records")">Records</a>
+                <p class="small text-muted mt-2 mb-0" id="matchGenerateHint">Complete both Boy and Girl forms to enable Generate.</p>
+            </div>
+        </div>
     </div>
 }
 
@@ -89,6 +106,23 @@
     }
     bindPlaceSearch('malePlaceSearch', 'Male');
     bindPlaceSearch('femalePlaceSearch', 'Female');
+
+    function refreshMatchGenerate() {
+        function sideOk(prefix) {
+            var name = $.trim($('#' + prefix + '_Name').val() || $('input[name="' + prefix + '.Name"]').val() || '');
+            var dob = $('input[name="' + prefix + '.DateOfBirth"]').val();
+            var lat = parseFloat($('input[name="' + prefix + '.Latitude"]').val());
+            var lng = parseFloat($('input[name="' + prefix + '.Longitude"]').val());
+            return name.length > 0 && !!dob && !isNaN(lat) && !isNaN(lng);
+        }
+        var ok = sideOk('Male') && sideOk('Female');
+        $('#btnMatchGenerate').prop('disabled', !ok);
+        $('#matchGenerateHint').text(ok
+            ? 'Ready — summary appears below; use Print view for the full match report.'
+            : 'Complete both Boy and Girl forms (name, DOB, place with lat/long) to enable Generate.');
+    }
+    $('#matchForm').on('input change', 'input, select', refreshMatchGenerate);
+    refreshMatchGenerate();
 
     function mountMatchChart(hostId, title) {
         var el = document.getElementById(hostId);

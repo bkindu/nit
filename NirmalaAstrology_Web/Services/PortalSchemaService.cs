@@ -255,18 +255,19 @@ VALUES
                 new object[] { "mantras", null, "Core", "Mantras", "मंत्र संग्रह", "bi-music-note-beamed", "/Mantras", 9, "Public", 0 },
                 new object[] { "articles", null, "Core", "Articles & Blog", "लेख और ब्लॉग", "bi-journal-richtext", "/Articles", 10, "Public", 0 },
 
-                // Desktop Advanced Horoscope & Jyotish Suite (exact AppNavigation.vb parity)
-                new object[] { "detailed", null, "Desktop", "Detailed Horoscope", "विस्तृत जन्मपत्रिका", "bi-book-half", "/Kundli?mode=DETAILED", 21, "Paid", 1 },
-                new object[] { "medium", null, "Desktop", "Medium Horoscope", "मध्यम जन्मपत्रिका", "bi-file-earmark-text", "/Kundli?mode=MEDIUM", 22, "Paid", 1 },
-                new object[] { "prashan", null, "Desktop", "Prashan Kundli", "प्रश्न कुंडली", "bi-question-diamond-fill", "/Kundli?mode=PRASHAN", 23, "Paid", 1 },
-                new object[] { "varsh", null, "Desktop", "Varsh Phal", "वर्षफल", "bi-sun-fill", "/VarshPhal", 24, "Paid", 1 },
-                new object[] { "muhurat", null, "Desktop", "Muhurat", "मुहूर्त", "bi-clock-history", "/Muhurat", 25, "RegisteredFree", 1 },
-                new object[] { "vivah", null, "Desktop", "Vivah Muhurta", "विवाह मुहूर्त", "bi-gem", "/VivahMuhurta", 26, "Paid", 1 },
-                new object[] { "gochar", null, "Desktop", "Gochar (Transits)", "गोचर फल", "bi-globe2", "/Gochar", 27, "RegisteredFree", 1 },
-                new object[] { "lal", null, "Desktop", "Lal Kitab", "लाल किताब", "bi-journal-bookmark-fill", "/LalKitab", 28, "Paid", 1 },
+                // Desktop Jyotish Suite — single Kundli Generation entry (options on Birth Data form)
+                new object[] { "kundli_gen", null, "Desktop", "Kundli Generation", "कुंडली निर्माण", "bi-stars", "/BirthData", 20, "Admin", 1 },
+                new object[] { "prashan", null, "Desktop", "Prashan Kundli", "प्रश्न कुंडली", "bi-question-diamond-fill", "/BirthData?report=PRASHAN", 21, "Admin", 0 },
+                new object[] { "medium", null, "Desktop", "Medium Horoscope", "मध्यम जन्मपत्रिका", "bi-file-earmark-text", "/BirthData?report=MEDIUM", 22, "Admin", 0 },
+                new object[] { "detailed", null, "Desktop", "Detailed Horoscope", "विस्तृत जन्मपत्रिका", "bi-book-half", "/BirthData?report=DETAILED", 23, "Admin", 0 },
+                new object[] { "varsh", null, "Desktop", "Varsh Phal", "वर्षफल", "bi-sun-fill", "/VarshPhal", 24, "Admin", 1 },
+                new object[] { "muhurat", null, "Desktop", "Muhurat", "मुहूर्त", "bi-clock-history", "/Muhurat", 25, "Admin", 1 },
+                new object[] { "vivah", null, "Desktop", "Vivah Muhurta", "विवाह मुहूर्त", "bi-gem", "/VivahMuhurta", 26, "Admin", 1 },
+                new object[] { "gochar", null, "Desktop", "Gochar (Transits)", "गोचर फल", "bi-globe2", "/Gochar", 27, "Admin", 1 },
+                new object[] { "lal", null, "Desktop", "Lal Kitab", "लाल किताब", "bi-journal-bookmark-fill", "/LalKitab", 28, "Admin", 0 },
                 new object[] { "research", null, "Desktop", "Yog Research", "योग शोध", "bi-search-heart", "/Research", 29, "Admin", 1 },
-                new object[] { "bio", null, "Desktop", "Bio-Rhythms", "बायो-रिदम", "bi-activity", "/BioRhythms", 30, "Paid", 1 },
-                new object[] { "graph", null, "Desktop", "Graphology", "हस्तलेखन विज्ञान", "bi-pen-fill", "/Graphology", 31, "Paid", 1 },
+                new object[] { "bio", null, "Desktop", "Bio-Rhythms", "बायो-रिदम", "bi-activity", "/BioRhythms", 30, "Admin", 1 },
+                new object[] { "graph", null, "Desktop", "Graphology", "हस्तलेखन विज्ञान", "bi-pen-fill", "/Graphology", 31, "Admin", 1 },
                 new object[] { "search", null, "Desktop", "Search Record", "रिकॉर्ड खोजें", "bi-database-fill-check", "/Records", 32, "Admin", 1 },
 
                 // Account & Plans
@@ -279,11 +280,15 @@ VALUES
                 new object[] { "admin_plans", null, "Admin", "Plans & Payments", "योजनाएं और भुगतान", "bi-credit-card-2-front-fill", "/Admin/Plans", 62, "Admin", 0 },
                 new object[] { "admin_articles", null, "Admin", "Articles CMS", "लेख प्रबंधन", "bi-newspaper", "/Admin/Articles", 63, "Admin", 0 },
                 new object[] { "admin_mantras", null, "Admin", "Mantra JSON Editor", "मंत्र संपादक", "bi-file-earmark-code-fill", "/Admin/Mantras", 64, "Admin", 0 },
-                new object[] { "admin_master", null, "Admin", "Master Data & Atlas", "मास्टर डेटा और स्थान", "bi-geo-alt-fill", "/Admin/MasterData", 65, "Admin", 0 },
-                new object[] { "admin_access", null, "Admin", "Free/Paid & Menus", "एक्सेस और मेनू", "bi-sliders", "/Admin/AccessConfig", 66, "Admin", 0 },
-                new object[] { "admin_appointments", null, "Admin", "Appointments", "अपॉइंटमेंट्स", "bi-calendar-check-fill", "/Admin/Appointments", 67, "Admin", 0 },
-                new object[] { "admin_audit", null, "Admin", "Audit Logs", "ऑडिट लॉग", "bi-shield-check", "/Admin/Audit", 68, "Admin", 0 },
-                new object[] { "admin_settings", null, "Admin", "Portal Settings", "पोर्टल सेटिंग्स", "bi-gear-fill", "/Admin/Settings", 69, "Admin", 0 }
+                new object[] { "admin_master", null, "Admin", "Places Atlas", "स्थान", "bi-geo-alt-fill", "/Admin/MasterData", 65, "Admin", 0 },
+                new object[] { "admin_remedies", null, "Admin", "Remedies", "उपाय", "bi-flower2", "/Admin/Remedies", 66, "Admin", 0 },
+                new object[] { "admin_mantras_db", null, "Admin", "Mantras DB / Bulk", "मंत्र DB", "bi-table", "/Admin/Mantras/DbList", 67, "Admin", 0 },
+                new object[] { "admin_charts", null, "Admin", "Chart Summaries", "कुंडली सार", "bi-diagram-3", "/Admin/ChartSummary", 68, "Admin", 0 },
+                new object[] { "admin_reports", null, "Admin", "Reports / PDF / Email", "रिपोर्ट", "bi-file-earmark-pdf", "/Admin/Reports", 69, "Admin", 0 },
+                new object[] { "admin_access", null, "Admin", "Free/Paid & Menus", "एक्सेस और मेनू", "bi-sliders", "/Admin/AccessConfig", 70, "Admin", 0 },
+                new object[] { "admin_appointments", null, "Admin", "Appointments", "अपॉइंटमेंट्स", "bi-calendar-check-fill", "/Admin/Appointments", 71, "Admin", 0 },
+                new object[] { "admin_audit", null, "Admin", "Audit Logs", "ऑडिट लॉग", "bi-shield-check", "/Admin/Audit", 72, "Admin", 0 },
+                new object[] { "admin_settings", null, "Admin", "Portal Settings", "पोर्टल सेटिंग्स", "bi-gear-fill", "/Admin/Settings", 73, "Admin", 0 }
             };
 
             const string sql = @"INSERT IGNORE INTO tbl_menu
@@ -303,6 +308,18 @@ VALUES (@Key, @Parent, @Group, @En, @Hi, @Icon, @Url, @Sort, @Tier, @Desk, 1)";
                     new MySqlParameter("@Tier", r[8]),
                     new MySqlParameter("@Desk", r[9]));
             }
+
+            // Existing DBs: Desktop Admin-only; collapse split kundli/Lal Kitab into Kundli Generation form.
+            try
+            {
+                db.ExecuteNonQuery(@"UPDATE tbl_menu SET min_tier='Admin' WHERE menu_group='Desktop'");
+                db.ExecuteNonQuery(@"INSERT IGNORE INTO tbl_menu
+  (menu_key, parent_key, menu_group, title_en, title_hi, icon_class, route_url, sort_order, min_tier, is_desktop_module, is_enabled)
+VALUES ('kundli_gen', NULL, 'Desktop', 'Kundli Generation', 'कुंडली निर्माण', 'bi-stars', '/BirthData', 20, 'Admin', 1, 1)");
+                db.ExecuteNonQuery(@"UPDATE tbl_menu SET is_enabled=0 WHERE menu_key IN ('prashan','medium','detailed','lal','varsh')");
+                db.ExecuteNonQuery(@"UPDATE tbl_menu SET route_url='/BirthData', sort_order=20, is_enabled=1, title_en='Kundli Generation', title_hi='कुंडली निर्माण', icon_class='bi-stars' WHERE menu_key='kundli_gen'");
+            }
+            catch { }
         }
 
         private static void SeedFieldTierConfig(DatabaseHelper db)

@@ -14,7 +14,7 @@ namespace NirmalaAstrology_Web.Controllers
         public ActionResult Login(string returnUrl)
         {
             ViewBag.Title = "Admin Login";
-            return View(new LoginViewModel { ReturnUrl = returnUrl });
+            return View("Login", new LoginViewModel { ReturnUrl = returnUrl });
         }
 
         [HttpPost]
@@ -27,7 +27,7 @@ namespace NirmalaAstrology_Web.Controllers
             if (string.IsNullOrWhiteSpace(model.Username) || string.IsNullOrWhiteSpace(model.Password))
             {
                 ModelState.AddModelError("", "Username and password are required.");
-                return View(model);
+                return View("Login", model);
             }
 
             try
@@ -37,7 +37,7 @@ namespace NirmalaAstrology_Web.Controllers
                 if (user == null)
                 {
                     ModelState.AddModelError("", "Invalid username or password.");
-                    return View(model);
+                    return View("Login", model);
                 }
 
                 var roles = user.Roles == null ? "" : string.Join(",", user.Roles);
@@ -67,7 +67,7 @@ namespace NirmalaAstrology_Web.Controllers
             {
                 System.Diagnostics.Trace.WriteLine("[Auth.Login] " + ex);
                 ModelState.AddModelError("", "Unable to sign in. Please try again.");
-                return View(model);
+                return View("Login", model);
             }
         }
 

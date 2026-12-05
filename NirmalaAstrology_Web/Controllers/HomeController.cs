@@ -498,9 +498,17 @@ namespace NirmalaAstrology_Web.Controllers
             }
         }
 
-        // GET: Home/Index
+        // GET: Home/Index — public portal home. Admins use Admin Console dashboard instead.
         public ActionResult Index()
         {
+            try
+            {
+                var access = new TierAccessService().ResolveCurrentUser(HttpContext);
+                if (access != null && access.IsAdmin)
+                    return RedirectToAction("Index", "Dashboard", new { area = "Admin" });
+            }
+            catch { }
+
             HomeViewModel model = new HomeViewModel();
             try
             {
@@ -643,55 +651,7 @@ namespace NirmalaAstrology_Web.Controllers
             }
         }
 
-        private static readonly List<PlaceModel> FallbackCities = new List<PlaceModel>
-        {
-            new PlaceModel { PlaceID = 0, PlaceName = "New Delhi", CountryName = "India", Latitude = 28.38m, Longitude = 77.12m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Patiala", CountryName = "India", Latitude = 30.20m, Longitude = 76.24m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Chandigarh", CountryName = "India", Latitude = 30.44m, Longitude = 76.47m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Amritsar", CountryName = "India", Latitude = 31.38m, Longitude = 74.52m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Ludhiana", CountryName = "India", Latitude = 30.54m, Longitude = 75.51m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Jalandhar", CountryName = "India", Latitude = 31.20m, Longitude = 75.34m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Mumbai", CountryName = "India", Latitude = 19.04m, Longitude = 72.52m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Pune", CountryName = "India", Latitude = 18.31m, Longitude = 73.51m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Nagpur", CountryName = "India", Latitude = 21.09m, Longitude = 79.05m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Nashik", CountryName = "India", Latitude = 19.59m, Longitude = 73.47m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Bengaluru", CountryName = "India", Latitude = 12.58m, Longitude = 77.35m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Chennai", CountryName = "India", Latitude = 13.05m, Longitude = 80.16m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Hyderabad", CountryName = "India", Latitude = 17.23m, Longitude = 78.29m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Kolkata", CountryName = "India", Latitude = 22.34m, Longitude = 88.22m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Ahmedabad", CountryName = "India", Latitude = 23.02m, Longitude = 72.35m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Surat", CountryName = "India", Latitude = 21.10m, Longitude = 72.50m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Vadodara", CountryName = "India", Latitude = 22.18m, Longitude = 73.12m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Jaipur", CountryName = "India", Latitude = 26.55m, Longitude = 75.49m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Jodhpur", CountryName = "India", Latitude = 26.17m, Longitude = 73.01m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Udaipur", CountryName = "India", Latitude = 24.35m, Longitude = 73.41m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Lucknow", CountryName = "India", Latitude = 26.51m, Longitude = 80.57m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Varanasi", CountryName = "India", Latitude = 25.19m, Longitude = 83.00m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Prayagraj", CountryName = "India", Latitude = 25.27m, Longitude = 81.51m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Ayodhya", CountryName = "India", Latitude = 26.48m, Longitude = 82.12m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Kanpur", CountryName = "India", Latitude = 26.27m, Longitude = 80.20m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Agra", CountryName = "India", Latitude = 27.11m, Longitude = 78.00m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Bhopal", CountryName = "India", Latitude = 23.15m, Longitude = 77.25m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Indore", CountryName = "India", Latitude = 22.43m, Longitude = 75.51m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Ujjain", CountryName = "India", Latitude = 23.11m, Longitude = 75.47m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Patna", CountryName = "India", Latitude = 25.36m, Longitude = 85.08m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Shimla", CountryName = "India", Latitude = 31.06m, Longitude = 77.10m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Dehradun", CountryName = "India", Latitude = 30.19m, Longitude = 78.02m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Haridwar", CountryName = "India", Latitude = 29.57m, Longitude = 78.10m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Jammu", CountryName = "India", Latitude = 32.44m, Longitude = 74.52m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Srinagar", CountryName = "India", Latitude = 34.05m, Longitude = 74.48m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Guwahati", CountryName = "India", Latitude = 26.11m, Longitude = 91.44m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Bhubaneswar", CountryName = "India", Latitude = 20.16m, Longitude = 85.50m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Kochi", CountryName = "India", Latitude = 9.56m, Longitude = 76.16m, TimeZone = "5.30" },
-            new PlaceModel { PlaceID = 0, PlaceName = "London", CountryName = "United Kingdom", Latitude = 51.30m, Longitude = -0.07m, TimeZone = "0.00" },
-            new PlaceModel { PlaceID = 0, PlaceName = "New York", CountryName = "USA", Latitude = 40.43m, Longitude = -74.00m, TimeZone = "-5.00" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Toronto", CountryName = "Canada", Latitude = 43.39m, Longitude = -79.23m, TimeZone = "-5.00" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Dubai", CountryName = "UAE", Latitude = 25.12m, Longitude = 55.16m, TimeZone = "4.00" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Singapore", CountryName = "Singapore", Latitude = 1.17m, Longitude = 103.51m, TimeZone = "8.00" },
-            new PlaceModel { PlaceID = 0, PlaceName = "Sydney", CountryName = "Australia", Latitude = -33.52m, Longitude = 151.12m, TimeZone = "10.00" }
-        };
-
-        // GET: Home/SearchPlace (AJAX)
+        // GET: Home/SearchPlace (AJAX) — Public/Guest/Admin; results from tbl_place only (no hardcoded list).
         [HttpGet]
         public JsonResult SearchPlace(string keyword)
         {
@@ -701,7 +661,7 @@ namespace NirmalaAstrology_Web.Controllers
                 return Json(new List<object>(), JsonRequestBehavior.AllowGet);
             }
 
-            List<PlaceModel> places = new List<PlaceModel>();
+            List<PlaceModel> places;
             try
             {
                 places = _placeRepo.SearchPlaces(term) ?? new List<PlaceModel>();
@@ -709,15 +669,7 @@ namespace NirmalaAstrology_Web.Controllers
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.WriteLine("[SearchPlace DB Error] " + ex.Message);
-            }
-
-            if (places.Count == 0)
-            {
-                places = FallbackCities
-                    .Where(c => (!string.IsNullOrEmpty(c.PlaceName) && c.PlaceName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0)
-                             || (!string.IsNullOrEmpty(c.CountryName) && c.CountryName.IndexOf(term, StringComparison.OrdinalIgnoreCase) >= 0))
-                    .Take(20)
-                    .ToList();
+                return Json(new List<object>(), JsonRequestBehavior.AllowGet);
             }
 
             var result = new List<object>();
@@ -737,6 +689,79 @@ namespace NirmalaAstrology_Web.Controllers
                 });
             }
             return Json(result, JsonRequestBehavior.AllowGet);
+        }
+
+        // GET: Home/NearestPlace — atlas row closest to browser GPS / lat-lon.
+        [HttpGet]
+        public JsonResult NearestPlace(double? lat = null, double? lon = null, int limit = 1)
+        {
+            if (!lat.HasValue || !lon.HasValue
+                || lat.Value < -90 || lat.Value > 90
+                || lon.Value < -180 || lon.Value > 180)
+            {
+                return Json(new { success = false, message = "lat/lon required" }, JsonRequestBehavior.AllowGet);
+            }
+
+            try
+            {
+                var places = _placeRepo.FindNearest(lat.Value, lon.Value, Math.Max(1, Math.Min(10, limit)))
+                    ?? new List<PlaceModel>();
+                if (places.Count == 0)
+                    return Json(new { success = false, message = "No places nearby" }, JsonRequestBehavior.AllowGet);
+
+                var result = new List<object>();
+                foreach (var p in places)
+                {
+                    result.Add(new
+                    {
+                        placeId = p.PlaceID,
+                        placeName = p.PlaceName,
+                        countryName = p.CountryName,
+                        latitude = p.Latitude,
+                        longitude = p.Longitude,
+                        timezone = p.TimeZone,
+                        timeZone = p.TimeZone,
+                        smtCorr = p.SMTCorr ?? "",
+                        displayText = p.DisplayText
+                    });
+                }
+                return Json(new { success = true, places = result, place = result[0] }, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[NearestPlace DB Error] " + ex.Message);
+                return Json(new { success = false, message = "Lookup failed" }, JsonRequestBehavior.AllowGet);
+            }
+        }
+
+        // GET: Home/PopularPlaces — quick-pick chips from tbl_place (not hardcoded coords).
+        [HttpGet]
+        public JsonResult PopularPlaces()
+        {
+            try
+            {
+                var places = _placeRepo.GetPopularPlaces(12) ?? new List<PlaceModel>();
+                var result = new List<object>();
+                foreach (var p in places)
+                {
+                    result.Add(new
+                    {
+                        placeId = p.PlaceID,
+                        placeName = p.PlaceName,
+                        countryName = p.CountryName,
+                        latitude = p.Latitude,
+                        longitude = p.Longitude,
+                        timezone = p.TimeZone,
+                        timeZone = p.TimeZone
+                    });
+                }
+                return Json(result, JsonRequestBehavior.AllowGet);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[PopularPlaces DB Error] " + ex.Message);
+                return Json(new object[0], JsonRequestBehavior.AllowGet);
+            }
         }
 
         // GET: Home/GetCountries (AJAX)

@@ -1,0 +1,37 @@
+@model NirmalaAstrology_Web.Models.PagedResult<NirmalaAstrology_Web.Models.ChartSummaryModel>
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Chart Summaries";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);">Birth Chart Summaries</h1>
+        <small class="text-muted">Read-only highlights page — not full horoscope generation.</small>
+    </div>
+    <a href="@Url.Action("Edit")" class="btn btn-gold btn-sm">New summary</a>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-3">
+    <input name="q" value="@ViewBag.Query" class="form-control form-control-sm" placeholder="Search client…" />
+    <button class="btn btn-sm btn-outline-danger">Search</button>
+</form>
+
+<div class="portal-card">
+    <table class="table table-sm small mb-0">
+        <thead><tr><th>ID</th><th>Client</th><th>Birth</th><th>Lagna</th><th>Moon</th><th></th></tr></thead>
+        <tbody>
+        @foreach (var c in Model.Items)
+        {
+            <tr>
+                <td>@c.SummaryId</td>
+                <td>@c.ClientName</td>
+                <td>@c.BirthDate.ToString("dd MMM yyyy")</td>
+                <td>@c.LagnaText</td>
+                <td>@c.MoonText</td>
+                <td><a href="@Url.Action("Edit", new { id = c.SummaryId })">Edit</a></td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

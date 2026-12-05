@@ -83,6 +83,8 @@ namespace NirmalaAstrology_Web.Models
         public double Total { get; set; }
         public double Dig { get; set; }
         public double LordShadbala { get; set; }
+        /// <summary>VB6 oYogas: (HB_T+10)*100/20 clamped 5–95 (applied to Bhava Total).</summary>
+        public double Percent { get; set; }
     }
 
     public sealed class SpecialLagnaResult

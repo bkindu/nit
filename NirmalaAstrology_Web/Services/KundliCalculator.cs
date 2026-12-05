@@ -470,15 +470,18 @@ namespace NirmalaAstrology_Web.Services
             double NUTQQ_d = 0.0;
 
             double dBirthTimeIST = localHours;
-            double tzHours = FNDG(timezoneOffset); // 5.30 → 5.5 hours
+            // Accept atlas packed HH.MM (5.30) OR decimal hours (5.5) — web/DB use both.
+            // Blind FNDG(5.5) wrongly yields ~5.833h and shifts Lagna by a full rashi.
+            double tzHours = CoreCalcAdapter.NormalizeTimeZoneToDecimal(timezoneOffset);
             double dBirthTimeUT = dBirthTimeIST - tzHours;
 
             // VB6: dJDF = DT2JDF(...); PlanetsLong uses ByVal copy + Correction_Delta_T
             double dJDF_raw = julday(day, month, year, dBirthTimeUT);
             dJDF = Correction_Delta_T(dJDF_raw, year);
 
-            double dLong = FNDG(longitude);
-            double dLatt = FNDG(latitude);
+            // Accept atlas packed DD.MM (30.19) OR decimal degrees (30.3166…)
+            double dLong = CoreCalcAdapter.NormalizeCoordinateToDecimal(longitude);
+            double dLatt = CoreCalcAdapter.NormalizeCoordinateToDecimal(latitude);
 
             // ======== RAHU AND AYANAMSA ========
             // LEGACY TRACE: PlanetsLongLattDeclRet / Ayanamsa_Calc — a2Functions_Antronomy.bas

@@ -11,6 +11,9 @@ namespace NirmalaAstrology_Web.Models
         public string Mobile { get; set; }
         public bool IsActive { get; set; }
         public string[] Roles { get; set; }
+        public string LicenceKey { get; set; }
+        public DateTime? LicenceExpiresAt { get; set; }
+        public string DeviceIdLast { get; set; }
 
         public AppUser()
         {

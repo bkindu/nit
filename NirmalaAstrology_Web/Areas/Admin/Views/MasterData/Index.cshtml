@@ -1,53 +1,96 @@
-@model System.Collections.Generic.List<NirmalaAstrology_Web.Models.PlaceModel>
+@model NirmalaAstrology_Web.Models.PagedResult<NirmalaAstrology_Web.Models.PlaceModel>
 @{
     Layout = "~/Views/Shared/_PortalLayout.cshtml";
     ViewBag.Title = "Master Data & Places Atlas";
+    var totalPages = Model.PageSize <= 0 ? 1 : (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize);
 }
 
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Master Data — Places Atlas (<code>tbl_place</code>)</h1>
-        <small class="text-muted">Search and add geographical coordinates &amp; timezones for Panchang and Kundali calculations.</small>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-geo-alt-fill text-danger me-2"></i>Places Atlas</h1>
+        <small class="text-muted">Paged list, soft-active, CSV/XLSX UPSERT on name+state+country.</small>
     </div>
-    <form method="get" class="d-flex gap-2">
-        <input type="text" name="q" value="@ViewBag.Query" class="form-control form-control-sm" placeholder="Search city..." />
-        <button type="submit" class="btn btn-sm btn-outline-danger">Search</button>
-    </form>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="@Url.Action("Template")" class="btn btn-sm btn-outline-secondary">Template CSV</a>
+        <a href="@Url.Action("Export", new { q = ViewBag.Query, status = ViewBag.Status })" class="btn btn-sm btn-outline-danger">Export XLSX</a>
+    </div>
 </div>
 
+<form method="get" class="row g-2 align-items-end mb-3">
+    <div class="col-md-4"><input type="text" name="q" value="@ViewBag.Query" class="form-control form-control-sm" placeholder="Search city / state / country" /></div>
+    <div class="col-md-2">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="active" @(ViewBag.Status as string == "active" ? "selected" : "")>Active</option>
+            <option value="inactive" @(ViewBag.Status as string == "inactive" ? "selected" : "")>Inactive</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button type="submit" class="btn btn-sm btn-outline-danger">Search</button></div>
+</form>
+
 <div class="portal-card mb-4">
-    <h2 class="h6 fw-bold mb-2">Add New City to Atlas</h2>
+    <h2 class="h6 fw-bold mb-2">Add / UPSERT place</h2>
     @using (Html.BeginForm("AddPlace", "MasterData", new { area = "Admin" }, FormMethod.Post, new { @class = "row g-2 align-items-end" }))
     {
         @Html.AntiForgeryToken()
-        <div class="col-md-3"><label class="form-label small">City Name</label><input type="text" name="placeName" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small">City</label><input type="text" name="placeName" class="form-control form-control-sm" required /></div>
+        <div class="col-md-2"><label class="form-label small">State</label><input type="text" name="stateName" class="form-control form-control-sm" /></div>
         <div class="col-md-2"><label class="form-label small">Country</label><input type="text" name="countryName" value="India" class="form-control form-control-sm" /></div>
-        <div class="col-md-2"><label class="form-label small">Latitude</label><input type="number" step="0.0001" name="latitude" value="28.6139" class="form-control form-control-sm" required /></div>
-        <div class="col-md-2"><label class="form-label small">Longitude</label><input type="number" step="0.0001" name="longitude" value="77.2090" class="form-control form-control-sm" required /></div>
+        <div class="col-md-1"><label class="form-label small">Lat</label><input type="number" step="0.0001" name="latitude" value="28.6139" class="form-control form-control-sm" required /></div>
+        <div class="col-md-1"><label class="form-label small">Lon</label><input type="number" step="0.0001" name="longitude" value="77.2090" class="form-control form-control-sm" required /></div>
         <div class="col-md-1"><label class="form-label small">TZ</label><input type="text" name="timeZone" value="5.30" class="form-control form-control-sm" /></div>
-        <div class="col-md-2"><button type="submit" class="btn btn-gold btn-sm w-100">Add Place</button></div>
+        <div class="col-md-2"><button type="submit" class="btn btn-gold btn-sm w-100">Save</button></div>
+    }
+</div>
+
+<div class="portal-card mb-4">
+    <h2 class="h6 fw-bold mb-2">Bulk upload</h2>
+    @using (Html.BeginForm("BulkUpload", "MasterData", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-flex gap-2 flex-wrap" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="file" name="file" accept=".csv,.xlsx" class="form-control form-control-sm" style="max-width:320px" required />
+        <button type="submit" class="btn btn-outline-danger btn-sm">Upload UPSERT</button>
     }
 </div>
 
 <div class="portal-card">
-    <h2 class="h6 fw-bold mb-2">Places (@Model.Count shown)</h2>
+    <h2 class="h6 fw-bold mb-2">Places (@Model.TotalCount) — page @Model.Page / @Math.Max(1, totalPages)</h2>
     <div class="table-responsive">
         <table class="table table-sm table-hover align-middle mb-0 small">
-            <thead><tr><th>ID</th><th>City</th><th>Country</th><th>Lat</th><th>Lon</th><th>TZ</th><th>DST</th></tr></thead>
+            <thead><tr><th>ID</th><th>City</th><th>State</th><th>Country</th><th>Lat</th><th>Lon</th><th>TZ</th><th>Status</th></tr></thead>
             <tbody>
-                @foreach (var p in Model)
-                {
-                    <tr>
-                        <td>@p.PlaceID</td>
-                        <td class="fw-semibold">@p.PlaceName</td>
-                        <td>@p.CountryName</td>
-                        <td>@p.Latitude</td>
-                        <td>@p.Longitude</td>
-                        <td>@p.TimeZone</td>
-                        <td>@p.SMTCorr</td>
-                    </tr>
-                }
+            @foreach (var p in Model.Items)
+            {
+                <tr>
+                    <td>@p.PlaceID</td>
+                    <td class="fw-semibold">@p.PlaceName</td>
+                    <td>@p.StateName</td>
+                    <td>@p.CountryName</td>
+                    <td>@p.Latitude</td>
+                    <td>@p.Longitude</td>
+                    <td>@p.TimeZone</td>
+                    <td>
+                        @using (Html.BeginForm("ToggleActive", "MasterData", new { area = "Admin" }, FormMethod.Post, new { @class = "d-inline" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@p.PlaceID" />
+                            <input type="hidden" name="isActive" value="@(p.IsActive ? "false" : "true")" />
+                            <button type="submit" class="btn btn-sm @(p.IsActive ? "btn-success" : "btn-outline-secondary") py-0">@(p.IsActive ? "Active" : "Off")</button>
+                        }
+                    </td>
+                </tr>
+            }
             </tbody>
         </table>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+        @if (Model.Page > 1)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", new { q = ViewBag.Query, status = ViewBag.Status, page = Model.Page - 1 })">Prev</a>
+        }
+        @if (Model.Page < totalPages)
+        {
+            <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", new { q = ViewBag.Query, status = ViewBag.Status, page = Model.Page + 1 })">Next</a>
+        }
     </div>
 </div>

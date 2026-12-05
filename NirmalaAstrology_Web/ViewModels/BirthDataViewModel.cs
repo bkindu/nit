@@ -60,21 +60,50 @@ namespace NirmalaAstrology_Web.ViewModels
         public string Language { get; set; }
         public bool SaveRecord { get; set; }
 
+        /// <summary>When true, client may refresh place from browser geolocation.</summary>
+        public bool AllowGeoAutofill { get; set; }
+
         public BirthDataViewModel()
         {
             Gender = "M";
-            Meridiem = "AM";
-            ReportChoice = "KUNDALI";
             Language = "en";
-            // Default sample used across the site (legacy reference chart)
-            DateOfBirth = new DateTime(1981, 2, 8);
-            Hour = 7;
-            Minute = 47;
+            ReportChoice = "DETAILED";
+            ApplyNowClock(DateTime.Now);
+            // Patiala fallback until portal location / GPS fills the form
             PlaceName = "PATIALA";
             CountryName = "INDIA";
+            // Atlas packed DD.MM (Patiala) — KundliCalculator accepts packed or decimal.
             Latitude = 30.19m;
             Longitude = 76.25m;
-            Timezone = 5.30;
+            // Decimal hours IST (also accept packed 5.30 at calc boundary)
+            Timezone = 5.5;
+            AllowGeoAutofill = true;
+        }
+
+        public void ApplyNowClock(DateTime when)
+        {
+            DateOfBirth = when.Date;
+            var hour24 = when.Hour;
+            Meridiem = hour24 >= 12 ? "PM" : "AM";
+            var hour12 = hour24 % 12;
+            if (hour12 == 0) hour12 = 12;
+            Hour = hour12;
+            Minute = when.Minute;
+        }
+
+        public void ApplyPlace(PlaceModel place)
+        {
+            if (place == null) return;
+            PlaceId = place.PlaceID > 0 ? place.PlaceID : (int?)null;
+            PlaceName = place.PlaceName;
+            CountryName = place.CountryName;
+            Latitude = place.Latitude;
+            Longitude = place.Longitude;
+            if (!string.IsNullOrWhiteSpace(place.TimeZone))
+            {
+                // Accept "5.30" packed, "5.5" decimal, "5:30", "IST"
+                Timezone = Services.CoreCalcAdapter.ParseTimeZoneToDecimal(place.TimeZone, 5.5);
+            }
         }
 
         public TimeSpan To24HourTime()

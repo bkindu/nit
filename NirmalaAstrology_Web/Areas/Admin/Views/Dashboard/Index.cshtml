@@ -1,92 +1,168 @@
 @using NirmalaAstrology_Web.Models
+@using NirmalaAstrology_Web.Services
 @{
     Layout = "~/Views/Shared/_PortalLayout.cshtml";
     ViewBag.Title = "Admin Dashboard";
     var audits = ViewBag.RecentAudits as System.Collections.Generic.List<AuditLogModel> ?? new System.Collections.Generic.List<AuditLogModel>();
+    var recentAppts = ViewBag.RecentAppointments as System.Collections.Generic.IList<AppointmentRecord>
+        ?? new System.Collections.Generic.List<AppointmentRecord>();
+    int pendingAppts = ViewBag.PendingAppointments != null ? (int)ViewBag.PendingAppointments : 0;
+    int pendingPay = ViewBag.PendingPaymentAppointments != null ? (int)ViewBag.PendingPaymentAppointments : 0;
 }
 
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
     <div>
-        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-speedometer2 text-danger me-2"></i>Nirmala Astrology — Admin Console &amp; Desktop Software Suite</h1>
-        <small class="text-muted">Full analytics, RBAC management, CMS, Mantra JSON editor, and all 15+ classical desktop astrology modules.</small>
+        <h1 class="h4 fw-bold mb-0 admin-dash-title"><i class="bi bi-speedometer2 me-2"></i>Admin Console Dashboard</h1>
+        <small class="text-muted">Analytics, appointments, Jyotish modules &amp; portal management</small>
     </div>
-    <div class="d-flex gap-2">
+    <div class="d-flex gap-2 flex-wrap">
+        <a href="/BirthData" class="btn btn-danger btn-sm"><i class="bi bi-stars me-1"></i>Kundli Generation</a>
         <a href="/Admin/Mantras" class="btn btn-outline-danger btn-sm"><i class="bi bi-file-earmark-code me-1"></i>Mantra JSON</a>
-        <a href="/Admin/AccessConfig" class="btn btn-gold btn-sm"><i class="bi bi-sliders me-1"></i>Free vs Paid Matrix</a>
+        <a href="/Admin/AccessConfig" class="btn btn-gold btn-sm"><i class="bi bi-sliders me-1"></i>Access Matrix</a>
     </div>
 </div>
 
-<!-- KPI Analytics Cards -->
-<div class="row g-3 mb-4">
-    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Total Users</div><div class="h3 fw-bold mb-0" style="color:var(--primary);">@ViewBag.TotalUsers</div></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Active Pro Subs</div><div class="h3 fw-bold mb-0 text-success">@ViewBag.ActiveSubs</div></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Calcs Today</div><div class="h3 fw-bold mb-0" style="color:var(--maroon);">@ViewBag.TodayCalcs</div></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Saved Profiles</div><div class="h3 fw-bold mb-0">@ViewBag.TotalProfiles</div></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Articles</div><div class="h3 fw-bold mb-0">@ViewBag.TotalArticles</div></div></div>
-    <div class="col-6 col-md-4 col-xl-2"><div class="portal-card text-center"><div class="small text-muted">Atlas Places</div><div class="h3 fw-bold mb-0">@ViewBag.TotalPlaces</div></div></div>
+<!-- KPI strip — single row -->
+<div class="admin-kpi-row mb-4">
+    <div class="admin-kpi-card kpi-users">
+        <div class="admin-kpi-icon"><i class="bi bi-people-fill"></i></div>
+        <div class="admin-kpi-meta"><span class="admin-kpi-label">Users</span><span class="admin-kpi-value">@ViewBag.TotalUsers</span></div>
+    </div>
+    <div class="admin-kpi-card kpi-pro">
+        <div class="admin-kpi-icon"><i class="bi bi-award-fill"></i></div>
+        <div class="admin-kpi-meta"><span class="admin-kpi-label">Pro Subs</span><span class="admin-kpi-value">@ViewBag.ActiveSubs</span></div>
+    </div>
+    <div class="admin-kpi-card kpi-calcs">
+        <div class="admin-kpi-icon"><i class="bi bi-lightning-charge-fill"></i></div>
+        <div class="admin-kpi-meta"><span class="admin-kpi-label">Calcs Today</span><span class="admin-kpi-value">@ViewBag.TodayCalcs</span></div>
+    </div>
+    <div class="admin-kpi-card kpi-profiles">
+        <div class="admin-kpi-icon"><i class="bi bi-person-badge-fill"></i></div>
+        <div class="admin-kpi-meta"><span class="admin-kpi-label">Profiles</span><span class="admin-kpi-value">@ViewBag.TotalProfiles</span></div>
+    </div>
+    <div class="admin-kpi-card kpi-articles">
+        <div class="admin-kpi-icon"><i class="bi bi-newspaper"></i></div>
+        <div class="admin-kpi-meta"><span class="admin-kpi-label">Articles</span><span class="admin-kpi-value">@ViewBag.TotalArticles</span></div>
+    </div>
+    <div class="admin-kpi-card kpi-places">
+        <div class="admin-kpi-icon"><i class="bi bi-geo-alt-fill"></i></div>
+        <div class="admin-kpi-meta"><span class="admin-kpi-label">Places</span><span class="admin-kpi-value">@ViewBag.TotalPlaces</span></div>
+    </div>
+    <a href="/Admin/Appointments?status=PendingApproval" class="admin-kpi-card kpi-appts text-decoration-none">
+        <div class="admin-kpi-icon"><i class="bi bi-calendar-check-fill"></i></div>
+        <div class="admin-kpi-meta">
+            <span class="admin-kpi-label">Pending Appts</span>
+            <span class="admin-kpi-value">@pendingAppts</span>
+            @if (pendingPay > 0)
+            {
+                <span class="admin-kpi-sub">+@pendingPay pay</span>
+            }
+        </div>
+    </a>
 </div>
 
-<!-- Desktop Software Suite (Exact VB.NET AppNavigation.vb Parity) -->
-<div class="portal-card mb-4">
-    <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-grid-1x2-fill text-danger me-2"></i>Desktop Jyotish Software Modules (Full Unrestricted Access)</h2>
-    <div class="row g-2">
+<!-- New Appointments -->
+<div class="portal-card admin-section-card mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h6 fw-bold mb-0 admin-section-title"><i class="bi bi-calendar-plus me-2"></i>New Appointments</h2>
+        <a href="/Admin/Appointments?status=PendingApproval" class="small text-decoration-none">View all pending</a>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0 small">
+            <thead>
+                <tr>
+                    <th>Booking</th>
+                    <th>Customer</th>
+                    <th>Service</th>
+                    <th>When</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @if (recentAppts.Count == 0)
+                {
+                    <tr><td colspan="7" class="text-center text-muted py-3">No appointments pending approval.</td></tr>
+                }
+                else
+                {
+                    foreach (var a in recentAppts)
+                    {
+                        <tr>
+                            <td class="fw-semibold">@a.BookingRef</td>
+                            <td>@a.CustomerName<br /><span class="text-muted">@a.CustomerMobile</span></td>
+                            <td>@a.ServiceName</td>
+                            <td>@a.AppointmentDate.ToString("dd/MM/yyyy")<br />@AppointmentService.FormatTime(a.AppointmentTime)</td>
+                            <td><span class="badge bg-light text-dark border">@a.PaymentStatus</span></td>
+                            <td><span class="badge bg-warning text-dark">@a.AppointmentStatus</span></td>
+                            <td><a class="btn btn-sm btn-outline-danger" href="@Url.Action("Details", "Appointments", new { area = "Admin", id = a.AppointmentId })">Open</a></td>
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Colourful module tiles -->
+<div class="portal-card admin-section-card mb-4">
+    <h2 class="h6 fw-bold mb-3 admin-section-title"><i class="bi bi-grid-1x2-fill me-2"></i>Jyotish Software Modules</h2>
+    <div class="admin-module-grid">
         @{
             var deskModules = new[]
             {
-                new { Name = "Detailed Horoscope", Url = "/Kundli?mode=DETAILED", Icon = "bi-book-half" },
-                new { Name = "Medium Horoscope", Url = "/Kundli?mode=MEDIUM", Icon = "bi-file-earmark-text" },
-                new { Name = "Kundli", Url = "/Kundli", Icon = "bi-compass-fill" },
-                new { Name = "Varsh Phal", Url = "/VarshPhal", Icon = "bi-sun-fill" },
-                new { Name = "Match Making", Url = "/MatchMaking", Icon = "bi-hearts" },
-                new { Name = "Prashan Kundli", Url = "/Kundli?mode=PRASHAN", Icon = "bi-question-diamond-fill" },
-                new { Name = "Muhurat", Url = "/Muhurat", Icon = "bi-clock-history" },
-                new { Name = "Vivah Muhurta", Url = "/VivahMuhurta", Icon = "bi-gem" },
-                new { Name = "Panchang", Url = "/Panchang", Icon = "bi-calendar2-week-fill" },
-                new { Name = "Numerology", Url = "/Numerology", Icon = "bi-123" },
-                new { Name = "Palmistry", Url = "/Palmistry", Icon = "bi-hand-index-thumb-fill" },
-                new { Name = "Yog Research", Url = "/Research", Icon = "bi-search-heart" },
-                new { Name = "Lal Kitab", Url = "/LalKitab", Icon = "bi-journal-bookmark-fill" },
-                new { Name = "Gochar", Url = "/Gochar", Icon = "bi-globe2" },
-                new { Name = "Bio-Rhythms", Url = "/BioRhythms", Icon = "bi-activity" },
-                new { Name = "Graphology", Url = "/Graphology", Icon = "bi-pen-fill" },
-                new { Name = "Search Record", Url = "/Records", Icon = "bi-database-fill-check" },
-                new { Name = "Vastu Shastra", Url = "/Vastu", Icon = "bi-bounding-box-circles" }
+                new { Name = "Kundli Generation", Url = "/BirthData", Icon = "bi-stars", Tone = "mod-kundli" },
+                new { Name = "Match Making", Url = "/MatchMaking", Icon = "bi-hearts", Tone = "mod-match" },
+                new { Name = "Muhurat", Url = "/Muhurat", Icon = "bi-clock-history", Tone = "mod-muhurat" },
+                new { Name = "Vivah Muhurta", Url = "/VivahMuhurta", Icon = "bi-gem", Tone = "mod-vivah" },
+                new { Name = "Panchang", Url = "/Panchang", Icon = "bi-calendar2-week-fill", Tone = "mod-panchang" },
+                new { Name = "Numerology", Url = "/Numerology", Icon = "bi-123", Tone = "mod-num" },
+                new { Name = "Palmistry", Url = "/Palmistry", Icon = "bi-hand-index-thumb-fill", Tone = "mod-palm" },
+                new { Name = "Yog Research", Url = "/Research", Icon = "bi-search-heart", Tone = "mod-yog" },
+                new { Name = "Gochar", Url = "/Gochar", Icon = "bi-globe2", Tone = "mod-gochar" },
+                new { Name = "Bio-Rhythms", Url = "/BioRhythms", Icon = "bi-activity", Tone = "mod-bio" },
+                new { Name = "Graphology", Url = "/Graphology", Icon = "bi-pen-fill", Tone = "mod-graph" },
+                new { Name = "Search Record", Url = "/Records", Icon = "bi-database-fill-check", Tone = "mod-search" },
+                new { Name = "Vastu Shastra", Url = "/Vastu", Icon = "bi-bounding-box-circles", Tone = "mod-vastu" }
             };
         }
         @foreach (var d in deskModules)
         {
-            <div class="col-6 col-md-4 col-lg-2">
-                <a href="@d.Url" class="btn btn-outline-secondary btn-sm w-100 text-start d-flex align-items-center gap-2 py-2">
-                    <i class="bi @d.Icon text-danger"></i><span class="text-truncate">@d.Name</span>
-                </a>
-            </div>
+            <a href="@d.Url" class="admin-module-tile @d.Tone">
+                <i class="bi @d.Icon"></i>
+                <span>@d.Name</span>
+            </a>
         }
     </div>
 </div>
 
-<!-- Admin Management Shortcuts + Recent Audit Log -->
 <div class="row g-4">
     <div class="col-lg-5">
-        <div class="portal-card h-100">
-            <h2 class="h6 fw-bold mb-3" style="color:var(--maroon);"><i class="bi bi-gear-wide-connected text-danger me-2"></i>Portal Management</h2>
-            <div class="list-group list-group-flush small">
-                <a href="/Admin/Users" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-people-fill text-danger me-2"></i>Users &amp; 5-Tier Roles</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/Plans" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-credit-card-2-front-fill text-danger me-2"></i>Subscription Plans &amp; Payments</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/Articles" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-newspaper text-danger me-2"></i>Articles &amp; Blog CMS</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/Mantras" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-file-earmark-code-fill text-danger me-2"></i>Mantra JSON Editor (/data/mantras.json)</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/MasterData" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-geo-alt-fill text-danger me-2"></i>Places / Atlas &amp; Master Data</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/AccessConfig" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-sliders text-danger me-2"></i>Free vs Paid Field Matrix &amp; Menus</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/Appointments" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-calendar-check-fill text-danger me-2"></i>Appointments Queue</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/Audit" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-shield-check text-danger me-2"></i>Security &amp; Audit Logs</span><i class="bi bi-chevron-right"></i></a>
-                <a href="/Admin/Settings" class="list-group-item list-group-item-action d-flex justify-content-between align-items-center"><span><i class="bi bi-gear-fill text-danger me-2"></i>Portal Settings (Limits, Payment, SEO)</span><i class="bi bi-chevron-right"></i></a>
+        <div class="portal-card admin-section-card h-100">
+            <h2 class="h6 fw-bold mb-3 admin-section-title"><i class="bi bi-gear-wide-connected me-2"></i>Portal Management</h2>
+            <div class="admin-mgmt-grid">
+                <a href="/Admin/Users" class="admin-mgmt-tile mgmt-users"><i class="bi bi-people-fill"></i><span>Users &amp; Roles</span></a>
+                <a href="/Admin/Plans" class="admin-mgmt-tile mgmt-plans"><i class="bi bi-credit-card-2-front-fill"></i><span>Plans &amp; Payments</span></a>
+                <a href="/Admin/Articles" class="admin-mgmt-tile mgmt-articles"><i class="bi bi-newspaper"></i><span>Articles CMS</span></a>
+                <a href="/Admin/Mantras" class="admin-mgmt-tile mgmt-mantras"><i class="bi bi-file-earmark-code-fill"></i><span>Mantra JSON</span></a>
+                <a href="/Admin/MasterData" class="admin-mgmt-tile mgmt-places"><i class="bi bi-geo-alt-fill"></i><span>Places Atlas</span></a>
+                <a href="/Admin/Remedies" class="admin-mgmt-tile mgmt-remedies"><i class="bi bi-flower2"></i><span>Remedies</span></a>
+                <a href="/Admin/Mantras/DbList" class="admin-mgmt-tile mgmt-db"><i class="bi bi-table"></i><span>Mantras DB</span></a>
+                <a href="/Admin/ChartSummary" class="admin-mgmt-tile mgmt-charts"><i class="bi bi-diagram-3"></i><span>Chart Summaries</span></a>
+                <a href="/Admin/Reports" class="admin-mgmt-tile mgmt-reports"><i class="bi bi-file-earmark-pdf"></i><span>Reports / PDF</span></a>
+                <a href="/Admin/AccessConfig" class="admin-mgmt-tile mgmt-access"><i class="bi bi-sliders"></i><span>Access &amp; Menus</span></a>
+                <a href="/Admin/Appointments" class="admin-mgmt-tile mgmt-appts"><i class="bi bi-calendar-check-fill"></i><span>Appointments</span></a>
+                <a href="/Admin/Audit" class="admin-mgmt-tile mgmt-audit"><i class="bi bi-shield-check"></i><span>Audit Logs</span></a>
+                <a href="/Admin/Settings" class="admin-mgmt-tile mgmt-settings"><i class="bi bi-gear-fill"></i><span>Portal Settings</span></a>
             </div>
         </div>
     </div>
 
     <div class="col-lg-7">
-        <div class="portal-card h-100">
+        <div class="portal-card admin-section-card h-100">
             <div class="d-flex justify-content-between align-items-center mb-3">
-                <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-shield-check text-danger me-2"></i>Recent Audit Activity</h2>
+                <h2 class="h6 fw-bold mb-0 admin-section-title"><i class="bi bi-shield-check me-2"></i>Recent Audit Activity</h2>
                 <a href="/Admin/Audit" class="small text-decoration-none">View all</a>
             </div>
             <div class="table-responsive">

@@ -48,12 +48,14 @@ namespace NirmalaAstrology_Web.Services
         {
             bool isOptKundli = String.Equals(choice, "OPT_KUNDLI", StringComparison.OrdinalIgnoreCase);
             bool isKundali = String.Equals(choice, "KUNDALI", StringComparison.OrdinalIgnoreCase);
-            bool isDetailed = String.Equals(choice, "DETAILED", StringComparison.OrdinalIgnoreCase);
+            bool isDetailed = String.Equals(choice, "DETAILED", StringComparison.OrdinalIgnoreCase)
+                || String.Equals(choice, "PRASHAN", StringComparison.OrdinalIgnoreCase);
             bool isMedium = String.Equals(choice, "MEDIUM", StringComparison.OrdinalIgnoreCase);
+            bool isPrashan = String.Equals(choice, "PRASHAN", StringComparison.OrdinalIgnoreCase);
 
             if (!isOptKundli && !isKundali && !isDetailed && !isMedium)
             {
-                throw new NotSupportedException("Supported report choices: Opt_Kundli, KUNDALI, MEDIUM, DETAILED.");
+                throw new NotSupportedException("Supported report choices: Opt_Kundli, KUNDALI, MEDIUM, DETAILED, PRASHAN.");
             }
 
             if (request == null)
@@ -116,10 +118,20 @@ namespace NirmalaAstrology_Web.Services
                 }
                 double dinmaanGp = Math.Max(0.1, (sunset - sunrise) * 2.5);
                 double localPacked = AstroMath.FnDg(request.Hour + request.Minute / 100.0);
+                double tzHours = CoreCalcAdapter.NormalizeTimeZoneToDecimal(request.TimezoneOffset);
                 double astronomyJdf = AstroMath.JulDay(
-                    request.Day, request.Month, request.Year, localPacked - request.TimezoneOffset);
+                    request.Day, request.Month, request.Year, localPacked - tzHours);
 
                 var grahaBala = _grahaBalaService.Calculate(dPlt, vargas.Signs, panchadha.Labels, madhya, request, calculation.AyanamsaNutated > 0 ? calculation.AyanamsaNutated : calculation.Ayanamsa);
+                // Desktop DETAILED life/planet % = oYogasWithGrammar iHsBalPerc / iGBPerc (not Shadbala rupas%).
+                try
+                {
+                    ApplyDesktopYogaBalPercents(grahaBala, details, CoreCalcAdapter.ComputeYogaBalPercents(request));
+                }
+                catch (Exception yogaBalEx)
+                {
+                    System.Diagnostics.Trace.WriteLine("[KundliWorkflow] YogaBalPercents: " + yogaBalEx);
+                }
                 var special = _specialLagnaService.CalculateSpecialLagnas(dPlt, vargas.Signs, ishtGp);
                 var upgrahas = _specialLagnaService.CalculateUpGrahas(
                     dPlt, request, ishtGp, dinmaanGp, calculation.AyanamsaNutated > 0 ? calculation.AyanamsaNutated : calculation.Ayanamsa, astronomyJdf, request.TimezoneOffset, request.Latitude);
@@ -152,6 +164,10 @@ namespace NirmalaAstrology_Web.Services
             if (isOptKundli)
             {
                 choiceLabel = "OPT_KUNDLI";
+            }
+            else if (isPrashan)
+            {
+                choiceLabel = "PRASHAN";
             }
             else if (isDetailed)
             {
@@ -196,6 +212,57 @@ namespace NirmalaAstrology_Web.Services
             dPlt[10] = calc.Ketu;
             dPlt[11] = calc.Midheaven;
             return dPlt;
+        }
+
+        /// <summary>
+        /// Overwrite graph % with desktop oYogasWithGrammar values (Text_Ganit DETAILED page).
+        /// </summary>
+        private static void ApplyDesktopYogaBalPercents(
+            GrahaBalaResult grahaBala,
+            KundliDetailsModel details,
+            CoreCalcAdapter.YogaBalPercents yogaBal)
+        {
+            if (yogaBal == null) return;
+
+            if (grahaBala != null && grahaBala.Bhavas != null && yogaBal.HousePercent != null)
+            {
+                foreach (var h in grahaBala.Bhavas)
+                {
+                    if (h.House >= 1 && h.House <= 12)
+                        h.Percent = yogaBal.HousePercent[h.House];
+                }
+            }
+
+            if (grahaBala != null && grahaBala.Planets != null && yogaBal.PlanetPercent != null)
+            {
+                foreach (var p in grahaBala.Planets)
+                {
+                    if (p.PlanetIndex >= 2 && p.PlanetIndex <= 8)
+                        p.Percent = yogaBal.PlanetPercent[p.PlanetIndex];
+                }
+            }
+
+            if (details != null && details.HousePercentages != null && yogaBal.HousePercent != null)
+            {
+                foreach (var h in details.HousePercentages)
+                {
+                    if (h.House >= 1 && h.House <= 12)
+                        h.OccupancyPercent = yogaBal.HousePercent[h.House];
+                }
+                details.PercentageNote = "House/planet % match desktop DETAILED (oYogasWithGrammar Grah/Bhav bal).";
+            }
+
+            if (details != null && details.Planets != null && yogaBal.PlanetPercent != null)
+            {
+                string[] keys = { "", "", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn" };
+                for (int i = 2; i <= 8; i++)
+                {
+                    var row = details.Planets.Find(pl =>
+                        string.Equals(pl.Name, keys[i], StringComparison.OrdinalIgnoreCase)
+                        || string.Equals(pl.FullName, keys[i], StringComparison.OrdinalIgnoreCase));
+                    if (row != null) row.StrengthPercent = yogaBal.PlanetPercent[i];
+                }
+            }
         }
     }
 

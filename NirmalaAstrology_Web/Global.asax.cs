@@ -4,6 +4,7 @@ using System.Web;
 using System.Web.Mvc;
 using System.Web.Routing;
 using System.Web.Security;
+using NirmalaAstrology_Web.Repositories;
 using NirmalaAstrology_Web.Services;
 
 namespace NirmalaAstrology_Web
@@ -21,6 +22,10 @@ namespace NirmalaAstrology_Web
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Commerce bootstrap] " + ex.Message); }
             try { new PortalSchemaService().EnsureSchemaAndSeed(); }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Portal bootstrap] " + ex.Message); }
+            try { new AdminPanelSchemaService().EnsureSchema(); }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[AdminPanel bootstrap] " + ex.Message); }
+            try { new PlaceRepository().NormalizePlaceNames(); }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Place normalize] " + ex.Message); }
         }
 
         protected void Application_PostAuthenticateRequest(object sender, EventArgs e)

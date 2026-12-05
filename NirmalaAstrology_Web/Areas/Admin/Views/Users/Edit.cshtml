@@ -1,0 +1,40 @@
+@model NirmalaAstrology_Web.Models.AppUser
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Edit User";
+    var roles = new[] { "Public", "Guest", "RegisteredFree", "Paid", "Admin" };
+    var curRole = (Model.Roles != null && Model.Roles.Length > 0) ? Model.Roles[0] : "Public";
+}
+
+<div class="mb-3">
+    <h1 class="h4 fw-bold" style="color:var(--maroon);">Edit @Model.Username</h1>
+    <a href="@Url.Action("Index")" class="small">← Back</a>
+</div>
+
+<div class="portal-card">
+    @using (Html.BeginForm("Edit", "Users", new { area = "Admin" }, FormMethod.Post))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="userId" value="@Model.UserId" />
+        <div class="row g-3">
+            <div class="col-md-4"><label class="form-label">Display name</label><input name="displayName" value="@Model.DisplayName" class="form-control" required /></div>
+            <div class="col-md-4"><label class="form-label">Email</label><input name="email" type="email" value="@Model.Email" class="form-control" required /></div>
+            <div class="col-md-4"><label class="form-label">Mobile</label><input name="mobile" value="@Model.Mobile" class="form-control" /></div>
+            <div class="col-md-4">
+                <label class="form-label">Role</label>
+                <select name="roleCode" class="form-select">
+                    @foreach (var r in roles)
+                    {
+                        <option value="@r" @(curRole == r ? "selected" : "")>@r</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-4"><label class="form-label">Licence key</label><input name="licenceKey" value="@Model.LicenceKey" class="form-control" /></div>
+            <div class="col-md-4"><label class="form-label">Licence expires</label><input name="licenceExpiresAt" type="date" value="@(Model.LicenceExpiresAt.HasValue ? Model.LicenceExpiresAt.Value.ToString("yyyy-MM-dd") : "")" class="form-control" /></div>
+            <div class="col-md-4"><label class="form-label">New password (optional)</label><input name="newPassword" type="password" class="form-control" minlength="8" /></div>
+            <div class="col-md-4 form-check mt-4"><label class="form-check-label"><input type="checkbox" name="isActive" value="true" @(Model.IsActive ? "checked" : "") class="form-check-input" /> Active</label></div>
+            <div class="col-12 small text-muted">Last device: @(Model.DeviceIdLast ?? "—")</div>
+            <div class="col-12"><button type="submit" class="btn btn-gold">Save</button></div>
+        </div>
+    }
+</div>

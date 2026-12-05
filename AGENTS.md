@@ -7,6 +7,12 @@
 - No EF/EDMX/Designer.cs in this repo — do not invent them.
 - Keep UI: light logo theme (vermilion `#C62828`, maroon `#5B151B`, gold `#F6C400`, cream `#FFF8E7`) in `Content/css/site.css`, Bootstrap 5.3, simple layouts. Spec: `NirmalaAstrology_Web/Design/NirmalaAstrology_Light_Page_Spec.md`.
 
+## Razor CSHTML (HARD — repeats often)
+- **Never** write brace-less `if` / `else` / `for` / `foreach` / `while` in `.cshtml`, including inside `@{ }`.
+- Bad: `if (x > 0) lagna = x;` → `HttpParseException: Expected a "{" but found a "lagna"`.
+- Good: `if (x > 0) { lagna = x; }` or a ternary.
+- Rule file: `.cursor/rules/razor-cshtml-braces.mdc` (alwaysApply).
+
 ## 1. Snapshot
 | Item | Value |
 |------|--------|

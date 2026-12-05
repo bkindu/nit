@@ -59,20 +59,42 @@
 @if (canSee(MatchMakingSectionCatalog.Keys.Charts) && m != null && f != null)
 {
     <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.Charts">
-        <h2 class="@(printMode ? "" : "h5 text-gold")">Kundli charts</h2>
-        <div class="row g-3 match-charts">
-            <div class="col-md-6">
-                <div class="kundli-chart-shell match-chart-shell">
-                    <div class="text-center small mb-1">@(m.Name ?? "Male") — Lagna chart</div>
+        <h2 class="@(printMode ? "" : "h5 text-gold")">Janam Kundli &amp; Ashtakoot</h2>
+        <div class="row g-3 match-charts align-items-stretch">
+            <div class="col-lg-4">
+                <div class="kundli-chart-shell match-chart-shell glass-card p-2 h-100">
+                    <div class="text-center small mb-1 fw-semibold">@(m.Name ?? "Boy") — Janam Kundli</div>
                     <div id="matchChartMale" class="kundli-chart-host" data-lagna="@m.LagnaRashi"
                          data-planets='@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject((m.Planets ?? new System.Collections.Generic.List<PlanetPosition>()).Select(p => new { name = p.Name, rashi = p.Rashi, house = p.House, isRetrograde = p.IsRetrograde })))'></div>
                 </div>
             </div>
-            <div class="col-md-6">
-                <div class="kundli-chart-shell match-chart-shell">
-                    <div class="text-center small mb-1">@(f.Name ?? "Female") — Lagna chart</div>
+            <div class="col-lg-4">
+                <div class="kundli-chart-shell match-chart-shell glass-card p-2 h-100">
+                    <div class="text-center small mb-1 fw-semibold">@(f.Name ?? "Girl") — Janam Kundli</div>
                     <div id="matchChartFemale" class="kundli-chart-host" data-lagna="@f.LagnaRashi"
                          data-planets='@Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject((f.Planets ?? new System.Collections.Generic.List<PlanetPosition>()).Select(p => new { name = p.Name, rashi = p.Rashi, house = p.House, isRetrograde = p.IsRetrograde })))'></div>
+                </div>
+            </div>
+            <div class="col-lg-4">
+                <div class="glass-card p-3 h-100 match-score-card">
+                    <h3 class="h6 text-gold mb-3">Ashtakoot Guna Matching</h3>
+                    @{
+                        var nPct = Math.Min(100.0, r.TotalNormal / 36.0 * 100.0);
+                        var mPct = Math.Min(100.0, r.TotalModified / 36.0 * 100.0);
+                    }
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1"><span>General</span><strong>@r.TotalNormal.ToString("0.##") / 36</strong></div>
+                        <div class="suite-pct-track suite-pct-track-lg"><div class="suite-pct-fill pct-maroon" style="width:@nPct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                    </div>
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1"><span>Considering cancellations</span><strong>@r.TotalModified.ToString("0.##") / 36</strong></div>
+                        <div class="suite-pct-track suite-pct-track-lg"><div class="suite-pct-fill pct-good" style="width:@mPct.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)%"></div></div>
+                    </div>
+                    <p class="small mb-2">In this case, <strong>@r.TotalNormal.ToString("0.##")</strong> gunas are matching, hence this match is <strong>@r.Verdict</strong>.</p>
+                    @if (!printMode)
+                    {
+                        <a class="btn btn-sm btn-outline-gold" href="@Url.Action("Print", "MatchMaking")" target="_blank" rel="noopener" data-no-spinner="1">See full report</a>
+                    }
                 </div>
             </div>
         </div>
@@ -130,47 +152,110 @@
 
 @if (canSee(MatchMakingSectionCatalog.Keys.KootTable) && r.Koots != null)
 {
-    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.KootTable">
-        <h2 class="@(printMode ? "" : "h5 text-gold")">ASATA KOOT MILAN</h2>
-        <div class="table-responsive">
-            <table class="@tableClass">
-                <thead>
-                    <tr>
-                        <th>Koot</th>
-                        <th>Boy</th>
-                        <th>Girl</th>
-                        <th>Max</th>
-                        <th>Obtained</th>
-                        <th>Modified</th>
-                        <th>Dosha</th>
-                        <th>Area of life</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @foreach (var k in r.Koots)
-                    {
-                        <tr>
-                            <td>@k.Name</td>
-                            <td>@k.MaleValue</td>
-                            <td>@k.FemaleValue</td>
-                            <td>@k.MaxPoints.ToString("0.##")</td>
-                            <td>@k.Normal.ToString("0.##")</td>
-                            <td>@k.Modified.ToString("0.##")</td>
-                            <td>@(k.HasDosha ? "Yes" : "No")</td>
-                            <td>@k.LifeArea</td>
-                        </tr>
-                    }
-                    <tr>
-                        <td colspan="3"><strong>GUN YOGA</strong></td>
-                        <td><strong>36</strong></td>
-                        <td><strong>@r.TotalNormal.ToString("0.##")</strong></td>
-                        <td><strong>@r.TotalModified.ToString("0.##")</strong></td>
-                        <td colspan="2"></td>
-                    </tr>
-                </tbody>
-            </table>
+    <div class="row g-4 mb-4">
+        <div class="col-lg-8">
+            <section class="@(printMode ? "print-section" : "")" data-section="@MatchMakingSectionCatalog.Keys.KootTable">
+                <h2 class="@(printMode ? "" : "h5 text-gold")">ASATA KOOT MILAN</h2>
+                <div class="table-responsive">
+                    <table class="@tableClass">
+                        <thead>
+                            <tr>
+                                <th>Koot</th>
+                                <th>Boy</th>
+                                <th>Girl</th>
+                                <th>General</th>
+                                <th>After Canc.</th>
+                                <th>Dosha Gun</th>
+                                <th>Dosha</th>
+                                <th>Area of life</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var k in r.Koots)
+                            {
+                                <tr class="@(k.HasDosha ? "match-dosha-row" : null)">
+                                    <td>@k.Name</td>
+                                    <td>@k.MaleValue</td>
+                                    <td>@k.FemaleValue</td>
+                                    <td>@k.Normal.ToString("0.##")</td>
+                                    <td>@k.Modified.ToString("0.##")</td>
+                                    <td>@k.MaxPoints.ToString("0.##")</td>
+                                    <td class="@(k.HasDosha ? "text-danger fw-semibold" : null)">@(k.HasDosha ? "Yes" : "No")</td>
+                                    <td>@k.LifeArea</td>
+                                </tr>
+                            }
+                            <tr>
+                                <td colspan="3"><strong>GUN YOGA</strong></td>
+                                <td><strong>@r.TotalNormal.ToString("0.##")</strong></td>
+                                <td><strong>@r.TotalModified.ToString("0.##")</strong></td>
+                                <td><strong>36</strong></td>
+                                <td colspan="2"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
         </div>
-    </section>
+        <div class="col-lg-4">
+            <section class="glass-card p-3 h-100 match-essentials-card">
+                <h2 class="h6 text-gold mb-3">Other Essential Particulars</h2>
+                @{
+                    Func<string, string> ScanNarrative = key =>
+                    {
+                        if (r.NarrativeLines == null)
+                        {
+                            return null;
+                        }
+                        for (var i = 0; i < r.NarrativeLines.Count; i++)
+                        {
+                            var line = r.NarrativeLines[i] ?? "";
+                            if (line.IndexOf(key, StringComparison.OrdinalIgnoreCase) < 0)
+                            {
+                                continue;
+                            }
+                            var blob = line;
+                            for (var j = i + 1; j < Math.Min(i + 4, r.NarrativeLines.Count); j++)
+                            {
+                                blob += " " + (r.NarrativeLines[j] ?? "");
+                            }
+                            if (blob.IndexOf("Unsuitable", StringComparison.OrdinalIgnoreCase) >= 0
+                                || blob.IndexOf("inauspicious", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                return "Unsuitable";
+                            }
+                            if (blob.IndexOf("Suitable", StringComparison.OrdinalIgnoreCase) >= 0
+                                || blob.IndexOf("auspicious", StringComparison.OrdinalIgnoreCase) >= 0)
+                            {
+                                return "Suitable";
+                            }
+                        }
+                        return null;
+                    };
+                    var essentials = new[]
+                    {
+                        new { Label = "GUN match", Value = string.IsNullOrWhiteSpace(r.Verdict) ? "—" : r.Verdict },
+                        new { Label = "MANGLIK match", Value = string.IsNullOrWhiteSpace(r.ManglikMaitri) ? "—" : r.ManglikMaitri },
+                        new { Label = "DIN match", Value = ScanNarrative("DIN KOOT") ?? "—" },
+                        new { Label = "MAHENDRA match", Value = ScanNarrative("MAHENDRA") ?? "—" },
+                        new { Label = "ISTRI-DEERAGH match", Value = ScanNarrative("ISTRI-DEERGHA") ?? ScanNarrative("ISTRI DEERGHA") ?? "—" },
+                        new { Label = "RAJJU match", Value = ScanNarrative("RAJJU") ?? "—" }
+                    };
+                }
+                <ul class="list-unstyled mb-0 match-essentials-list">
+                    @foreach (var e in essentials)
+                    {
+                        var bad = string.Equals(e.Value, "Unsuitable", StringComparison.OrdinalIgnoreCase);
+                        var good = string.Equals(e.Value, "Suitable", StringComparison.OrdinalIgnoreCase)
+                            || (e.Value != null && e.Value.IndexOf("Suitable", StringComparison.OrdinalIgnoreCase) >= 0 && !bad);
+                        <li class="d-flex justify-content-between gap-2 py-2 border-bottom">
+                            <span>@e.Label</span>
+                            <strong class="@(bad ? "text-danger" : (good ? "text-success" : null))">@e.Value</strong>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+    </div>
 }
 
 @if (canSee(MatchMakingSectionCatalog.Keys.TotalsVerdict))

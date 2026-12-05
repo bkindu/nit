@@ -24,6 +24,10 @@ namespace NirmalaAstrology_Web.Controllers
         // and selects "Patiala" on page load, so the form is never empty.
         public ActionResult Index()
         {
+            // Admin: Core free Kundli is replaced by Desktop Detailed Horoscope.
+            if (User != null && User.IsInRole("Admin"))
+                return RedirectToAction("Index", "BirthData", new { report = "DETAILED" });
+
             PopulateCities();
 
             // Default Name & Gender (used by the view's ViewBag fallback)

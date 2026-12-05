@@ -8,7 +8,20 @@
         <h1>Articles</h1>
         <p class="mb-0">Upload and publish articles for the public site.</p>
     </div>
-    <a class="btn btn-gold" href="@Url.Action("Create")"><i class="fas fa-plus me-1"></i> New article</a>
+    <div class="d-flex gap-2">
+        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("Template")">Template CSV</a>
+        <a class="btn btn-gold" href="@Url.Action("Create")"><i class="fas fa-plus me-1"></i> New article</a>
+    </div>
+</div>
+
+<div class="glass-card p-3 mb-3">
+    @using (Html.BeginForm("BulkUpload", "Articles", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-flex gap-2 flex-wrap align-items-center" }))
+    {
+        @Html.AntiForgeryToken()
+        <span class="small text-muted me-2">Bulk UPSERT by slug:</span>
+        <input type="file" name="file" accept=".csv,.xlsx" class="form-control form-control-sm" style="max-width:280px" required />
+        <button type="submit" class="btn btn-sm btn-outline-danger">Upload</button>
+    }
 </div>
 
 @if (TempData["SuccessMessage"] != null)
@@ -51,10 +64,10 @@
                         {
                             <a class="btn btn-sm btn-outline-light" target="_blank" href="@Url.Action("Detail", "Articles", new { area = "", slug = a.Slug })">View</a>
                         }
-                        @using (Html.BeginForm("Delete", "Articles", new { id = a.ArticleId }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Delete this article?');" }))
+                        @using (Html.BeginForm("Delete", "Articles", new { id = a.ArticleId }, FormMethod.Post, new { @class = "d-inline", onsubmit = "return confirm('Unpublish (soft-deactivate) this article?');" }))
                         {
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            <button type="submit" class="btn btn-sm btn-outline-danger">Unpublish</button>
                         }
                     </td>
                 </tr>

@@ -75,7 +75,21 @@ namespace NirmalaAstrology_Web.Controllers
             if (birth == null || birth.Year < 1)
                 throw new InvalidOperationException("Birth data session is missing.");
 
-            var workflow = KundliWorkflowCache.GetWorkflow(Session) ?? BuildWorkflow(birth);
+            // Rebuild when session ReportChoice does not match cached workflow
+            // (avoids free /Kundli OPT_KUNDLI cache replacing Detailed PDF).
+            var cachedWorkflow = KundliWorkflowCache.GetWorkflow(Session);
+            var choice = string.IsNullOrWhiteSpace(birth.ReportChoice) ? "DETAILED" : birth.ReportChoice;
+            KundliWorkflowResult workflow;
+            if (cachedWorkflow != null
+                && string.Equals(cachedWorkflow.Choice, choice, StringComparison.OrdinalIgnoreCase))
+            {
+                workflow = cachedWorkflow;
+            }
+            else
+            {
+                workflow = BuildWorkflow(birth);
+                KundliWorkflowCache.Store(Session, workflow);
+            }
             var document = new KundliOfficialReportBuilder().Build(birth, workflow);
             fileName = document.SuggestedFileName;
             var letterhead = Server.MapPath("~/Images/Indu_Visiting_LetterHead.png");
@@ -98,7 +112,7 @@ namespace NirmalaAstrology_Web.Controllers
                 Minute = birth.Minutes,
                 Latitude = birth.Latitude,
                 Longitude = birth.Longitude,
-                TimezoneOffset = birth.Timezone == 0 ? 5.5 : birth.Timezone
+                TimezoneOffset = CoreCalcAdapter.NormalizeTimeZoneToDecimal(birth.Timezone == 0 ? 5.5 : birth.Timezone)
             });
         }
     }

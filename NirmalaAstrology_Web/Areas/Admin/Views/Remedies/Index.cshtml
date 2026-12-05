@@ -1,0 +1,71 @@
+@model NirmalaAstrology_Web.Models.PagedResult<NirmalaAstrology_Web.Models.RemedyModel>
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Remedies";
+    var totalPages = Model.PageSize <= 0 ? 1 : (int)Math.Ceiling((double)Model.TotalCount / Model.PageSize);
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-flower2 text-danger me-2"></i>Remedies Master</h1>
+        <small class="text-muted">UPSERT key: title + planet/problem. Soft-active only.</small>
+    </div>
+    <div class="d-flex gap-2">
+        <a href="@Url.Action("Edit")" class="btn btn-gold btn-sm">New Remedy</a>
+        <a href="@Url.Action("Template")" class="btn btn-sm btn-outline-secondary">Template</a>
+        <a href="@Url.Action("Export", new { q = ViewBag.Query, status = ViewBag.Status })" class="btn btn-sm btn-outline-danger">Export</a>
+    </div>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@ViewBag.Query" class="form-control form-control-sm" placeholder="Search…" /></div>
+    <div class="col-md-2">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="active" @(ViewBag.Status as string == "active" ? "selected" : "")>Active</option>
+            <option value="inactive" @(ViewBag.Status as string == "inactive" ? "selected" : "")>Inactive</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-sm btn-outline-danger">Search</button></div>
+</form>
+
+<div class="portal-card mb-3">
+    @using (Html.BeginForm("BulkUpload", "Remedies", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-flex gap-2" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="file" name="file" accept=".csv,.xlsx" class="form-control form-control-sm" style="max-width:280px" required />
+        <button class="btn btn-outline-danger btn-sm">Bulk UPSERT</button>
+    }
+</div>
+
+<div class="portal-card">
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0 small">
+            <thead><tr><th>ID</th><th>Title</th><th>Planet / Problem</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+            @foreach (var r in Model.Items)
+            {
+                <tr>
+                    <td>@r.RemedyId</td>
+                    <td class="fw-semibold">@r.Title</td>
+                    <td>@r.PlanetOrProblem</td>
+                    <td>
+                        @using (Html.BeginForm("ToggleActive", "Remedies", new { area = "Admin" }, FormMethod.Post, new { @class = "d-inline" }))
+                        {
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="id" value="@r.RemedyId" />
+                            <input type="hidden" name="isActive" value="@(r.IsActive ? "false" : "true")" />
+                            <button class="btn btn-sm @(r.IsActive ? "btn-success" : "btn-outline-secondary") py-0">@(r.IsActive ? "Active" : "Off")</button>
+                        }
+                    </td>
+                    <td><a href="@Url.Action("Edit", new { id = r.RemedyId })" class="btn btn-sm btn-outline-danger py-0">Edit</a></td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+    <div class="d-flex gap-2 mt-3">
+        @if (Model.Page > 1) { <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", new { q = ViewBag.Query, status = ViewBag.Status, page = Model.Page - 1 })">Prev</a> }
+        @if (Model.Page < totalPages) { <a class="btn btn-sm btn-outline-secondary" href="@Url.Action("Index", new { q = ViewBag.Query, status = ViewBag.Status, page = Model.Page + 1 })">Next</a> }
+    </div>
+</div>

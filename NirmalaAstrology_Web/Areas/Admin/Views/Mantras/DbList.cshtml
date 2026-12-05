@@ -1,0 +1,60 @@
+@model NirmalaAstrology_Web.Models.PagedResult<NirmalaAstrology_Web.Models.AdminMantraRow>
+@{
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    ViewBag.Title = "Mantras (Database)";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color:var(--maroon);">Mantras DB Master</h1>
+        <small class="text-muted">UPSERT by title+deity. JSON editor remains at <a href="@Url.Action("Index")">Mantras JSON</a>.</small>
+    </div>
+    <a href="@Url.Action("Template")" class="btn btn-sm btn-outline-secondary">Template CSV</a>
+</div>
+
+<form method="get" class="row g-2 mb-3">
+    <div class="col-md-4"><input name="q" value="@ViewBag.Query" class="form-control form-control-sm" /></div>
+    <div class="col-md-2">
+        <select name="status" class="form-select form-select-sm">
+            <option value="">All</option>
+            <option value="active" @(ViewBag.Status as string == "active" ? "selected" : "")>Active</option>
+            <option value="inactive" @(ViewBag.Status as string == "inactive" ? "selected" : "")>Inactive</option>
+        </select>
+    </div>
+    <div class="col-md-2"><button class="btn btn-sm btn-outline-danger">Search</button></div>
+</form>
+
+<div class="portal-card mb-3">
+    @using (Html.BeginForm("BulkUpload", "Mantras", new { area = "Admin" }, FormMethod.Post, new { enctype = "multipart/form-data", @class = "d-flex gap-2" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="file" name="file" accept=".csv,.xlsx" class="form-control form-control-sm" style="max-width:280px" required />
+        <button class="btn btn-outline-danger btn-sm">Bulk UPSERT</button>
+    }
+</div>
+
+<div class="portal-card">
+    <table class="table table-sm small mb-0">
+        <thead><tr><th>ID</th><th>Title</th><th>Deity</th><th>Day</th><th>Status</th></tr></thead>
+        <tbody>
+        @foreach (var m in Model.Items)
+        {
+            <tr>
+                <td>@m.MantraId</td>
+                <td>@m.Title</td>
+                <td>@m.Deity</td>
+                <td>@m.DayName</td>
+                <td>
+                    @using (Html.BeginForm("ToggleActive", "Mantras", new { area = "Admin" }, FormMethod.Post, new { @class = "d-inline" }))
+                    {
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="id" value="@m.MantraId" />
+                        <input type="hidden" name="isActive" value="@(m.IsActive ? "false" : "true")" />
+                        <button class="btn btn-sm @(m.IsActive ? "btn-success" : "btn-outline-secondary") py-0">@(m.IsActive ? "Active" : "Off")</button>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

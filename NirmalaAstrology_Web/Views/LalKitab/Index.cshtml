@@ -5,17 +5,24 @@
 }
 
 <div class="page-header">
-    <h1>Lal Kitab</h1>
-    <p>MVP from VB6 <code>rLalKitab</code>: Janam houses, age-year Varsh remap via <code>Lal_Kitab_Digits</code>, and remedies for Janam or Varsh mode.</p>
+    <h1>Lal Kitab <span class="text-muted fs-5">/ लाल किताब</span></h1>
+    <p>Desktop <code>rLalKitab</code> — reuses the same birth session as Kundli (no re-entry). Janam / Varsh remedies from age-year digit remap.</p>
 </div>
 
 @if (!Model.HasBirthSession)
 {
-    <div class="alert alert-warning">Save a chart in <a href="@Url.Action("Index", "BirthData")">Birth Data</a> first.</div>
+    <div class="alert alert-warning">No shared birth data. Enter once in <a class="alert-link" href="@Url.Action("Index", "BirthData")">Birth Data</a>, then open Lal Kitab.</div>
 }
 else
 {
-    <p class="text-light-muted">@Model.BirthSummary</p>
+    <div class="session-birth-banner glass-card p-3 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <div class="small text-muted mb-1">Using shared birth profile</div>
+            <div class="fw-semibold"><i class="bi bi-person-badge me-1 text-gold"></i>Using: @Model.BirthSummary</div>
+        </div>
+        <a class="btn btn-sm btn-outline-gold" href="@Url.Action("Index", "BirthData", new { report = "DETAILED" })"><i class="bi bi-pencil me-1"></i>Change</a>
+    </div>
+
     using (Html.BeginForm("Index", "LalKitab", FormMethod.Post))
     {
         @Html.AntiForgeryToken()
@@ -23,18 +30,18 @@ else
         <div class="glass-card p-4">
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label text-light">Age year (1–110)</label>
+                    <label class="form-label">Age year / आयु वर्ष (1–110)</label>
                     @Html.TextBoxFor(m => m.AgeYear, new { @class = "form-control glass-input", type = "number", min = "1", max = "110" })
                 </div>
-                <div class="col-md-4">
-                    <label class="form-label text-light">Remedy mode</label>
-                    <div class="d-flex gap-3 text-light">
-                        <label class="form-check-label">@Html.RadioButtonFor(m => m.RemedyMode, "Janam") Janam</label>
-                        <label class="form-check-label">@Html.RadioButtonFor(m => m.RemedyMode, "Varsh") Varsh</label>
+                <div class="col-md-5">
+                    <label class="form-label">Remedy mode / उपाय</label>
+                    <div class="d-flex gap-3 mt-2">
+                        <label class="form-check-label">@Html.RadioButtonFor(m => m.RemedyMode, "Janam", new { @class = "form-check-input" }) Janam Kundli</label>
+                        <label class="form-check-label">@Html.RadioButtonFor(m => m.RemedyMode, "Varsh", new { @class = "form-check-input" }) Varsh Kundli</label>
                     </div>
                 </div>
-                <div class="col-md-3">
-                    <button type="submit" class="btn btn-gold">Calculate Lal Kitab</button>
+                <div class="col-md-4">
+                    <button type="submit" class="btn btn-gold w-100">Calculate Lal Kitab</button>
                 </div>
             </div>
         </div>

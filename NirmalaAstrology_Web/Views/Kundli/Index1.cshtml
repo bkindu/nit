@@ -254,7 +254,7 @@
                             Func<int, string> getHousePlanets = (houseNum) =>
                             {
                                 var house = Model.Result.Houses.FirstOrDefault(h => h.HouseNumber == houseNum);
-                                if (house == null || house.Planets == null || house.Planets.Count == 0) return "";
+                                if (house == null || house.Planets == null || house.Planets.Count == 0) { return ""; }
                                 return string.Join(" ", house.Planets);
                             };
                             Func<int, string> getHouseRashi = (houseNum) =>

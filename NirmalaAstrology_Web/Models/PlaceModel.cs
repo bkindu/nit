@@ -39,6 +39,11 @@ namespace NirmalaAstrology_Web.Models
         /// </summary>
         public string SMTCorr { get; set; }
 
+        [StringLength(100)]
+        public string StateName { get; set; }
+
+        public bool IsActive { get; set; }
+
         /// <summary>
         /// Display label for dropdown: "PlaceName, CountryName"
         /// </summary>
@@ -48,7 +53,7 @@ namespace NirmalaAstrology_Web.Models
             {
                 return string.IsNullOrEmpty(CountryName)
                     ? PlaceName
-                    : $"{PlaceName}, {CountryName}";
+                    : string.Format("{0}, {1}", PlaceName, CountryName);
             }
         }
     }

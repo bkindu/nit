@@ -88,19 +88,20 @@ namespace NirmalaAstrology_Web.Services
             lock (ProvidersLock)
             {
                 if (_cachedProviders != null) return _cachedProviders;
-                string appData = null;
-                try
+                string appData = LocateAppDataDir();
+
+                var udayPath = Path.Combine(appData, "Uday_Astha.csv");
+                var uday = new CsvUdayAsthaProvider(udayPath);
+                if (uday.GetAllOrdered() == null || uday.GetAllOrdered().Count == 0)
                 {
-                    if (HttpContext.Current != null && HttpContext.Current.Server != null)
-                        appData = HttpContext.Current.Server.MapPath("~/App_Data");
+                    System.Diagnostics.Trace.WriteLine(
+                        "[CoreCalcAdapter] Uday_Astha.csv missing/empty at " + udayPath
+                        + " — Mars etc. default to Uday and desktop % will drift.");
                 }
-                catch { }
-                if (string.IsNullOrEmpty(appData))
-                    appData = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "App_Data");
 
                 var providers = new AstroProviders
                 {
-                    UdayAstha = new CsvUdayAsthaProvider(Path.Combine(appData, "Uday_Astha.csv")),
+                    UdayAstha = uday,
                     LalKitabDigits = new JsonLalKitabProvider(Path.Combine(appData, "lal_kitab_digits.json")),
                     PalmIndex = new FilePalmIndexProvider(Path.Combine(appData, "PalmIndex.txt")),
                     RecordNatives = new MySqlRecordNativesProvider()
@@ -108,6 +109,50 @@ namespace NirmalaAstrology_Web.Services
                 _cachedProviders = providers;
                 return _cachedProviders;
             }
+        }
+
+        /// <summary>
+        /// Prefer ~/App_Data (IIS), then BaseDirectory/App_Data, then walk parents.
+        /// Missing Uday_Astha.csv defaults all tara-graha to Uday and shifts MGL/H3/H10 by +10%.
+        /// </summary>
+        public static string LocateAppDataDir()
+        {
+            try
+            {
+                if (HttpContext.Current != null && HttpContext.Current.Server != null)
+                {
+                    string mapped = HttpContext.Current.Server.MapPath("~/App_Data");
+                    if (!string.IsNullOrEmpty(mapped)
+                        && File.Exists(Path.Combine(mapped, "Uday_Astha.csv")))
+                        return mapped;
+                }
+            }
+            catch { }
+
+            string baseDir = AppDomain.CurrentDomain.BaseDirectory ?? "";
+            string cand = Path.Combine(baseDir, "App_Data");
+            if (File.Exists(Path.Combine(cand, "Uday_Astha.csv"))) return cand;
+
+            // bin\ → site root App_Data
+            cand = Path.Combine(baseDir, "..", "App_Data");
+            try
+            {
+                cand = Path.GetFullPath(cand);
+                if (File.Exists(Path.Combine(cand, "Uday_Astha.csv"))) return cand;
+            }
+            catch { }
+
+            var dir = new DirectoryInfo(baseDir);
+            while (dir != null)
+            {
+                cand = Path.Combine(dir.FullName, "App_Data");
+                if (File.Exists(Path.Combine(cand, "Uday_Astha.csv"))) return cand;
+                cand = Path.Combine(dir.FullName, "NirmalaAstrology_Web", "App_Data");
+                if (File.Exists(Path.Combine(cand, "Uday_Astha.csv"))) return cand;
+                dir = dir.Parent;
+            }
+
+            return Path.Combine(baseDir, "App_Data");
         }
 
         public static AstroContext CreateContext(
@@ -168,6 +213,53 @@ namespace NirmalaAstrology_Web.Services
                 b.Latitude != 0 ? b.Latitude : 28.6139,
                 b.Longitude != 0 ? b.Longitude : 77.2090,
                 b.Timezone != 0 ? b.Timezone : 5.5);
+        }
+
+        /// <summary>
+        /// Desktop DETAILED page life/planet % from oYogasWithGrammar
+        /// (iHsBalPerc / iGBPerc) — not Shadbala rupas%.
+        /// </summary>
+        public sealed class YogaBalPercents
+        {
+            /// <summary>Indices 1..12.</summary>
+            public int[] HousePercent { get; set; }
+            /// <summary>Indices 2..8 = Sun..Saturn.</summary>
+            public int[] PlanetPercent { get; set; }
+        }
+
+        public static YogaBalPercents ComputeYogaBalPercents(KundliWorkflowRequest request)
+        {
+            if (request == null) throw new ArgumentNullException("request");
+            var ctx = CreateContext(
+                "Native",
+                "Male",
+                new DateTime(request.Year, request.Month, request.Day),
+                request.Hour,
+                request.Minute,
+                "Place",
+                "India",
+                request.Latitude,
+                request.Longitude,
+                request.TimezoneOffset == 0 ? 5.5 : request.TimezoneOffset);
+
+            // Desktop DETAILED order (oYogas %): Basic → Graha_Bala (recomputes iVM) → Astrology_Math.
+            // Skipping GrahBala leaves Budha iVM=1 (Basic) vs 0 (desktop) → BUD/H5/H8 off by 10%.
+            AstronomyFunctions.Basic_Astronomy_Calc(ctx);
+            try
+            {
+                GrahBalaModule.Graha_Bala_Calc_Printing(ctx);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[ComputeYogaBalPercents] GrahBala: " + ex.Message);
+            }
+            YogasGrammarModule.Astrology_Math(ctx);
+
+            var houses = new int[13];
+            var planets = new int[9];
+            for (int h = 1; h <= 12; h++) houses[h] = ctx.iHsBalPerc[h];
+            for (int p = 2; p <= 8; p++) planets[p] = ctx.iGBPerc[p];
+            return new YogaBalPercents { HousePercent = houses, PlanetPercent = planets };
         }
 
         public static PlaceModel ResolvePlaceOrDefault(int? placeId, double? lat = null, double? lon = null, string placeName = null, double? tz = null)
