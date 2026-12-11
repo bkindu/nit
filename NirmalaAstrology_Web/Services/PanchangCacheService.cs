@@ -48,24 +48,49 @@ namespace NirmalaAstrology_Web.Services
         }
 
         /// <summary>
-        /// Swiss Ephemeris DTO (JSON aur view extras ke liye). Engine available na ho ya calc fail ho to null.
+        /// Daily Panchang DTO for views/JSON. Primary engine: PanchangCore (JPL DE).
+        /// Falls back to legacy Vedic/Kepler engine only if PanchangCore is unavailable.
         /// </summary>
         public PanchangResult GetSwissResult(DateTime day, PlaceModel place)
         {
-            if (!SwissEphemerisHost.IsAvailable) return null;
             var p = place ?? CoreCalcAdapter.ResolvePlaceOrDefault(null);
 
-            string key = CacheKey("vedic", day, p);
+            string key = CacheKey("panchangcore", day, p);
             var hit = Get<PanchangResult>(key);
             if (hit != null) return hit;
 
             try
             {
+                if (PanchangCoreHost.IsAvailable)
+                {
+                    double lat = CoreCalcAdapter.NormalizeCoordinateToDecimal((double)p.Latitude);
+                    double lon = CoreCalcAdapter.NormalizeCoordinateToDecimal((double)p.Longitude);
+                    double tz = CoreCalcAdapter.ParseTimeZoneToDecimal(p.TimeZone, 5.5);
+                    var raw = PanchangCoreHost.Daily.Calculate(day.Date, lat, lon, tz, PanchangCoreHost.CreatePanchangOptions());
+                    var res = PanchangCoreToSwissAdapter.ToSwiss(raw, p.PlaceName);
+                    Put(key, res);
+                    return res;
+                }
+            }
+            catch (Exception ex)
+            {
+                SwissEphemerisHost.ReportFailure(ex);
+                System.Diagnostics.Trace.WriteLine("[PanchangCache] PanchangCore failed: " + ex.Message);
+            }
+
+            // Legacy fallback (Kepler / VedicPanchang)
+            if (!SwissEphemerisHost.IsAvailable) return null;
+            try
+            {
+                string legacyKey = CacheKey("vedic", day, p);
+                var legacyHit = Get<PanchangResult>(legacyKey);
+                if (legacyHit != null) return legacyHit;
+
                 double lat = CoreCalcAdapter.NormalizeCoordinateToDecimal((double)p.Latitude);
                 double lon = CoreCalcAdapter.NormalizeCoordinateToDecimal((double)p.Longitude);
                 double tz = CoreCalcAdapter.ParseTimeZoneToDecimal(p.TimeZone, 5.5);
                 var res = PanchangService.Compute(day.Date, lat, lon, tz, p.PlaceName);
-                Put(key, res);
+                Put(legacyKey, res);
                 return res;
             }
             catch (Exception ex)

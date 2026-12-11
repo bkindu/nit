@@ -389,7 +389,7 @@ VALUES (@m,@f,@by,@t,'Processing')",
             using (var db = new DatabaseHelper())
             {
                 db.ExecuteNonQuery(@"
-INSERT INTO tbl_admin_upload_error (batch_id, row_number, error_reason, raw_row_json)
+INSERT INTO tbl_admin_upload_error (batch_id, `row_number`, error_reason, raw_row_json)
 VALUES (@b,@r,@e,@j)",
                     new MySqlParameter("@b", batchId),
                     new MySqlParameter("@r", err.RowNumber),

@@ -67,11 +67,15 @@ namespace NirmalaAstrology_Web.Controllers
             }
 
             // Desktop suite deep-link: /BirthData?report=DETAILED|MEDIUM|PRASHAN
+            // Fresh form defaults to Prashan Kundli (ViewModel); query ?report= overrides.
             var choice = NormalizeReportChoice(report);
             if (!string.IsNullOrEmpty(choice))
                 model.ReportChoice = choice;
             else if (string.IsNullOrWhiteSpace(model.ReportChoice))
-                model.ReportChoice = "DETAILED";
+                model.ReportChoice = "PRASHAN";
+
+            if (string.IsNullOrWhiteSpace(model.Name))
+                model.Name = "Native";
 
             return View(model);
         }
@@ -101,7 +105,7 @@ namespace NirmalaAstrology_Web.Controllers
                 PlaceId = model.PlaceId,
                 Place = model.PlaceName,
                 Country = model.CountryName,
-                ReportChoice = NormalizeReportChoice(model.ReportChoice) ?? "DETAILED"
+                ReportChoice = NormalizeReportChoice(model.ReportChoice) ?? "PRASHAN"
             };
             BirthDataSessionStore.Set(Session, session);
             KundliWorkflowCache.Clear(Session);

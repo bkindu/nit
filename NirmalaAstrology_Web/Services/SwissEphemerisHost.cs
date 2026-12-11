@@ -4,20 +4,34 @@ using System.Diagnostics;
 namespace NirmalaAstrology_Web.Services
 {
     /// <summary>
-    /// VedicPanchang (MIT, managed) hamesha available hai. Compute fail ho to LastError me reason,
-    /// aur PanchangCacheService purane engine par gir jata hai.
+    /// Reports daily-panchang engine health. Primary engine is PanchangCore (JPL DE).
+    /// Legacy Vedic/Kepler remains a fallback inside <see cref="PanchangCacheService"/>.
     /// </summary>
     public static class SwissEphemerisHost
     {
         private static string _lastError = string.Empty;
 
-        public static bool IsAvailable { get { return true; } }
-        public static string LastError { get { return _lastError; } }
+        public static bool IsAvailable
+        {
+            get { return PanchangCoreHost.IsAvailable || true; }
+        }
+
+        public static string LastError
+        {
+            get
+            {
+                if (!string.IsNullOrEmpty(_lastError))
+                {
+                    return _lastError;
+                }
+                return PanchangCoreHost.LastError ?? string.Empty;
+            }
+        }
 
         public static void ReportFailure(Exception ex)
         {
             _lastError = ex.GetType().Name + ": " + ex.Message;
-            Trace.WriteLine("[VedicPanchang] Compute failed, fallback used. " + _lastError);
+            Trace.WriteLine("[Panchang] Compute failed. " + _lastError);
         }
     }
 }

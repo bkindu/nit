@@ -139,6 +139,7 @@
 
     $('#btnMatchExportPdf').on('click', function () {
         var token = $('input[name="__RequestVerificationToken"]').val();
+        if (window.showSpinner) window.showSpinner('Exporting PDF…');
         $.ajax({
             url: '@Url.Action("ExportPdf", "MatchMaking")',
             type: 'POST',
@@ -168,6 +169,10 @@
             },
             error: function () {
                 window.open('@Url.Action("Print", "MatchMaking", new { autoprint = true })', '_blank');
+            },
+            complete: function () {
+                if (window.forceHideSpinner) window.forceHideSpinner();
+                else if (window.hideSpinner) window.hideSpinner();
             }
         });
     });

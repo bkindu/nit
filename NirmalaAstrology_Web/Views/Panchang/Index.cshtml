@@ -17,11 +17,11 @@
         <div class="small mt-1">
             @if (swiss != null)
             {
-                <span class="badge bg-success-subtle text-success" title="Lahiri ayanamsa, DrikPanchang style sunrise">Vedic ephemeris</span>
+                <span class="badge bg-success-subtle text-success" title="@(swiss.Engine)">@(string.IsNullOrEmpty(swiss.Engine) ? "PanchangCore" : swiss.Engine)</span>
             }
             else
             {
-                <span class="badge bg-secondary-subtle text-secondary" title="@swissError">Standard engine</span>
+                <span class="badge bg-danger-subtle text-danger" title="@swissError">Engine offline@(string.IsNullOrEmpty(swissError) ? "" : ": " + swissError)</span>
             }
         </div>
     </div>
@@ -193,17 +193,17 @@
         <div class="col-md-4">
             <div class="portal-card h-100">
                 <div class="panchang-metric-label">@(isHi ? "निशीथ काल" : "Nishita Kaal")</div>
-                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@swiss.Nishita.Start.Display – @swiss.Nishita.End.Display</div>
+                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@((swiss.Nishita != null && swiss.Nishita.Start != null && swiss.Nishita.End != null) ? (swiss.Nishita.Start.Display + " – " + swiss.Nishita.End.Display) : "—")</div>
                 <div class="small text-muted">@(isHi ? "रात्रि का 8वाँ मुहूर्त (मध्य रात्रि)" : "8th of 15 night muhurtas (middle of the night)")</div>
-                @if (swiss.Nishita.IsNow) { <span class="badge bg-danger mt-2">NOW</span> }
+                @if (swiss.Nishita != null && swiss.Nishita.IsNow) { <span class="badge bg-danger mt-2">NOW</span> }
             </div>
         </div>
         <div class="col-md-4">
             <div class="portal-card h-100">
                 <div class="panchang-metric-label">@(isHi ? "गोधूलि बेला" : "Godhuli Muhurta")</div>
-                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@swiss.Godhuli.Start.Display – @swiss.Godhuli.End.Display</div>
+                <div class="h6 fw-bold mt-1 mb-1" style="color:var(--maroon);">@((swiss.Godhuli != null && swiss.Godhuli.Start != null && swiss.Godhuli.End != null) ? (swiss.Godhuli.Start.Display + " – " + swiss.Godhuli.End.Display) : "—")</div>
                 <div class="small text-muted">@(isHi ? "सूर्यास्त से 24 मिनट" : "24 minutes from sunset")</div>
-                @if (swiss.Godhuli.IsNow) { <span class="badge bg-danger mt-2">NOW</span> }
+                @if (swiss.Godhuli != null && swiss.Godhuli.IsNow) { <span class="badge bg-danger mt-2">NOW</span> }
             </div>
         </div>
         <div class="col-md-4">

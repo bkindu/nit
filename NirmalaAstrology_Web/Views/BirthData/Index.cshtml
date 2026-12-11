@@ -2,10 +2,10 @@
 @{
     Layout = "~/Views/Shared/_AppLayout.cshtml";
     ViewBag.Title = "Kundli Generation / कुंडली निर्माण";
-    var choice = (Model.ReportChoice ?? "DETAILED").ToUpperInvariant();
+    var choice = (Model.ReportChoice ?? "PRASHAN").ToUpperInvariant();
     if (choice != "MEDIUM" && choice != "DETAILED" && choice != "LALKITAB" && choice != "PRASHAN" && choice != "VARSHPHAL")
     {
-        choice = "DETAILED";
+        choice = "PRASHAN";
     }
 }
 
@@ -28,7 +28,7 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <label class="form-label">Name / नाम <span class="text-danger">*</span></label>
-                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control glass-input", id = "Name", placeholder = "Full name", required = "required" })
+                        @Html.TextBoxFor(m => m.Name, new { @class = "form-control glass-input js-birth-field", id = "Name", placeholder = "Full name", required = "required" })
                         @Html.ValidationMessageFor(m => m.Name, "", new { @class = "text-danger small" })
                     </div>
                     <div class="col-md-6">
@@ -186,7 +186,7 @@
     var $label = $('#btnGenerateLabel');
 
     function selectedChoice() {
-        return ($('input[name="ReportChoice"]:checked').val() || 'DETAILED').toUpperCase();
+        return ($('input[name="ReportChoice"]:checked').val() || 'PRASHAN').toUpperCase();
     }
 
     function syncGenerateLabel() {

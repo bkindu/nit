@@ -7,6 +7,7 @@ using System.Web.SessionState;
 using NirmalaAstrology_Web.Models;
 using NirmalaAstrology_Web.Repositories;
 using NirmalaAstrology_Web.Services;
+using NirmalaAstrology_Web.Services.Reports;
 
 namespace NirmalaAstrology_Web.Controllers
 {
@@ -152,80 +153,75 @@ namespace NirmalaAstrology_Web.Controllers
         /// Role is read from Forms auth — never from query string.
         /// </summary>
         [HttpGet]
-        public ActionResult Print(bool autoprint = false)
+        public ActionResult Print(bool autoprint = false, bool inkSaver = false)
         {
             var birth = BirthDataSessionStore.Get(Session);
             if (birth == null || birth.Year < 1900)
                 return RedirectToAction("KundliResult", "Home");
 
             var role = KundliSectionCatalog.ResolveRole(User);
-            var choice = KundliSectionCatalog.WorkflowChoiceForRole(role);
-
             var workflow = KundliWorkflowCache.GetWorkflow(Session);
-            var needRebuild = workflow == null || workflow.Calculation == null
-                || (KundliSectionCatalog.IsAdmin(role) && string.Equals(workflow.Choice, "OPT_KUNDLI", StringComparison.OrdinalIgnoreCase));
-            if (needRebuild)
-            {
-                var tz = birth.Timezone == 0 ? 5.30 : birth.Timezone;
-                workflow = new KundliWorkflowService().Generate(choice, new KundliWorkflowRequest
-                {
-                    Day = birth.Day,
-                    Month = birth.Month,
-                    Year = birth.Year,
-                    Hour = birth.Hours,
-                    Minute = birth.Minutes,
-                    Latitude = birth.Latitude,
-                    Longitude = birth.Longitude,
-                    TimezoneOffset = tz
-                });
-                KundliWorkflowCache.Store(Session, workflow);
-            }
+            // A4 report needs full DETAILED ganit (dasha, 16 vargas, ashtak, yogas) like the sample PDF.
+            workflow = NirmalaHoroscopeReportFacade.EnsureWorkflow(birth, workflow, Session);
 
             var vm = _printAssembler.Build(User, birth, workflow, autoprint);
+            vm.InkSaver = inkSaver;
+            try
+            {
+                var report = NirmalaHoroscopeReportFacade.BuildReport(birth, workflow, inkSaver);
+                NirmalaHoroscopeReportFacade.AttachA4Pages(vm, report, 96);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Kundli.Print] NirmalaHoroscope: " + ex);
+                vm.A4PagePngBase64 = new List<string>();
+                vm.PageCount = 0;
+            }
             return View(vm);
         }
 
         /// <summary>
-        /// POST /Kundli/ExportPdf (also routed as api/export-pdf).
-        /// Server builds role-filtered print URL; optional Puppeteer microservice renders PDF.
+        /// POST /Kundli/ExportPdf — A4 PDF via NirmalaHoroscope (primary). Puppeteer is fallback only.
         /// </summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult ExportPdf()
+        public ActionResult ExportPdf(bool inkSaver = false)
         {
             var birth = BirthDataSessionStore.Get(Session);
             if (birth == null || birth.Year < 1900)
                 return Json(new { success = false, message = "Save birth data and calculate Kundli first." });
 
-            var printUrl = Url.Action("Print", "Kundli", null, Request.Url.Scheme);
-            if (_pdfClient.IsConfigured)
+            try
             {
-                string err;
-                var cookie = Request.Headers["Cookie"] ?? "";
-                var bytes = _pdfClient.RenderPdf(printUrl, cookie, out err);
-                if (bytes != null && bytes.Length > 0)
+                var workflow = NirmalaHoroscopeReportFacade.EnsureWorkflow(
+                    birth, KundliWorkflowCache.GetWorkflow(Session), Session);
+
+                var report = NirmalaHoroscopeReportFacade.BuildReport(birth, workflow, inkSaver);
+                var bytes = NirmalaHoroscopeReportFacade.ToPdf(report, 110);
+                var fileName = NirmalaHoroscopeReportFacade.SafeFileName(birth);
+                // Do not keep PDF bytes in Session (multi-user memory); workflow cache is enough to rebuild.
+                KundliWorkflowCache.ClearPdf(Session);
+                return File(bytes, "application/pdf", fileName);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Kundli.ExportPdf] " + ex);
+                if (_pdfClient.IsConfigured)
                 {
-                    var safeName = string.IsNullOrWhiteSpace(birth.Name) ? "Kundli" : birth.Name.Trim();
-                    foreach (var c in System.IO.Path.GetInvalidFileNameChars())
-                        safeName = safeName.Replace(c, '_');
-                    var fileName = "NirmalaAstrology_" + safeName + "_" + DateTime.Now.ToString("yyyyMMdd") + ".pdf";
-                    return File(bytes, "application/pdf", fileName);
+                    string err;
+                    var printUrl = Url.Action("Print", "Kundli", null, Request.Url.Scheme);
+                    var cookie = Request.Headers["Cookie"] ?? "";
+                    var bytes = _pdfClient.RenderPdf(printUrl, cookie, out err);
+                    if (bytes != null && bytes.Length > 0)
+                        return File(bytes, "application/pdf", NirmalaHoroscopeReportFacade.SafeFileName(birth));
                 }
                 return Json(new
                 {
                     success = false,
-                    message = "PDF service failed: " + (err ?? "unknown") + ". Opening print view instead.",
-                    printUrl = Url.Action("Print", "Kundli", new { autoprint = true })
+                    message = "PDF failed: " + ex.Message + ". Opening print view.",
+                    printUrl = Url.Action("Print", "Kundli", new { autoprint = true, inkSaver = inkSaver })
                 });
             }
-
-            // Shared hosting fallback: print HTML (Chrome "Save as PDF") — WYSIWYG, multi-page, role-safe.
-            return Json(new
-            {
-                success = true,
-                mode = "print",
-                printUrl = Url.Action("Print", "Kundli", new { autoprint = true })
-            });
         }
 
         /// <summary>

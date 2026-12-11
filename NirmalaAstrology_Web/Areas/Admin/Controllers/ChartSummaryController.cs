@@ -16,6 +16,7 @@ namespace NirmalaAstrology_Web.Areas.Admin.Controllers
         [HttpGet]
         public ActionResult Index(string q = null)
         {
+            new AdminPanelSchemaService().EnsureSchema();
             ViewBag.Query = q ?? "";
             return View(_masters.SearchChartSummaries(q, 1, 50));
         }

@@ -21,16 +21,11 @@ namespace NirmalaAstrology_Web.Services
             var role = KundliSectionCatalog.ResolveRole(user);
             var isAdmin = KundliSectionCatalog.IsAdmin(role);
 
-            // Hard-enforce: strip admin-only branches for non-admin even if cache was stale.
-            if (!isAdmin)
+            // Hard-enforce: hide DB interpretive readings for non-admin.
+            // Keep calculated ganit (dasha / varga / ashtak / balas) so A4 PDF can fill sample sections.
+            if (!isAdmin && workflow.Details != null)
             {
-                workflow.Bhava = null;
-                workflow.Dasha = null;
-                workflow.Vargas = null;
-                workflow.Ashtakavarga = null;
-                workflow.Ganit = null;
-                if (workflow.Details != null)
-                    workflow.Details.DatabaseContent = null;
+                workflow.Details.DatabaseContent = null;
             }
 
             var name = string.IsNullOrWhiteSpace(birth.Name) ? "Native" : birth.Name.Trim();

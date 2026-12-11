@@ -1,10 +1,14 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Web.Mvc;
 using System.Web.SessionState;
 using NirmalaAstrology_Web.Filters;
+using NirmalaAstrology_Web.Models;
 using NirmalaAstrology_Web.Services;
+using NirmalaAstrology_Web.Services.Reports;
 using NirmalaAstrology_Web.ViewModels;
+using NirmalaHoroscope;
 
 namespace NirmalaAstrology_Web.Controllers
 {
@@ -12,6 +16,8 @@ namespace NirmalaAstrology_Web.Controllers
     [SessionState(SessionStateBehavior.Required)]
     public class VarshPhalController : Controller
     {
+        private const string SessionResultKey = "VarshPhal.LastResult";
+
         [HttpGet]
         public ActionResult Index()
         {
@@ -37,10 +43,8 @@ namespace NirmalaAstrology_Web.Controllers
 
             try
             {
-                var birth = BirthDataSessionStore.Get(Session);
-                var scriptPath = Server.MapPath("~/Scripts/Custom/kundli-reference-engine.js");
-                var service = new VarshPhalService(scriptPath);
-                model.Result = service.Calculate(birth, model.TargetYear);
+                model.Result = Calculate(model.TargetYear);
+                Session[SessionResultKey] = model.Result;
             }
             catch (Exception ex)
             {
@@ -48,6 +52,71 @@ namespace NirmalaAstrology_Web.Controllers
                 ModelState.AddModelError("", "Varsh Phal calculation failed. Confirm birth data and year.");
             }
             return View(model);
+        }
+
+        [HttpGet]
+        public ActionResult Print(int targetYear = 0, bool autoprint = false, bool inkSaver = false)
+        {
+            var birth = BirthDataSessionStore.Get(Session);
+            if (birth == null || birth.Year < 1900)
+                return RedirectToAction("Index", "BirthData", new { report = "VARSHPHAL" });
+
+            if (targetYear < 1900) targetYear = DateTime.Today.Year;
+
+            VarshPhalResult result = Session[SessionResultKey] as VarshPhalResult;
+            if (result == null || result.TargetYear != targetYear)
+                result = Calculate(targetYear);
+
+            var data = VarshPhalHoroscopeMapper.FromResult(birth, result);
+            var report = NirmalaHoroscopePdfRenderer.CreateReport(data, inkSaver);
+            var vm = new KundliPrintViewModel
+            {
+                NativeName = birth.Name ?? "Native",
+                BirthDateLabel = string.Format(CultureInfo.InvariantCulture, "{0:00}.{1:00}.{2}", birth.Day, birth.Month, birth.Year),
+                AutoPrint = autoprint,
+                InkSaver = inkSaver,
+                Birth = birth,
+                A4PagePngBase64 = new List<string>(),
+                ExportController = "VarshPhal",
+                ExportAction = "ExportPdf",
+                ExportTargetYear = targetYear
+            };
+            NirmalaHoroscopeReportFacade.AttachA4Pages(vm, report, 96);
+            return View("~/Views/Kundli/Print.cshtml", vm);
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public ActionResult ExportPdf(int targetYear = 0, bool inkSaver = false)
+        {
+            var birth = BirthDataSessionStore.Get(Session);
+            if (birth == null || birth.Year < 1900)
+                return Json(new { success = false, message = "Save birth data first." });
+
+            if (targetYear < 1900) targetYear = DateTime.Today.Year;
+
+            try
+            {
+                var result = Calculate(targetYear);
+                Session[SessionResultKey] = result;
+                var data = VarshPhalHoroscopeMapper.FromResult(birth, result);
+                var report = NirmalaHoroscopePdfRenderer.CreateReport(data, inkSaver);
+                var bytes = NirmalaHoroscopeReportFacade.ToPdf(report, 110);
+                var fileName = NirmalaHoroscopeReportFacade.SafeFileName("VarshPhal", birth.Name);
+                return File(bytes, "application/pdf", fileName);
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[VarshPhal.ExportPdf] " + ex);
+                return Json(new { success = false, message = "PDF failed." });
+            }
+        }
+
+        private VarshPhalResult Calculate(int targetYear)
+        {
+            var birth = BirthDataSessionStore.Get(Session);
+            var scriptPath = Server.MapPath("~/Scripts/Custom/kundli-reference-engine.js");
+            return new VarshPhalService(scriptPath).Calculate(birth, targetYear);
         }
 
         private void FillSession(VarshPhalViewModel model)

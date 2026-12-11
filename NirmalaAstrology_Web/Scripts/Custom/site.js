@@ -8,16 +8,16 @@
     'use strict';
 
     // ==================== PRELOADER ====================
-    $(window).on('load', function () {
-        setTimeout(function () {
-            $('#preloader').addClass('hidden');
-        }, 800);
+    function hidePreloader() {
+        $('#preloader').addClass('hidden').hide();
+        if (window.forceHideSpinner) window.forceHideSpinner();
+    }
+    $(window).on('load pageshow', function () {
+        setTimeout(hidePreloader, 200);
     });
-
-    // Fallback: hide preloader after 3 seconds even if load event doesn't fire
-    setTimeout(function () {
-        $('#preloader').addClass('hidden');
-    }, 3000);
+    // Fallback if load never fires (cached / bfcache / long assets)
+    setTimeout(hidePreloader, 2500);
+    if (document.readyState === 'complete') setTimeout(hidePreloader, 100);
 
     // ==================== INIT ON DOM READY ====================
     $(document).ready(function () {
@@ -562,24 +562,38 @@
     }
 
     function initGlobalLoading() {
-        $(window).on('pageshow hashchange', function () {
+        $(window).on('pageshow hashchange pagehide unload', function () {
+            forceHideSpinner();
+            hidePreloader();
+        });
+        document.addEventListener('visibilitychange', function () {
+            if (document.visibilityState === 'visible') forceHideSpinner();
+        });
+        // AJAX: never leave spinner stuck after place search / API calls
+        $(document).on('ajaxStop ajaxError', function () {
             forceHideSpinner();
         });
+
         $(document).on('click', 'a[href]', function (e) {
             var $a = $(this);
             var href = $a.attr('href') || '';
             if (e.isDefaultPrevented() || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.which === 2) return;
             if (href === '#' || href.indexOf('#') === 0 || href.indexOf('javascript:') === 0 || $a.attr('target') === '_blank' || $a.attr('download') !== undefined || $a.hasClass('dropdown-toggle') || $a.attr('data-bs-toggle')) return;
             if (href.indexOf('tel:') === 0 || href.indexOf('mailto:') === 0) return;
-            if ($a.data('no-spinner') || $a.hasClass('js-pdf-download')) return;
+            if ($a.data('no-spinner') || $a.hasClass('js-pdf-download') || $a.attr('data-no-spinner') === '1') return;
             if (isSamePageHashLink(this)) return;
             showSpinner('Loading…');
         });
         $(document).on('submit', 'form', function (e) {
             var $f = $(this);
             if (e.isDefaultPrevented()) return;
-            if ($f.valid && !$f.valid()) return;
-            if ($f.data('no-spinner') || $f.hasClass('js-pdf-download-form')) return;
+            if ($f.valid && typeof $f.valid === 'function' && !$f.valid()) {
+                forceHideSpinner();
+                return;
+            }
+            // File/PDF downloads keep the page open — do not stick the overlay
+            if ($f.data('no-spinner') || $f.hasClass('js-pdf-download-form') || $f.attr('data-no-spinner') === '1') return;
+            if (($f.attr('target') || '') === 'pdfDownloadFrame') return;
             showSpinner('Submitting…');
         });
     }
@@ -641,11 +655,16 @@
         $clone.css({ position: 'absolute', left: '-9999px' });
         $('body').append($clone);
         $clone.trigger('submit');
-        setTimeout(function () {
-            $clone.remove();
+        var done = false;
+        function finishPdf() {
+            if (done) return;
+            done = true;
+            try { $clone.remove(); } catch (ex) { }
             forceHideSpinner();
             if (refresh) window.location.reload();
-        }, 1800);
+        }
+        iframe.onload = function () { setTimeout(finishPdf, 200); };
+        setTimeout(finishPdf, 8000);
     }
 
     var pdfPrefetch = {};
@@ -752,25 +771,31 @@
     };
 
     // ==================== LOADING SPINNER ====================
+    var loaderSafetyTimer = null;
     window.showSpinner = function (message) {
         loaderDepth++;
         var $spinner = $('#globalSpinner');
         if ($spinner.length === 0) {
-            $('body').append('<div id="globalSpinner" class="spinner-overlay" role="status" aria-live="polite"><div class="spinner-panel"><div class="spinner-circle"></div><div class="spinner-message"></div></div></div>');
+            $('body').append('<div id="globalSpinner" class="spinner-overlay" role="status" aria-live="polite"><div class="spinner-panel"><div class="spinner-circle" aria-hidden="true"></div><div class="spinner-message"></div></div></div>');
             $spinner = $('#globalSpinner');
         }
-        $spinner.stop(true, true).show().find('.spinner-message').text(message || 'Loading…');
+        $spinner.stop(true, true).css('display', 'flex').show().find('.spinner-message').text(message || 'Loading…');
+        // Multi-user safety: never leave overlay forever (file download / stalled nav)
+        clearTimeout(loaderSafetyTimer);
+        loaderSafetyTimer = setTimeout(function () { forceHideSpinner(); }, 45000);
     };
 
     window.hideSpinner = function () {
         loaderDepth = Math.max(0, loaderDepth - 1);
         if (loaderDepth > 0) return;
-        $('#globalSpinner').stop(true, true).fadeOut(180, function () { $(this).remove(); });
+        clearTimeout(loaderSafetyTimer);
+        $('#globalSpinner').stop(true, true).fadeOut(160, function () { $(this).hide(); });
     };
 
     window.forceHideSpinner = function () {
         loaderDepth = 0;
-        $('#globalSpinner').stop(true, true).fadeOut(180, function () { $(this).remove(); });
+        clearTimeout(loaderSafetyTimer);
+        $('#globalSpinner').stop(true, true).hide();
     };
 
 })(jQuery);

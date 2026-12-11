@@ -63,12 +63,10 @@ CREATE TABLE IF NOT EXISTS tbl_admin_upload_batch (
 CREATE TABLE IF NOT EXISTS tbl_admin_upload_error (
   error_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   batch_id INT NOT NULL,
-  row_number INT NOT NULL,
+  `row_number` INT NOT NULL,
   error_reason VARCHAR(500) NOT NULL,
   raw_row_json TEXT NULL,
-  KEY ix_upload_err_batch (batch_id),
-  CONSTRAINT fk_upload_err_batch FOREIGN KEY (batch_id)
-    REFERENCES tbl_admin_upload_batch(batch_id) ON DELETE CASCADE
+  KEY ix_upload_err_batch (batch_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Desktop VB auth log

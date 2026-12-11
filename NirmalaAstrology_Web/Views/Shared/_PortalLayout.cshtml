@@ -61,12 +61,12 @@
     <link href="@Url.Content("~/Content/bootstrap.min.css")" rel="stylesheet" />
     <link href="@Url.Content("~/Content/vendor/bootstrap-icons/bootstrap-icons.min.css")" rel="stylesheet" />
     <link href="@Url.Content("~/Content/vendor/fontawesome/css/all.min.css")" rel="stylesheet" />
-    <link href="@Url.Content("~/Content/css/site.css")?v=3.4" rel="stylesheet" />
-    <link href="@Url.Content("~/Content/css/portal.css")?v=3.4" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/site.css")?v=3.5" rel="stylesheet" />
+    <link href="@Url.Content("~/Content/css/portal.css")?v=3.5" rel="stylesheet" />
     @RenderSection("styles", required: false)
 </head>
 <body class="portal-body">
-    <div id="preloader" style="display:none;"><div class="spinner-border text-danger" role="status"></div></div>
+    <div id="preloader" class="hidden" aria-hidden="true"><div class="spinner-panel"><div class="spinner-circle" aria-hidden="true"></div></div></div>
     <div id="toastContainer" class="toast-container position-fixed top-0 end-0 p-3" style="z-index: 1090;"></div>
 
     <div id="portalShell" class="portal-shell">
@@ -337,7 +337,7 @@
 
     <script src="@Url.Content("~/Scripts/jquery-3.7.0.min.js")"></script>
     <script src="@Url.Content("~/Scripts/bootstrap.bundle.min.js")"></script>
-    <script src="@Url.Content("~/Scripts/Custom/site.js")?v=3.0"></script>
+    <script src="@Url.Content("~/Scripts/Custom/site.js")?v=3.5"></script>
     <script src="@Url.Content("~/Scripts/Custom/portal-shell.js")?v=3.3"></script>
     <script>
         (function () {

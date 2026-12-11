@@ -42,6 +42,13 @@ namespace NirmalaAstrology_Web.Services
             session.Remove(PdfKey);
         }
 
+        /// <summary>Drop cached PDF bytes after download to keep multi-user session memory lean.</summary>
+        public static void ClearPdf(HttpSessionStateBase session)
+        {
+            if (session == null) return;
+            session.Remove(PdfKey);
+        }
+
         public sealed class CachedPdf
         {
             public byte[] Bytes { get; set; }

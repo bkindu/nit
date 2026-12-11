@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System.Configuration" />
+    <Reference Include="System.Web" />
+    <Reference Include="NirmalaAstrology_Web">
+      <HintPath>..\..\NirmalaAstrology_Web\bin\NirmalaAstrology_Web.dll</HintPath>
+    </Reference>
+    <Reference Include="Core.Calculations">
+      <HintPath>..\..\NirmalaAstrology_Web\bin\Core.Calculations.dll</HintPath>
+    </Reference>
+    <Reference Include="PanchangCore">
+      <HintPath>..\..\NirmalaAstrology_Web\bin\PanchangCore.dll</HintPath>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
+      <HintPath>..\..\NirmalaAstrology_Web\bin\Newtonsoft.Json.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="App.config">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+</Project>

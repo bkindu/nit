@@ -40,8 +40,22 @@ namespace NirmalaAstrology_Web.Services
 
         public MuhuratResult Calculate(DateTime date, double latitude, double longitude, double timezone, string placeLabel)
         {
-            var sunrise = AstroMath.ApproxSunEventHours(date, latitude, longitude, timezone, true);
-            var sunset = AstroMath.ApproxSunEventHours(date, latitude, longitude, timezone, false);
+            double sunrise;
+            double sunset;
+            double lat = CoreCalcAdapter.NormalizeCoordinateToDecimal(latitude);
+            double lon = CoreCalcAdapter.NormalizeCoordinateToDecimal(longitude);
+            double tz = CoreCalcAdapter.NormalizeTimeZoneToDecimal(timezone);
+            if (PanchangCoreHost.IsAvailable)
+            {
+                var p = PanchangCoreHost.Daily.Calculate(date.Date, lat, lon, tz, PanchangCoreHost.CreatePanchangOptions());
+                sunrise = (p.Sunrise - date.Date).TotalHours;
+                sunset = (p.Sunset - date.Date).TotalHours;
+            }
+            else
+            {
+                sunrise = AstroMath.ApproxSunEventHours(date, lat, lon, tz, true);
+                sunset = AstroMath.ApproxSunEventHours(date, lat, lon, tz, false);
+            }
             if (sunset <= sunrise) sunset = sunrise + 12.0;
 
             var iVaar = ((int)date.DayOfWeek) + 1; // Sun=1 … Sat=7

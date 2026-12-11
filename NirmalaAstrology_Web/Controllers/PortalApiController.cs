@@ -117,6 +117,16 @@ namespace NirmalaAstrology_Web.Controllers
 
             var ctx = CoreCalcAdapter.CreateContext(name, gender, dt, hour, minute, placeName, country, lat, lon, tz);
             AstronomyFunctions.Basic_Astronomy_Calc(ctx);
+            try
+            {
+                var chart = new NirmalaAstrology_Web.Services.KundliCalculator().CalculateKundli(
+                    dt.Day, dt.Month, dt.Year, hour, minute, lon, lat, tz);
+                NirmalaAstrology_Web.Services.PanchangCoreKundliMapper.ApplyToAstroContext(ctx, chart);
+            }
+            catch (Exception seedEx)
+            {
+                System.Diagnostics.Trace.WriteLine("[PortalApi.Kundli] PanchangCore seed: " + seedEx.Message);
+            }
             HoroscopeChartsModule.PlanetsLongAndKundli_Printing_Janam_Patri(ctx);
 
             var planets = new List<object>();
@@ -271,6 +281,20 @@ namespace NirmalaAstrology_Web.Controllers
             var ctxF = CoreCalcAdapter.CreateContext(girlName ?? "Bride", "Female", gDt, girlHour, girlMin, "India", "India", girlLat == 0 ? 28.6139 : girlLat, girlLon == 0 ? 77.2090 : girlLon, 5.5);
             AstronomyFunctions.Basic_Astronomy_Calc(ctxM);
             AstronomyFunctions.Basic_Astronomy_Calc(ctxF);
+            try
+            {
+                var calc = new NirmalaAstrology_Web.Services.KundliCalculator();
+                double bLat = boyLat == 0 ? 28.6139 : boyLat, bLon = boyLon == 0 ? 77.2090 : boyLon;
+                double gLat = girlLat == 0 ? 28.6139 : girlLat, gLon = girlLon == 0 ? 77.2090 : girlLon;
+                NirmalaAstrology_Web.Services.PanchangCoreKundliMapper.ApplyToAstroContext(ctxM,
+                    calc.CalculateKundli(bDt.Day, bDt.Month, bDt.Year, boyHour, boyMin, bLon, bLat, 5.5));
+                NirmalaAstrology_Web.Services.PanchangCoreKundliMapper.ApplyToAstroContext(ctxF,
+                    calc.CalculateKundli(gDt.Day, gDt.Month, gDt.Year, girlHour, girlMin, gLon, gLat, 5.5));
+            }
+            catch (Exception seedEx)
+            {
+                System.Diagnostics.Trace.WriteLine("[PortalApi.Match] PanchangCore seed: " + seedEx.Message);
+            }
             HoroscopeChartsModule.PlanetsLongAndKundli_Printing_Janam_Patri(ctxM);
             HoroscopeChartsModule.PlanetsLongAndKundli_Printing_Janam_Patri(ctxF);
 

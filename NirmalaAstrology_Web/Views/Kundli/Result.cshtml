@@ -1081,7 +1081,6 @@
                     data: $form.serialize(),
                     xhrFields: { responseType: 'blob' },
                     success: function (data, textStatus, xhr) {
-                        if (window.hideSpinner) window.hideSpinner();
                         var ctype = (xhr.getResponseHeader('Content-Type') || '').toLowerCase();
                         if (ctype.indexOf('application/pdf') >= 0) {
                             var blob = data;
@@ -1115,9 +1114,12 @@
                         reader.readAsText(data);
                     },
                     error: function () {
-                        if (window.hideSpinner) window.hideSpinner();
                         status.text('Export failed. Opening print view…');
                         window.open('@Url.Action("Print", "Kundli", new { autoprint = true })', '_blank', 'noopener');
+                    },
+                    complete: function () {
+                        if (window.forceHideSpinner) window.forceHideSpinner();
+                        else if (window.hideSpinner) window.hideSpinner();
                     }
                 });
             });

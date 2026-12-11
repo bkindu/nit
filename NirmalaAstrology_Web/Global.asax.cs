@@ -26,6 +26,14 @@ namespace NirmalaAstrology_Web
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[AdminPanel bootstrap] " + ex.Message); }
             try { new PlaceRepository().NormalizePlaceNames(); }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Place normalize] " + ex.Message); }
+            try
+            {
+                bool ok = PanchangCoreHost.WarmUp();
+                System.Diagnostics.Trace.WriteLine(ok
+                    ? "[PanchangCore] WarmUp OK: " + PanchangCoreHost.EphemerisPath
+                    : "[PanchangCore] WarmUp FAILED: " + PanchangCoreHost.LastError);
+            }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[PanchangCore] WarmUp exception: " + ex); }
         }
 
         protected void Application_PostAuthenticateRequest(object sender, EventArgs e)

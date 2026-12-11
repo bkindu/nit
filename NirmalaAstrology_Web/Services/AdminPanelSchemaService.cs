@@ -12,24 +12,27 @@ namespace NirmalaAstrology_Web.Services
     {
         public void EnsureSchema()
         {
-            try
+            // Each step isolated — one missing base table must not skip chart summary / remedies.
+            using (var db = new DatabaseHelper())
             {
-                using (var db = new DatabaseHelper())
-                {
-                    EnsurePlaceColumns(db);
-                    EnsureUserLicenceColumns(db);
-                    EnsureArticleColumns(db);
-                    EnsureMantraColumns(db);
-                    EnsureRemedyTable(db);
-                    EnsureUploadTables(db);
-                    EnsureDesktopAuthLog(db);
-                    EnsureEmailLog(db);
-                    EnsureChartSummary(db);
-                }
+                RunStep("PlaceColumns", () => EnsurePlaceColumns(db));
+                RunStep("UserLicenceColumns", () => EnsureUserLicenceColumns(db));
+                RunStep("ArticleColumns", () => EnsureArticleColumns(db));
+                RunStep("MantraColumns", () => EnsureMantraColumns(db));
+                RunStep("RemedyTable", () => EnsureRemedyTable(db));
+                RunStep("UploadTables", () => EnsureUploadTables(db));
+                RunStep("DesktopAuthLog", () => EnsureDesktopAuthLog(db));
+                RunStep("EmailLog", () => EnsureEmailLog(db));
+                RunStep("ChartSummary", () => EnsureChartSummary(db));
             }
+        }
+
+        private static void RunStep(string name, Action action)
+        {
+            try { action(); }
             catch (Exception ex)
             {
-                Trace.TraceError("AdminPanelSchemaService.EnsureSchema failed: " + ex);
+                Trace.TraceError("AdminPanelSchemaService." + name + " failed: " + ex.Message);
             }
         }
 
@@ -103,7 +106,7 @@ namespace NirmalaAstrology_Web.Services
             db.ExecuteNonQuery(@"CREATE TABLE IF NOT EXISTS tbl_admin_upload_error (
   error_id INT NOT NULL AUTO_INCREMENT PRIMARY KEY,
   batch_id INT NOT NULL,
-  row_number INT NOT NULL,
+  `row_number` INT NOT NULL,
   error_reason VARCHAR(500) NOT NULL,
   raw_row_json TEXT NULL,
   KEY ix_upload_err_batch (batch_id)

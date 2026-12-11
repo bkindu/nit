@@ -55,12 +55,17 @@ namespace NirmalaAstrology_Web.Controllers
 
                 var cached = KundliWorkflowCache.GetPdf(Session);
                 if (cached != null && cached.Bytes != null && cached.Bytes.Length > 0)
-                    return File(cached.Bytes, "application/pdf", cached.FileName);
+                {
+                    var hitName = cached.FileName;
+                    var hitBytes = cached.Bytes;
+                    KundliWorkflowCache.ClearPdf(Session);
+                    return File(hitBytes, "application/pdf", hitName);
+                }
 
-                var doc = new PublicLimitedReportBuilder().BuildKundliTwoPage(birth, workflow);
-                var bytes = new LetterheadPdfReportRenderer(Server.MapPath("~/Images/Indu_Visiting_LetterHead.png")).Render(doc);
-                KundliWorkflowCache.StorePdf(Session, bytes, doc.SuggestedFileName);
-                return File(bytes, "application/pdf", doc.SuggestedFileName);
+                var report = NirmalaHoroscopeReportFacade.BuildReport(birth, workflow, inkSaver: false);
+                var bytes = NirmalaHoroscopeReportFacade.ToPdf(report, 110);
+                var fileName = NirmalaHoroscopeReportFacade.SafeFileName(birth);
+                return File(bytes, "application/pdf", fileName);
             }
             catch (Exception ex)
             {
@@ -151,18 +156,18 @@ namespace NirmalaAstrology_Web.Controllers
                     Longitude = birth.Longitude,
                     TimezoneOffset = tz
                 });
-                var doc = new PublicLimitedReportBuilder().BuildKundliTwoPage(birth, workflow);
-                var letterhead = Server.MapPath("~/Images/Indu_Visiting_LetterHead.png");
-                var bytes = new LetterheadPdfReportRenderer(letterhead).Render(doc);
+                var report = NirmalaHoroscopeReportFacade.BuildReport(birth, workflow, inkSaver: false);
+                var bytes = NirmalaHoroscopeReportFacade.ToPdf(report, 110);
+                var fileName = NirmalaHoroscopeReportFacade.SafeFileName(birth);
 
                 if (string.Equals(mode, "preview", StringComparison.OrdinalIgnoreCase))
                 {
                     ViewBag.PdfBase64 = Convert.ToBase64String(bytes);
-                    ViewBag.FileName = doc.SuggestedFileName;
+                    ViewBag.FileName = fileName;
                     return View("BasicHoroscopePreview");
                 }
 
-                return File(bytes, "application/pdf", doc.SuggestedFileName);
+                return File(bytes, "application/pdf", fileName);
             }
             catch (Exception ex)
             {

@@ -13,6 +13,37 @@ namespace NirmalaAstrology_Web.Controllers
         private readonly PanchangCacheService _cache = new PanchangCacheService();
         private readonly MonthlyPanchangService _monthly = new MonthlyPanchangService();
 
+        /// <summary>Diagnostic: /Panchang/EngineStatus — confirms PanchangCore + ephemeris path.</summary>
+        [HttpGet]
+        public ActionResult EngineStatus()
+        {
+            bool ok = PanchangCoreHost.IsAvailable;
+            string sample = null;
+            if (ok)
+            {
+                try
+                {
+                    var r = PanchangCoreHost.Daily.Calculate(DateTime.Today, 28.6139, 77.2090, 5.5, PanchangCoreHost.CreatePanchangOptions());
+                    sample = string.Format(CultureInfo.InvariantCulture,
+                        "Delhi today sunrise={0:HH:mm} tithi={1}", r.Sunrise, r.Tithi != null ? r.Tithi.Name : "?");
+                }
+                catch (Exception ex)
+                {
+                    ok = false;
+                    sample = ex.Message;
+                }
+            }
+            return Json(new
+            {
+                success = ok,
+                engine = ok ? "PanchangCore (JPL DE)" : "unavailable",
+                ephemerisPath = PanchangCoreHost.EphemerisPath,
+                error = PanchangCoreHost.LastError,
+                sample = sample,
+                dll = typeof(PanchangCore.PanchangCalculator).Assembly.Location
+            }, JsonRequestBehavior.AllowGet);
+        }
+
         /// <summary>
         /// /Panchang?date=2026-12-01&amp;lat=30.4745&amp;lon=74.5164&amp;tz=5.5[&amp;format=json]
         /// Location order: query lat/lon -> user ki chuni location (cookie) -> Muktsar default.
@@ -98,7 +129,13 @@ namespace NirmalaAstrology_Web.Controllers
                 lock (swiss)
                 {
                     PanchangService.RefreshNow(swiss, DateTime.UtcNow);
-                    json = JsonConvert.SerializeObject(new { success = true, message = string.Empty, engine = "VedicPanchang", data = swiss }, settings);
+                    json = JsonConvert.SerializeObject(new
+                    {
+                        success = true,
+                        message = string.Empty,
+                        engine = string.IsNullOrEmpty(swiss.Engine) ? "PanchangCore" : swiss.Engine,
+                        data = swiss
+                    }, settings);
                 }
             }
             else

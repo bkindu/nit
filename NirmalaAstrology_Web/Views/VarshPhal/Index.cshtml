@@ -37,6 +37,14 @@ else
 @if (Model.Result != null)
 {
     var r = Model.Result;
+    <div class="d-flex flex-wrap gap-2 mt-3 mb-2">
+        <a class="btn btn-gold" target="_blank" href="@Url.Action("Print", "VarshPhal", new { targetYear = r.TargetYear })">Print A4</a>
+        <form method="post" action="@Url.Action("ExportPdf", "VarshPhal")" class="d-inline js-pdf-download-form" data-no-spinner="1">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="targetYear" value="@r.TargetYear" />
+            <button type="submit" class="btn btn-outline-gold" name="mode" value="download">Download PDF</button>
+        </form>
+    </div>
     <section class="glass-card p-4 mt-4">
         <h2 class="h4 text-gold">@r.NativeName · age year @r.AgeYearLabel (@r.TargetYear)</h2>
         <p class="text-light-muted mb-1">Completed years at Jan 1: @r.CompletedYears</p>

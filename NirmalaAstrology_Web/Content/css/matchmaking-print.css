@@ -2,25 +2,27 @@
 @import url('https://fonts.googleapis.com/css2?family=Noto+Sans:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap');
 
 :root {
-  --print-ink: #222;
-  --print-accent: #7a2d16;
-  --print-border: #9b6c42;
-  --print-bg: #fffef8;
-  --print-soft: rgba(255, 248, 223, 0.85);
+  --print-ink: #222B3A;
+  --print-accent: #7D0A0F;
+  --print-brand: #9E0005;
+  --print-gold: #E3A900;
+  --print-border: #DDE3EC;
+  --print-bg: #ffffff;
+  --print-soft: #F3F5F9;
 }
 
 @page {
   size: A4 portrait;
-  margin: 10mm;
+  margin: 12mm 14mm 16mm 14mm;
   @top-center {
     content: "Nirmala Astrology — Match Making";
     font-size: 8pt;
-    color: #555;
+    color: #7D0A0F;
   }
   @bottom-center {
     content: "Page " counter(page) " of " counter(pages);
     font-size: 8pt;
-    color: #555;
+    color: #9E0005;
   }
 }
 

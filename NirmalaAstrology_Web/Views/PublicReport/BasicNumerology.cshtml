@@ -14,7 +14,7 @@
             <div class="mb-3 p-3" style="background:#FFF8E7;border:1px solid #E8D9CF;border-radius:8px;">
                 <strong class="text-success">No payment required</strong>
             </div>
-            @using (Html.BeginForm("BasicNumerology", "PublicReport", FormMethod.Post))
+            @using (Html.BeginForm("BasicNumerology", "PublicReport", FormMethod.Post, new { @class = "js-pdf-download-form", data_no_spinner = "1" }))
             {
                 @Html.AntiForgeryToken()
                 @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })

@@ -1,0 +1,2 @@
+2026-12-09T07:28:40 initAttempted=True
+OK path=E:\NirmalaAstrology\NirmalaAstrology_Web\App_Data\ephe\de421.bsp

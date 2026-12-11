@@ -302,7 +302,7 @@
     <Compile Include="Services\MatchMakingNarrativeBuilder.cs" />
     <Compile Include="Services\MatchMakingSectionCatalog.cs" />
     <Compile Include="Services\AstroMath.cs" />
-    <Compile Include="Services\Earth_Sun.cs" />
+    <!-- Earth_Sun.cs (VSOP87 Kepler tables) retired — planetary positions now from PanchangCore / JPL DE -->
     <Compile Include="Services\BhavaSpastaService.cs" />
     <Compile Include="Services\VimshottariDashaService.cs" />
     <Compile Include="Services\DashaPrintFormatter.cs" />
@@ -322,6 +322,15 @@
     <Compile Include="Services\Reports\LetterheadPdfReportRenderer.cs" />
     <Compile Include="Services\Reports\NorthIndianKundliChartRenderer.cs" />
     <Compile Include="Services\Reports\PublicLimitedReportBuilder.cs" />
+    <Compile Include="Services\Reports\NirmalaHoroscope\Models.cs" />
+    <Compile Include="Services\Reports\NirmalaHoroscope\Theme.cs" />
+    <Compile Include="Services\Reports\NirmalaHoroscope\Blocks.cs" />
+    <Compile Include="Services\Reports\NirmalaHoroscope\Report.cs" />
+    <Compile Include="Services\Reports\HoroscopeDataMapper.cs" />
+    <Compile Include="Services\Reports\LalKitabHoroscopeMapper.cs" />
+    <Compile Include="Services\Reports\VarshPhalHoroscopeMapper.cs" />
+    <Compile Include="Services\Reports\NirmalaHoroscopePdfRenderer.cs" />
+    <Compile Include="Services\Reports\NirmalaHoroscopeReportFacade.cs" />
     <Compile Include="Services\VivahMuhurtaService.cs" />
     <Compile Include="Services\GocharPhalService.cs" />
     <Compile Include="Services\KundliFormatter.cs" />
@@ -338,6 +347,9 @@
     <Compile Include="Filters\UsageRateLimitAttribute.cs" />
     <Compile Include="Services\CoreCalcAdapter.cs" />
     <Compile Include="Services\PanchangCacheService.cs" />
+    <Compile Include="Services\PanchangCoreHost.cs" />
+    <Compile Include="Services\PanchangCoreKundliMapper.cs" />
+    <Compile Include="Services\PanchangCoreToSwissAdapter.cs" />
     <Compile Include="Services\MonthlyPanchangService.cs" />
     <Compile Include="Services\SwissEphemerisHost.cs" />
     <Compile Include="Services\SwissPanchangAdapter.cs" />
@@ -465,6 +477,7 @@
     <Content Include="Content\css\letterhead-print.css" />
     <Content Include="Content\css\kundli-wysiwyg-print.css" />
     <Content Include="Content\css\kundli-print-report.css" />
+    <Content Include="Content\css\nirmala-horoscope-a4.css" />
     <Content Include="Content\vendor\bootstrap-icons\bootstrap-icons.min.css" />
     <Content Include="Content\vendor\bootstrap-icons\fonts\bootstrap-icons.woff" />
     <Content Include="Content\vendor\bootstrap-icons\fonts\bootstrap-icons.woff2" />
@@ -572,6 +585,24 @@
       <Project>{7D6FE65F-71B7-49CA-9C94-EF14405E9CF4}</Project>
       <Name>Core.Calculations</Name>
     </ProjectReference>
+  </ItemGroup>
+  <ItemGroup Condition="Exists('..\PanchangCore\PanchangCore.csproj')">
+    <ProjectReference Include="..\PanchangCore\PanchangCore.csproj">
+      <Project>{5C1E8D44-2B7A-4F63-A0D9-7E3B6C915F02}</Project>
+      <Name>PanchangCore</Name>
+      <Private>True</Private>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('..\PanchangCore\PanchangCore.csproj')">
+    <Reference Include="PanchangCore">
+      <HintPath>..\PanchangCore\bin\Debug\PanchangCore.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="App_Data\ephe\de421.bsp">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
   </ItemGroup>
   <ItemGroup Condition="!Exists('..\Core.Calculations\Core.Calculations.csproj')">
     <Reference Include="Core.Calculations">

@@ -94,12 +94,27 @@ namespace NirmalaAstrology_Web.Services
             List<PanchangEvent> list;
             try
             {
-                list = PanchangEvents.Between(from, toExclusive, tz);
+                if (PanchangCoreHost.IsAvailable)
+                {
+                    var raw = PanchangCoreHost.Planets.Events(from, toExclusive, tz);
+                    list = PanchangCoreToSwissAdapter.ToEvents(raw);
+                }
+                else
+                {
+                    list = PanchangEvents.Between(from, toExclusive, tz);
+                }
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.WriteLine("[PanchangEvents] " + ex.Message);
-                return new List<PanchangEvent>();
+                try
+                {
+                    list = PanchangEvents.Between(from, toExclusive, tz);
+                }
+                catch
+                {
+                    return new List<PanchangEvent>();
+                }
             }
             if (cache != null)
                 cache.Insert(key, list, null, DateTime.UtcNow.Add(EventCacheDuration), Cache.NoSlidingExpiration);

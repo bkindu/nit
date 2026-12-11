@@ -1,0 +1,102 @@
+/* A4 NirmalaHoroscope print / preview */
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: #5a6070;
+  font-family: "Segoe UI", Tahoma, sans-serif;
+}
+
+.nh-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  padding: 0.65rem 1rem;
+  background: #7D0A0F;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,.25);
+}
+
+.nh-toolbar .btn {
+  border: 0;
+  border-radius: 6px;
+  padding: 0.4rem 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  background: #FFCC00;
+  color: #7D0A0F;
+}
+
+.nh-toolbar .btn-ghost {
+  background: transparent;
+  color: #fff;
+  border: 1px solid rgba(255,255,255,.45);
+}
+
+.nh-toolbar .meta {
+  margin-left: auto;
+  font-size: 0.85rem;
+  opacity: .9;
+}
+
+.nh-stage {
+  padding: 1.25rem 0 2.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.nh-a4-page {
+  width: 210mm;
+  height: 297mm;
+  background: #fff;
+  box-shadow: 0 8px 28px rgba(0,0,0,.35);
+  overflow: hidden;
+  page-break-after: always;
+  break-after: page;
+}
+
+.nh-a4-page img {
+  width: 210mm;
+  height: 297mm;
+  display: block;
+  object-fit: fill;
+}
+
+.nh-empty {
+  max-width: 480px;
+  margin: 3rem auto;
+  padding: 1.5rem;
+  background: #fff;
+  border-radius: 12px;
+  color: #222;
+  text-align: center;
+}
+
+@media print {
+  html, body {
+    background: #fff !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .nh-stage {
+    padding: 0;
+    gap: 0;
+  }
+  .nh-a4-page {
+    box-shadow: none;
+    margin: 0;
+    width: 210mm;
+    height: 297mm;
+  }
+}

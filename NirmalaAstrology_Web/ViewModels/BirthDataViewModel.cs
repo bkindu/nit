@@ -67,7 +67,8 @@ namespace NirmalaAstrology_Web.ViewModels
         {
             Gender = "M";
             Language = "en";
-            ReportChoice = "DETAILED";
+            Name = "Native";
+            ReportChoice = "PRASHAN";
             ApplyNowClock(DateTime.Now);
             // Patiala fallback until portal location / GPS fills the form
             PlaceName = "PATIALA";
