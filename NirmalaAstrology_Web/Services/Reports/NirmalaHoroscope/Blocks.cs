@@ -53,7 +53,7 @@ namespace NirmalaHoroscope
             T.FillRR(g, T.Gold, new RectangleF(r.X, r.Y + 20, 5, 78), 2);
             T.Text(g, "J A N A M   K U N D A L I   R E P O R T", T.F(7, true), T.Eco ? ColorTranslator.FromHtml("#B07C1A") : T.Gold, new RectangleF(r.X + 24, r.Y + 10, 400, 16));
             T.Text(g, d.Name, T.F(20, true), fg, new RectangleF(r.X + 24, r.Y + 26, 450, 36));
-            string sub = d.Gender + "  \u2022  " + d.BirthDateTime.ToString("dd MMM yyyy, hh:mm tt", System.Globalization.CultureInfo.InvariantCulture)
+            string sub = d.Gender + "  \u2022  " + d.BirthDateTime.ToString("dd MMM yyyy, hh:mm:ss tt", System.Globalization.CultureInfo.InvariantCulture)
                        + "  \u2022  " + d.BirthPlace;
             T.Text(g, sub, T.F(8.5f, false), fg2, new RectangleF(r.X + 24, r.Y + 66, 460, 18));
             T.Text(g, d.Latitude + "   " + d.Longitude, T.F(7.5f, false), T.Eco ? T.Muted : T.Alpha(Color.White, 150), new RectangleF(r.X + 24, r.Y + 86, 460, 16));

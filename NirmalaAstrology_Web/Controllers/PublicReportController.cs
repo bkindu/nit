@@ -46,6 +46,7 @@ namespace NirmalaAstrology_Web.Controllers
                             Year = birth.Year,
                             Hour = birth.Hours,
                             Minute = birth.Minutes,
+                            Second = birth.Seconds,
                             Latitude = birth.Latitude,
                             Longitude = birth.Longitude,
                             TimezoneOffset = tz
@@ -152,6 +153,7 @@ namespace NirmalaAstrology_Web.Controllers
                     Year = birth.Year,
                     Hour = birth.Hours,
                     Minute = birth.Minutes,
+                    Second = birth.Seconds,
                     Latitude = birth.Latitude,
                     Longitude = birth.Longitude,
                     TimezoneOffset = tz

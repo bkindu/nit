@@ -80,7 +80,7 @@ namespace NirmalaAstrology_Web.Controllers
         // POST: Home/CalculateKundli (AJAX endpoint - calculates Kundli from birth data)
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public JsonResult CalculateKundli(int day, int month, int year, int hours, int minutes, double latitude, double longitude, double timezone = 5.30)
+        public JsonResult CalculateKundli(int day, int month, int year, int hours, int minutes, double latitude, double longitude, double timezone = 5.30, int seconds = 0)
         {
             try
             {
@@ -93,7 +93,9 @@ namespace NirmalaAstrology_Web.Controllers
                 if (existingBirthData == null)
                     existingBirthData = new BirthDataSessionModel();
                 existingBirthData.Day = day; existingBirthData.Month = month; existingBirthData.Year = year;
-                existingBirthData.Hours = hours; existingBirthData.Minutes = minutes;
+                if (seconds < 0) { seconds = 0; }
+                if (seconds > 59) { seconds = 59; }
+                existingBirthData.Hours = hours; existingBirthData.Minutes = minutes; existingBirthData.Seconds = seconds;
                 existingBirthData.Latitude = latitude; existingBirthData.Longitude = longitude; existingBirthData.Timezone = timezone;
                 if (!isAdmin) existingBirthData.ReportChoice = "OPT_KUNDLI";
                 else if (string.IsNullOrWhiteSpace(existingBirthData.ReportChoice)) existingBirthData.ReportChoice = "DETAILED";
@@ -108,6 +110,7 @@ namespace NirmalaAstrology_Web.Controllers
                     Year = year,
                     Hour = hours,
                     Minute = minutes,
+                    Second = seconds,
                     Longitude = longitude,
                     Latitude = latitude,
                     TimezoneOffset = timezone

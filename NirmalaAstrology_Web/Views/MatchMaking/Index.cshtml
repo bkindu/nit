@@ -15,7 +15,7 @@
 {
     @Html.AntiForgeryToken()
     @Html.ValidationSummary(true, "", new { @class = "text-danger mb-3" })
-    <div class="row g-4">
+    <div class="row g-3">
         @{
             var maleData = new ViewDataDictionary(ViewData) { TemplateInfo = new System.Web.Mvc.TemplateInfo { HtmlFieldPrefix = "Male" } };
             maleData["Title"] = "Boy / वर";
@@ -52,7 +52,7 @@
 
 @if (Model.Result != null)
 {
-    <section class="glass-card p-4 mt-4" id="matchReport">
+    <section class="glass-card p-3 mt-3" id="matchReport">
         <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
             <h2 class="h4 text-gold mb-0">Ashtakoot result</h2>
             <div>
@@ -181,7 +181,6 @@
     .match-chart-shell { background:#FFFEF5;border:2px solid #D2691E;border-radius:8px;padding:8px; }
     .match-chart-shell .kundli-chart-host { min-height: 320px; }
     .match-chart-shell .kundli-svg { display:block;width:100%;height:auto;aspect-ratio:1/1; }
-    .match-narrative { font-family: 'Noto Sans', 'Noto Sans Devanagari', monospace; white-space: pre-wrap; font-size: 0.9rem; }
-    .match-narrative-line { margin: 0; }
+    .match-narrative, .match-narrative-line { white-space: normal; }
 </style>
 }

@@ -44,9 +44,9 @@ namespace NirmalaAstrology_Web.Services
             var calc = new KundliCalculator();
             var birthChart = calc.CalculateKundli(
                 birth.Day, birth.Month, birth.Year, birth.Hours, birth.Minutes,
-                birth.Longitude, birth.Latitude, birth.Timezone);
+                birth.Longitude, birth.Latitude, birth.Timezone, birth.Seconds);
 
-            var birthLocal = AstroMath.FnDg(birth.Hours + birth.Minutes / 100.0);
+            var birthLocal = AstroMath.FnDg(birth.Hours + birth.Minutes / 100.0) + birth.Seconds / 3600.0;
             var dJdfBirth = AstroMath.Dt2Jdf(new DateTime(birth.Year, birth.Month, birth.Day), birthLocal, birth.Timezone);
 
             var yearStart = AstroMath.Dt2Jdf(new DateTime(targetYear, 1, 1), 0.0, birth.Timezone);
@@ -56,9 +56,10 @@ namespace NirmalaAstrology_Web.Services
             var dJdfVarsh = completed * 365.2563628 + dJdfBirth;
             int vDay, vMonth, vYear, vHour, vMinute;
             LocalFromJdf(dJdfVarsh, birth.Timezone, out vDay, out vMonth, out vYear, out vHour, out vMinute);
+            double varshLocalHours = AstroMath.FnR(24.0 * AstroMath.FnFr(dJdfVarsh) + birth.Timezone, 24.0);
 
-            var varshChart = calc.CalculateKundli(
-                vDay, vMonth, vYear, vHour, vMinute,
+            var varshChart = calc.CalculateAtLocalHours(
+                vDay, vMonth, vYear, varshLocalHours,
                 birth.Longitude, birth.Latitude, birth.Timezone);
 
             var birthLagnaSign = AstroMath.FnTgr(birthChart.Lagna / 30.0) + 1;
@@ -89,7 +90,7 @@ namespace NirmalaAstrology_Web.Services
                 CompletedYears = completed,
                 AgeYearLabel = completed + 1,
                 ParveshDateText = string.Format(CultureInfo.InvariantCulture, "{0:00}.{1:00}.{2:0000}", vDay, vMonth, vYear),
-                ParveshTimeText = string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", vHour, vMinute),
+                ParveshTimeText = FormatClock(varshLocalHours),
                 MunthaSign = muntha,
                 MunthaSignName = Rashis[muntha],
                 BirthNakshatra = Nakshatras[birthNak],
@@ -179,6 +180,27 @@ namespace NirmalaAstrology_Web.Services
                 Longitude = value,
                 Rakv = AstroMath.FormatRakv(value)
             });
+        }
+
+        private static string FormatClock(double localHours)
+        {
+            localHours = AstroMath.FnR(localHours, 24.0);
+            int hour = (int)Math.Floor(localHours + 1e-9);
+            double minExact = (localHours - hour) * 60.0;
+            int minute = (int)Math.Floor(minExact + 1e-9);
+            int second = (int)Math.Floor((minExact - minute) * 60.0 + 0.5);
+            if (second >= 60)
+            {
+                second = 0;
+                minute++;
+            }
+            if (minute >= 60)
+            {
+                minute = 0;
+                hour++;
+            }
+            if (hour >= 24) { hour -= 24; }
+            return string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}", hour, minute, second);
         }
 
         private static void LocalFromJdf(double dJdf, double tz, out int day, out int month, out int year, out int hour, out int minute)

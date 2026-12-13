@@ -254,6 +254,7 @@ VALUES
                 new object[] { "vastu", null, "Core", "Vastu Shastra", "वास्तु शास्त्र", "bi-bounding-box-circles", "/Vastu", 8, "Public", 0 },
                 new object[] { "mantras", null, "Core", "Mantras", "मंत्र संग्रह", "bi-music-note-beamed", "/Mantras", 9, "Public", 0 },
                 new object[] { "articles", null, "Core", "Articles & Blog", "लेख और ब्लॉग", "bi-journal-richtext", "/Articles", 10, "Public", 0 },
+                new object[] { "book_appointment", null, "Core", "Appointment", "अपॉइंटमेंट", "bi-calendar-check-fill", "/Appointment", 11, "Public", 0 },
 
                 // Desktop Jyotish Suite — single Kundli Generation entry (options on Birth Data form)
                 new object[] { "kundli_gen", null, "Desktop", "Kundli Generation", "कुंडली निर्माण", "bi-stars", "/BirthData", 20, "Admin", 1 },
@@ -318,6 +319,10 @@ VALUES (@Key, @Parent, @Group, @En, @Hi, @Icon, @Url, @Sort, @Tier, @Desk, 1)";
 VALUES ('kundli_gen', NULL, 'Desktop', 'Kundli Generation', 'कुंडली निर्माण', 'bi-stars', '/BirthData', 20, 'Admin', 1, 1)");
                 db.ExecuteNonQuery(@"UPDATE tbl_menu SET is_enabled=0 WHERE menu_key IN ('prashan','medium','detailed','lal','varsh')");
                 db.ExecuteNonQuery(@"UPDATE tbl_menu SET route_url='/BirthData', sort_order=20, is_enabled=1, title_en='Kundli Generation', title_hi='कुंडली निर्माण', icon_class='bi-stars' WHERE menu_key='kundli_gen'");
+                db.ExecuteNonQuery(@"INSERT IGNORE INTO tbl_menu
+  (menu_key, parent_key, menu_group, title_en, title_hi, icon_class, route_url, sort_order, min_tier, is_desktop_module, is_enabled)
+VALUES ('book_appointment', NULL, 'Core', 'Appointment', 'अपॉइंटमेंट', 'bi-calendar-check-fill', '/Appointment', 11, 'Public', 0, 1)");
+                db.ExecuteNonQuery(@"UPDATE tbl_menu SET menu_group='Core', min_tier='Public', is_enabled=1, route_url='/Appointment', title_en='Appointment', title_hi='अपॉइंटमेंट', icon_class='bi-calendar-check-fill', sort_order=11 WHERE menu_key='book_appointment'");
             }
             catch { }
         }

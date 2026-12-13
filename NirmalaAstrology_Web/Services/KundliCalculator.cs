@@ -3,10 +3,10 @@ using System;
 namespace NirmalaAstrology_Web.Services
 {
     /// <summary>
-    /// Kundli facade — planetary positions from PanchangCore (JPL DE + Lahiri).
+    /// Kundli facade — planetary positions from VedicEphem (JPL DE421, Astrolog 32 Lahiri apparent).
     /// Public signatures preserved for MatchMaking, workflow, Gochar, Varsh, Lal Kitab, etc.
     /// Timezone is atlas HH.MM packed (5.30 = 5h30m) or decimal hours (5.5).
-    /// Sample: CalculateKundli(8, 2, 1981, 7, 47, 76.3869, 30.3398, 5.30)
+    /// Sample: CalculateKundli(8, 2, 1981, 7, 47, 76.41667, 30.3255, 5.5)
     /// </summary>
     public class KundliCalculator
     {
@@ -15,10 +15,9 @@ namespace NirmalaAstrology_Web.Services
         /// </summary>
         public KundliResult CalculateKundli(
             int day, int month, int year, int hour, int minute,
-            double longitude, double latitude, double timezoneOffset = 5.30)
+            double longitude, double latitude, double timezoneOffset = 5.30, int second = 0)
         {
-            double localHours = hour + minute / 60.0;
-            return PanchangCoreKundliMapper.Calculate(day, month, year, localHours, longitude, latitude, timezoneOffset);
+            return EphemerisService.CalculateKundli(day, month, year, hour, minute, longitude, latitude, timezoneOffset, second);
         }
 
         /// <summary>Legacy alias of <see cref="CalculateKundli"/>.</summary>
@@ -34,7 +33,7 @@ namespace NirmalaAstrology_Web.Services
             int day, int month, int year, double localHours,
             double longitude, double latitude, double timezoneOffset = 5.30)
         {
-            return PanchangCoreKundliMapper.Calculate(day, month, year, localHours, longitude, latitude, timezoneOffset);
+            return EphemerisService.CalculateAtLocalHours(day, month, year, localHours, longitude, latitude, timezoneOffset);
         }
     }
 }

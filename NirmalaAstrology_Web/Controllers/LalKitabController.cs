@@ -135,9 +135,9 @@ namespace NirmalaAstrology_Web.Controllers
             model.HasBirthSession = true;
             model.NativeName = birth.Name;
             model.BirthSummary = string.Format(CultureInfo.InvariantCulture,
-                "{0} · {1:00}.{2:00}.{3} {4:00}:{5:00} · {6}",
+                "{0} · {1:00}.{2:00}.{3} {4:00}:{5:00}:{6:00} · {7}",
                 birth.Name ?? "Native", birth.Day, birth.Month, birth.Year,
-                birth.Hours, birth.Minutes, birth.Place ?? "");
+                birth.Hours, birth.Minutes, birth.Seconds, birth.Place ?? "");
             if (model.AgeYear < 1)
                 model.AgeYear = Math.Max(1, Math.Min(110, DateTime.Today.Year - birth.Year));
             if (string.IsNullOrWhiteSpace(model.RemedyMode))

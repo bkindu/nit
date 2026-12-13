@@ -47,7 +47,7 @@ namespace NirmalaAstrology_Web.Services
             var calc = new KundliCalculator();
             var chart = calc.CalculateKundli(
                 birth.Day, birth.Month, birth.Year, birth.Hours, birth.Minutes,
-                birth.Longitude, birth.Latitude, birth.Timezone);
+                birth.Longitude, birth.Latitude, birth.Timezone, birth.Seconds);
 
             var dPlt = new double[11];
             dPlt[1] = chart.Lagna;
@@ -85,8 +85,8 @@ namespace NirmalaAstrology_Web.Services
             var result = new LalKitabResult
             {
                 NativeName = birth.Name ?? "Native",
-                BirthSummary = string.Format("{0:00}.{1:00}.{2} {3:00}:{4:00} · {5}",
-                    birth.Day, birth.Month, birth.Year, birth.Hours, birth.Minutes, birth.Place ?? ""),
+                BirthSummary = string.Format("{0:00}.{1:00}.{2} {3:00}:{4:00}:{5:00} · {6}",
+                    birth.Day, birth.Month, birth.Year, birth.Hours, birth.Minutes, birth.Seconds, birth.Place ?? ""),
                 AgeYear = ageYear,
                 RemedyMode = useJanam ? "Janam" : "Varsh",
                 LagnaSign = lagna,

@@ -137,11 +137,6 @@ namespace NirmalaAstrology_Web.Services
 
         public static PcKundliOpts CreateKundliOptions()
         {
-            string preset = ConfigurationManager.AppSettings["KundliPreset"];
-            if (string.Equals(preset, "JHora", StringComparison.OrdinalIgnoreCase))
-            {
-                return PcKundliOpts.JHora();
-            }
             return PcKundliOpts.Swiss();
         }
 

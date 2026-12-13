@@ -15,15 +15,19 @@
                 <label class="form-label">Date of Birth</label>
                 @Html.TextBoxFor(m => m.DateOfBirth, "{0:yyyy-MM-dd}", new { @class = "form-control glass-input", type = "date" })
             </div>
-            <div class="col-4">
+            <div class="col-3">
                 <label class="form-label">Hour</label>
                 @Html.TextBoxFor(m => m.Hour, new { @class = "form-control glass-input", type = "number", min = "1", max = "12" })
             </div>
-            <div class="col-4">
+            <div class="col-3">
                 <label class="form-label">Min</label>
                 @Html.TextBoxFor(m => m.Minute, new { @class = "form-control glass-input", type = "number", min = "0", max = "59" })
             </div>
-            <div class="col-4">
+            <div class="col-3">
+                <label class="form-label">Sec</label>
+                @Html.TextBoxFor(m => m.Second, new { @class = "form-control glass-input", type = "number", min = "0", max = "59" })
+            </div>
+            <div class="col-3">
                 <label class="form-label">AM/PM</label>
                 <div class="mt-2">
                     <label class="me-2">@Html.RadioButtonFor(m => m.Meridiem, "AM") AM</label>

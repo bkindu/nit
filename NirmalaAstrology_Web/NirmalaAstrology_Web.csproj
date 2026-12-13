@@ -1,9 +1,9 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
-    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <Platform Condition=" '$(Platform)' == '' Or '$(Platform)' == 'Any CPU' ">AnyCPU</Platform>
     <ProductVersion>
     </ProductVersion>
     <SchemaVersion>2.0</SchemaVersion>
@@ -16,7 +16,8 @@
     <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
     <MvcBuildViews>false</MvcBuildViews>
     <UseIISExpress>true</UseIISExpress>
-    <Use64BitIISExpress>true</Use64BitIISExpress>
+    <Use64BitIISExpress>
+    </Use64BitIISExpress>
     <IISExpressSSLPort>44341</IISExpressSSLPort>
     <IISExpressAnonymousAuthentication />
     <IISExpressWindowsAuthentication />
@@ -35,6 +36,24 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>pdbonly</DebugType>
+    <Optimize>true</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|Any CPU' ">
+    <DebugSymbols>true</DebugSymbols>
+    <DebugType>full</DebugType>
+    <Optimize>false</Optimize>
+    <OutputPath>bin\</OutputPath>
+    <DefineConstants>DEBUG;TRACE</DefineConstants>
+    <ErrorReport>prompt</ErrorReport>
+    <WarningLevel>4</WarningLevel>
+  </PropertyGroup>
+  <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|Any CPU' ">
     <DebugSymbols>true</DebugSymbols>
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
@@ -343,6 +362,7 @@
     <Compile Include="Services\BirthDataSessionStore.cs" />
     <Compile Include="Services\KundliDrawer.cs" />
     <Compile Include="Services\KundliCalculator.cs" />
+    <Compile Include="Services\EphemerisService.cs" />
     <Compile Include="Models\PortalModels.cs" />
     <Compile Include="Filters\UsageRateLimitAttribute.cs" />
     <Compile Include="Services\CoreCalcAdapter.cs" />
@@ -351,6 +371,8 @@
     <Compile Include="Services\PanchangCoreKundliMapper.cs" />
     <Compile Include="Services\PanchangCoreToSwissAdapter.cs" />
     <Compile Include="Services\MonthlyPanchangService.cs" />
+    <Compile Include="Services\PanchangBookletBuilder.cs" />
+    <Compile Include="Services\PanchangXlsmKitService.cs" />
     <Compile Include="Services\SwissEphemerisHost.cs" />
     <Compile Include="Services\SwissPanchangAdapter.cs" />
     <Compile Include="Services\PortalSchemaService.cs" />
@@ -379,6 +401,10 @@
   <ItemGroup>
     <Content Include="App_Data\nuget-install.txt" />
     <Content Include="App_Data\05_tbl_match_det.sql" />
+    <Content Include="App_Data\tbl_match_det_seed.sql" />
+    <EmbeddedResource Include="App_Data\tbl_match_det_seed.sql">
+      <LogicalName>NirmalaAstrology_Web.tbl_match_det_seed.sql</LogicalName>
+    </EmbeddedResource>
     <Content Include="App_Data\04_tbl_native.sql" />
     <Content Include="App_Data\MIGRATION_README.txt" />
     <Content Include="App_Data\export_access_core.ps1" />
@@ -397,6 +423,11 @@
     <Content Include="App_Data\10_portal_rbac_plans_cms.sql" />
     <Content Include="App_Data\i18n.en.json" />
     <Content Include="App_Data\i18n.hi.json" />
+    <Content Include="App_Data\PanchangKit\build.py" />
+    <Content Include="App_Data\PanchangKit\engine.py" />
+    <Content Include="App_Data\PanchangKit\pcore.py" />
+    <Content Include="App_Data\PanchangKit\README_HINDI.txt" />
+    <Content Include="Scripts\Custom\panchang-kit-tabs.js" />
     <Content Include="data\mantras.json" />
     <Content Include="Scripts\Custom\portal-shell.js" />
     <Content Include="Scripts\Custom\portal-home.js" />
@@ -488,6 +519,7 @@
     <Content Include="Content\vendor\fontawesome\webfonts\fa-regular-400.woff2" />
     <Content Include="Content\vendor\fontawesome\webfonts\fa-solid-900.ttf" />
     <Content Include="Content\vendor\fontawesome\webfonts\fa-solid-900.woff2" />
+    <Content Include="App_Data\ephe\de421.bsp" />
     <None Include="Properties\PublishProfiles\FolderProfile.pubxml" />
     <None Include="Properties\PublishProfiles\FTPProfile.pubxml" />
     <None Include="Properties\PublishProfiles\FolderProfile.pubxml.user" />
@@ -568,6 +600,7 @@
     <Content Include="Views\Contact\Index.cshtml" />
     <Content Include="Views\Panchang\Index.cshtml" />
     <Content Include="Views\Panchang\Monthly.cshtml" />
+    <Content Include="Views\Panchang\Yearly.cshtml" />
     <Content Include="Views\Vastu\Index.cshtml" />
     <Content Include="Views\Mantras\Index.cshtml" />
     <Content Include="Views\Pricing\Index.cshtml" />
@@ -593,16 +626,24 @@
       <Private>True</Private>
     </ProjectReference>
   </ItemGroup>
+  <ItemGroup Condition="Exists('..\VedicEphem\VedicEphem.csproj')">
+    <ProjectReference Include="..\VedicEphem\VedicEphem.csproj">
+      <Project>{9D4CB82F-74E9-49C2-91B0-CDDA454ECD4F}</Project>
+      <Name>VedicEphem</Name>
+      <Private>True</Private>
+    </ProjectReference>
+  </ItemGroup>
+  <ItemGroup Condition="!Exists('..\VedicEphem\VedicEphem.csproj')">
+    <Reference Include="VedicEphem">
+      <HintPath>..\VedicEphem\bin\Debug\VedicEphem.dll</HintPath>
+      <Private>True</Private>
+    </Reference>
+  </ItemGroup>
   <ItemGroup Condition="!Exists('..\PanchangCore\PanchangCore.csproj')">
     <Reference Include="PanchangCore">
       <HintPath>..\PanchangCore\bin\Debug\PanchangCore.dll</HintPath>
       <Private>True</Private>
     </Reference>
-  </ItemGroup>
-  <ItemGroup>
-    <Content Include="App_Data\ephe\de421.bsp">
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
   </ItemGroup>
   <ItemGroup Condition="!Exists('..\Core.Calculations\Core.Calculations.csproj')">
     <Reference Include="Core.Calculations">
@@ -671,7 +712,28 @@
   </Target>
   <Target Name="AfterBuild">
   </Target> -->
+  <!-- Do not register Roslyn in Web.config. GoDaddy rejects bin\roslyn\*.exe. -->
+  <PropertyGroup>
+    <RoslynCopyToOutDir>true</RoslynCopyToOutDir>
+    <RoslynRegisterInConfig>false</RoslynRegisterInConfig>
+  </PropertyGroup>
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0\build\net472\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.targets" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.4.1.0\build\net472\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.targets')" />
+  <Target Name="IncludeRoslynCompilerFilesToFilesForPackagingFromProject" BeforeTargets="PipelineCollectFilesPhase" DependsOnTargets="SetRoslynCompilerFiles">
+    <ItemGroup>
+      <_RoslynNoExe Include="@(RoslynCompilerFiles)" Condition="'%(Extension)' != '.exe'" />
+      <FilesForPackagingFromProject Include="@(_RoslynNoExe)">
+        <DestinationRelativePath>bin\roslyn\%(RecursiveDir)%(Filename)%(Extension)</DestinationRelativePath>
+        <FromTarget>IncludeRoslynCompilerFilesToFilesForPackagingFromProject</FromTarget>
+        <Category>Run</Category>
+      </FilesForPackagingFromProject>
+    </ItemGroup>
+  </Target>
+  <Target Name="RemoveRoslynExecutables" AfterTargets="CopyRoslynCompilerFilesToOutputDirectory" DependsOnTargets="LocateRoslynToolsDestinationFolder">
+    <ItemGroup>
+      <_RoslynExeToDelete Include="$(RoslynToolsDestinationFolder)\*.exe" />
+    </ItemGroup>
+    <Delete Files="@(_RoslynExeToDelete)" TreatErrorsAsWarnings="true" />
+  </Target>
   <Target Name="EnsureNuGetPackageBuildImports" BeforeTargets="PrepareForBuild">
     <PropertyGroup>
       <ErrorText>This project references NuGet package(s) that are missing on this computer. Use NuGet Package Restore to download them.  For more information, see http://go.microsoft.com/fwlink/?LinkID=322105. The missing file is {0}.</ErrorText>

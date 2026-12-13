@@ -130,6 +130,7 @@ namespace NirmalaAstrology_Web.Helpers
                 list.Add(new PortalMenuItem { MenuKey = "vastu", MenuGroup = "Core", TitleEn = "Vastu Shastra", TitleHi = "वास्तु शास्त्र", IconClass = "bi-bounding-box-circles", RouteUrl = "/Vastu", SortOrder = 8 });
                 list.Add(new PortalMenuItem { MenuKey = "mantras", MenuGroup = "Core", TitleEn = "Mantras", TitleHi = "मंत्र संग्रह", IconClass = "bi-music-note-beamed", RouteUrl = "/Mantras", SortOrder = 9 });
                 list.Add(new PortalMenuItem { MenuKey = "articles", MenuGroup = "Core", TitleEn = "Articles & Blog", TitleHi = "लेख और ब्लॉग", IconClass = "bi-journal-richtext", RouteUrl = "/Articles", SortOrder = 10 });
+                list.Add(new PortalMenuItem { MenuKey = "book_appointment", MenuGroup = "Core", TitleEn = "Appointment", TitleHi = "अपॉइंटमेंट", IconClass = "bi-calendar-check-fill", RouteUrl = "/Appointment", SortOrder = 11 });
                 list.Add(new PortalMenuItem { MenuKey = "pricing", MenuGroup = "Account", TitleEn = "Pricing & Plans", TitleHi = "सदस्यता योजनाएं", IconClass = "bi-award-fill", RouteUrl = "/Pricing", SortOrder = 40 });
                 list.Add(new PortalMenuItem { MenuKey = "account", MenuGroup = "Account", TitleEn = "My Account", TitleHi = "मेरा खाता", IconClass = "bi-person-circle", RouteUrl = "/Account", SortOrder = 41 });
             }
@@ -140,6 +141,7 @@ namespace NirmalaAstrology_Web.Helpers
                 list.Add(new PortalMenuItem { MenuKey = "vastu", MenuGroup = "Core", TitleEn = "Vastu Shastra", TitleHi = "वास्तु शास्त्र", IconClass = "bi-bounding-box-circles", RouteUrl = "/Vastu", SortOrder = 8 });
                 list.Add(new PortalMenuItem { MenuKey = "mantras", MenuGroup = "Core", TitleEn = "Mantras", TitleHi = "मंत्र संग्रह", IconClass = "bi-music-note-beamed", RouteUrl = "/Mantras", SortOrder = 9 });
                 list.Add(new PortalMenuItem { MenuKey = "articles", MenuGroup = "Core", TitleEn = "Articles & Blog", TitleHi = "लेख और ब्लॉग", IconClass = "bi-journal-richtext", RouteUrl = "/Articles", SortOrder = 10 });
+                list.Add(new PortalMenuItem { MenuKey = "book_appointment", MenuGroup = "Core", TitleEn = "Appointment", TitleHi = "अपॉइंटमेंट", IconClass = "bi-calendar-check-fill", RouteUrl = "/Appointment", SortOrder = 11 });
                 list.Add(new PortalMenuItem { MenuKey = "kundli_gen", MenuGroup = "Desktop", TitleEn = "Kundli Generation", TitleHi = "कुंडली निर्माण", IconClass = "bi-stars", RouteUrl = "/BirthData", SortOrder = 20 });
                 list.Add(new PortalMenuItem { MenuKey = "muhurat", MenuGroup = "Desktop", TitleEn = "Muhurat", TitleHi = "मुहूर्त", IconClass = "bi-clock-history", RouteUrl = "/Muhurat", SortOrder = 25 });
                 list.Add(new PortalMenuItem { MenuKey = "vivah", MenuGroup = "Desktop", TitleEn = "Vivah Muhurta", TitleHi = "विवाह मुहूर्त", IconClass = "bi-gem", RouteUrl = "/VivahMuhurta", SortOrder = 26 });

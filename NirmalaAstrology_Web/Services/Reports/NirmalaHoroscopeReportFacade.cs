@@ -56,6 +56,7 @@ namespace NirmalaAstrology_Web.Services.Reports
                 Year = birth.Year,
                 Hour = birth.Hours,
                 Minute = birth.Minutes,
+                Second = birth.Seconds,
                 Latitude = birth.Latitude,
                 Longitude = birth.Longitude,
                 TimezoneOffset = tz

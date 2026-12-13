@@ -34,7 +34,7 @@
                     var graha = (pl.FullName ?? pl.Name) ?? "";
                     <tr data-graha="@graha.ToLowerInvariant()">
                         <td>@graha@if (!string.IsNullOrEmpty(pl.Code)) { <span class="text-muted"> (@pl.Code)</span> }</td>
-                        <td class="font-monospace">@(pl.PositionRakv ?? "—")</td>
+                        <td class="font-monospace">@((string.IsNullOrEmpty(pl.RashiName) ? "" : pl.RashiName + " ") + (pl.PositionRakv ?? "—"))</td>
                         <td>@(string.IsNullOrWhiteSpace(pl.Gati) ? "—" : pl.Gati)</td>
                         <td>@(string.IsNullOrWhiteSpace(pl.Motion) ? (pl.IsRetrograde ? "Vakri" : "—") : pl.Motion)</td>
                         <td>@(string.IsNullOrWhiteSpace(pl.UdayAsta) ? "—" : pl.UdayAsta)</td>

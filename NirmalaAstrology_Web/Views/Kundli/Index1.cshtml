@@ -179,6 +179,12 @@
                             Enumerable.Range(0, 60).Select(mn => new SelectListItem { Text = mn.ToString("D2"), Value = mn.ToString(), Selected = (Model != null && Model.Minute == mn) }),
                             "Min", new { @class = "form-select" })
                     </div>
+                    <div class="col-lg-2 col-md-4 col-6">
+                        <label class="form-label">Second</label>
+                        @Html.DropDownListFor(m => m.Second,
+                            Enumerable.Range(0, 60).Select(sc => new SelectListItem { Text = sc.ToString("D2"), Value = sc.ToString(), Selected = (Model != null && Model.Second == sc) }),
+                            "Sec", new { @class = "form-select" })
+                    </div>
                     <div class="col-lg-4 col-md-6 col-12">
                         <label class="form-label">Place of Birth</label>
                         @Html.DropDownListFor(m => m.Place, (SelectList)ViewBag.Cities, "Select City", new { @class = "form-select" })
@@ -216,7 +222,7 @@
                     <div class="summary-card">
                         <div class="sc-icon"><i class="fas fa-clock"></i></div>
                         <div class="sc-label">Time of Birth</div>
-                        <div class="sc-value">@Model.Hour.ToString("D2"):@Model.Minute.ToString("D2")</div>
+                        <div class="sc-value">@Model.Hour.ToString("D2"):@Model.Minute.ToString("D2"):@Model.Second.ToString("D2")</div>
                     </div>
                 </div>
                 <div class="col-6 col-md-3">
@@ -339,8 +345,9 @@
                                 <tr>
                                     <th></th>
                                     <th>Planet</th>
-                                    <th>Rashi (Sign)</th>
-                                    <th>Degrees</th>
+                                    <th>Rashi</th>
+                                    <th>Ansh Kala Vikala</th>
+                                    <th>Sayana</th>
                                     <th>House</th>
                                     <th>Status</th>
                                 </tr>
@@ -368,8 +375,9 @@
                                                 <span class="badge bg-warning text-dark ms-1" style="font-size:0.65rem;">R</span>
                                             }
                                         </td>
-                                        <td>@planet.RashiName</td>
-                                        <td>@planet.Degrees° @planet.Minutes'</td>
+                                        <td>@planet.RakvRashiName</td>
+                                        <td class="text-nowrap">@planet.SpashtaText</td>
+                                        <td class="text-nowrap">@planet.SayanaRashiName @planet.SayanaText</td>
                                         <td><strong>House @planet.House</strong></td>
                                         <td>
                                             @if (new[] { "Sun", "Mars", "Saturn", "Rahu", "Ketu" }.Contains(planet.PlanetName))

@@ -8,7 +8,7 @@ namespace NirmalaAstrology_Web.Services
     /// MVC equivalent of VB6 DataEntry -> sChoice -> Control_Panel ganit chain.
     /// DETAILED/MEDIUM: Bhava, Dasha, Vargas, Ashtakavarga, Panchadha, Graha Bala,
     /// Special Lagnas, UpGrahas, Avasthas, Kinshukadi, Yogas.
-    /// LEGACY TRACE: astronomy = aBasic_Astronomy.Basic_Astronomy_Calc via KundliCalculator.
+    /// Planetary longitudes come from VedicEphem (Astrolog 32: Lahiri, apparent, true node).
     /// </summary>
     public sealed class KundliWorkflowService
     {
@@ -63,10 +63,10 @@ namespace NirmalaAstrology_Web.Services
                 throw new ArgumentNullException("request");
             }
 
-            // Step 1: Basic astronomy (legacy Basic_Astronomy_Calc)
+            // Step 1: Astrolog 32 planetary positions.
             KundliResult calculation = _calculator.CalculateKundli(
                 request.Day, request.Month, request.Year, request.Hour, request.Minute,
-                request.Longitude, request.Latitude, request.TimezoneOffset);
+                request.Longitude, request.Latitude, request.TimezoneOffset, request.Second);
 
             // Step 2: Screen details + DB reading enrichment
             KundliDetailsModel details = _detailsBuilder.Build(calculation, request);
@@ -273,6 +273,7 @@ namespace NirmalaAstrology_Web.Services
         public int Year { get; set; }
         public int Hour { get; set; }
         public int Minute { get; set; }
+        public int Second { get; set; }
         public double Latitude { get; set; }
         public double Longitude { get; set; }
         public double TimezoneOffset { get; set; }

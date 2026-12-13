@@ -531,6 +531,9 @@ img { max-width: 100%; height: auto; }
     min-width: 0;
 }
 .suite-radar-host { width: 100%; max-width: 320px; margin: 0 auto; aspect-ratio: 1; }
+.kundli-manglik-highlight { min-height: 96px; border-left: 6px solid #2E7D32; }
+.kundli-manglik-highlight.is-manglik { border-left-color: #C62828; background: #fff4f2; }
+.kundli-manglik-highlight.is-clear { background: #f3faf3; }
 .suite-planet-bars-host { width: 100%; min-height: 1px; }
 .suite-table-filter { min-width: 10rem; max-width: 14rem; }
 .suite-spasta-table-roomy thead th { font-size: 0.78rem; padding: 0.45rem 0.55rem; }
@@ -599,6 +602,69 @@ img { max-width: 100%; height: auto; }
 .match-dosha-row { background: rgba(198, 40, 40, 0.08); }
 .match-score-card, .match-essentials-card { background: var(--surface); }
 .match-essentials-list li:last-child { border-bottom: 0 !important; }
+.match-result-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+.match-stat-card {
+    background: #fff;
+    border: 1px solid rgba(91, 21, 27, 0.12);
+    border-radius: 10px;
+    padding: 0.65rem 0.8rem;
+    min-height: 0;
+}
+.match-stat-card .label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: #5B151B;
+}
+.match-stat-card .value {
+    font-weight: 700;
+    font-size: 1.05rem;
+    line-height: 1.3;
+    color: #2A1A12;
+}
+.match-manglik-bar {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
+}
+.match-narrative,
+.match-narrative-card {
+    white-space: normal;
+    font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+    font-size: 0.92rem;
+    line-height: 1.45;
+}
+.match-narrative-card {
+    background: #fff;
+    border: 1px solid rgba(91, 21, 27, 0.12);
+    border-radius: 10px;
+    padding: 0.75rem 0.95rem;
+}
+.match-narrative-line {
+    margin: 0 0 0.15rem;
+    white-space: normal;
+}
+.match-narrative-line.is-title {
+    text-align: center;
+    font-weight: 700;
+    color: #5B151B;
+    margin: 0.55rem 0 0.25rem;
+}
+.match-narrative-rule {
+    border: 0;
+    border-top: 1px solid rgba(91, 21, 27, 0.18);
+    margin: 0.45rem 0;
+    opacity: 1;
+}
+@media (max-width: 991px) {
+    .match-result-grid,
+    .match-manglik-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
 @media (max-width: 991px) {
     .suite-pct-grid { grid-template-columns: 1fr; }
     .suite-pct-row { grid-template-columns: 1fr; }
@@ -1299,5 +1365,60 @@ body.portal-body {
     justify-content: center;
     font-size: 1.1rem;
     margin-bottom: 8px;
+}
+
+/* Kundli: birth form and detail cards share one row */
+.kundli-top-row {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 12px;
+    margin-bottom: 1.25rem;
+}
+.kundli-entry {
+    flex: 1 1 auto;
+    min-width: 0;
+    margin-bottom: 0;
+}
+.kundli-fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px 10px;
+}
+.kundli-field { min-width: 0; }
+.kundli-field-name { flex: 1 1 150px; }
+.kundli-field-gender { flex: 0 1 110px; }
+.kundli-field-day,
+.kundli-field-hour,
+.kundli-field-min,
+.kundli-field-sec { flex: 0 0 76px; }
+.kundli-field-month { flex: 0 1 124px; }
+.kundli-field-year { flex: 0 0 92px; }
+.kundli-field-place { flex: 1 1 180px; }
+.kundli-field-go { flex: 0 0 148px; }
+.kundli-summary {
+    flex: 0 0 340px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+}
+.kundli-detail-card {
+    padding: 10px 12px;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+@media (max-width: 1199.98px) {
+    .kundli-top-row { flex-wrap: wrap; }
+    .kundli-summary {
+        flex: 1 1 100%;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
+}
+@media (max-width: 767.98px) {
+    .kundli-summary { grid-template-columns: 1fr 1fr; }
+    .kundli-field-go { flex: 1 1 100%; }
 }
 

@@ -5,6 +5,7 @@ using System.Web;
 using System.Web.Mvc;
 using System.Web.SessionState;
 using NirmalaAstrology_Web.Models;
+using NirmalaAstrology_Web.ViewModels;
 using NirmalaAstrology_Web.Repositories;
 using NirmalaAstrology_Web.Services;
 using NirmalaAstrology_Web.Services.Reports;
@@ -43,8 +44,8 @@ namespace NirmalaAstrology_Web.Controllers
                 Hour = 7,
                 Minute = 47,
                 Place = "Patiala",
-                Latitude = 30.20,
-                Longitude = 76.24,
+                Latitude = 30.326944444444,
+                Longitude = 76.400277777778,
                 Timezone = 5.30
             };
 
@@ -117,8 +118,8 @@ namespace NirmalaAstrology_Web.Controllers
             input.Place = placeNameText;
             ViewBag.PlaceId = placeId;
 
-            double lat = input.Latitude.HasValue && input.Latitude.Value != 0 ? input.Latitude.Value : 30.20;
-            double lon = input.Longitude.HasValue && input.Longitude.Value != 0 ? input.Longitude.Value : 76.24;
+            double lat = input.Latitude.HasValue && input.Latitude.Value != 0 ? input.Latitude.Value : 30.326944444444;
+            double lon = input.Longitude.HasValue && input.Longitude.Value != 0 ? input.Longitude.Value : 76.400277777778;
             double tz = input.Timezone.HasValue ? input.Timezone.Value : 5.30;
             input.Latitude = lat;
             input.Longitude = lon;
@@ -131,13 +132,16 @@ namespace NirmalaAstrology_Web.Controllers
                 if (input.Day > maxDay) input.Day = maxDay;
 
                 var calc = new KundliCalculator();
+                if (input.Second < 0) { input.Second = 0; }
+                if (input.Second > 59) { input.Second = 59; }
                 var result = calc.CalculateKundli(
                     input.Day, input.Month, input.Year,
                     input.Hour, input.Minute,
-                    lon, lat, tz
+                    lon, lat, tz, input.Second
                 );
                 input.Result = result;
                 ViewBag.KundliChartHtml = _kundliDrawer.RenderHtml(result, "Kundli");
+                AttachPublicSuite(input, result, lat, lon, tz);
             }
             catch (Exception ex)
             {
@@ -146,6 +150,92 @@ namespace NirmalaAstrology_Web.Controllers
             }
 
             return View(input);
+        }
+
+        /// <summary>
+        /// Public kundli: same life/planet graphs as the horoscope suite, plus Manglik highlight for every visitor.
+        /// </summary>
+        private void AttachPublicSuite(KundliViewModel input, KundliResult result, double lat, double lon, double tz)
+        {
+            var details = new KundliDetailsBuilder().Build(result);
+            var mars = result.PlanetPositions == null ? null : result.PlanetPositions.FirstOrDefault(p =>
+                string.Equals(p.Name, "Mars", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p.Name, "Mangal", StringComparison.OrdinalIgnoreCase));
+            var moon = result.PlanetPositions == null ? null : result.PlanetPositions.FirstOrDefault(p =>
+                string.Equals(p.Name, "Moon", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p.Name, "Chandra", StringComparison.OrdinalIgnoreCase));
+            int lagnaHouse = mars == null ? 0 : mars.House;
+            int chandraHouse = HouseFrom(moon, mars);
+            bool lagnaManglik = lagnaHouse == 1 || lagnaHouse == 4 || lagnaHouse == 7 || lagnaHouse == 8 || lagnaHouse == 12;
+            bool chandraManglik = chandraHouse == 1 || chandraHouse == 4 || chandraHouse == 7 || chandraHouse == 8 || chandraHouse == 12;
+            details.IsManglik = lagnaManglik;
+
+            var graha = new GrahaBalaResult();
+            try
+            {
+                var yoga = CoreCalcAdapter.ComputeYogaBalPercents(new KundliWorkflowRequest
+                {
+                    Day = input.Day,
+                    Month = input.Month,
+                    Year = input.Year,
+                    Hour = input.Hour,
+                    Minute = input.Minute,
+                    Second = input.Second,
+                    Latitude = lat,
+                    Longitude = lon,
+                    TimezoneOffset = tz
+                });
+                if (yoga != null && yoga.HousePercent != null)
+                {
+                    for (int h = 1; h <= 12; h++)
+                    {
+                        graha.Bhavas.Add(new BhavaBalaRow { House = h, Percent = yoga.HousePercent[h] });
+                    }
+                }
+                if (yoga != null && yoga.PlanetPercent != null)
+                {
+                    string[] names = { "", "", "Sun", "Moon", "Mars", "Mercury", "Jupiter", "Venus", "Saturn" };
+                    for (int p = 2; p <= 8; p++)
+                    {
+                        graha.Planets.Add(new GrahaBalaPlanetRow
+                        {
+                            PlanetIndex = p,
+                            Planet = names[p],
+                            Percent = yoga.PlanetPercent[p]
+                        });
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                System.Diagnostics.Trace.WriteLine("[Kundli.PublicSuite] " + ex.Message);
+            }
+
+            ViewBag.PublicSuiteGraphs = new KundliBasicInfoViewModel
+            {
+                Details = details,
+                Calculation = result,
+                Workflow = new KundliWorkflowResult
+                {
+                    Choice = "OPT_KUNDLI",
+                    Calculation = result,
+                    Details = details,
+                    Ganit = new GanitChainResult { GrahaBala = graha }
+                }
+            };
+            ViewBag.ManglikLagna = lagnaManglik;
+            ViewBag.ManglikLagnaHouse = lagnaHouse;
+            ViewBag.ManglikChandra = chandraManglik;
+            ViewBag.ManglikChandraHouse = chandraHouse;
+        }
+
+        private static int HouseFrom(PlanetPosition fromBody, PlanetPosition body)
+        {
+            if (fromBody == null || body == null || fromBody.Rashi < 1 || body.Rashi < 1)
+            {
+                return 0;
+            }
+            return ((body.Rashi - fromBody.Rashi + 12) % 12) + 1;
         }
 
         /// <summary>
@@ -247,8 +337,8 @@ namespace NirmalaAstrology_Web.Controllers
                 {
                     PlaceID = 0,
                     PlaceName = "Patiala",
-                    Latitude = 30.3398m,
-                    Longitude = 76.3869m,
+                    Latitude = 30.326944444444m,
+                    Longitude = 76.400277777778m,
                     TimeZone = "5.5"
                 });
             }

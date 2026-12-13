@@ -33,6 +33,7 @@ namespace NirmalaAstrology_Web.Models
         public int Year { get; set; }
         public int Hour { get; set; }
         public int Minute { get; set; }
+        public int Second { get; set; }
 
         public void PopulateFromDateTime()
         {
@@ -46,6 +47,7 @@ namespace NirmalaAstrology_Web.Models
             {
                 Hour = TimeOfBirth.Hours;
                 Minute = TimeOfBirth.Minutes;
+                Second = TimeOfBirth.Seconds;
             }
         }
     }

@@ -22,6 +22,167 @@
     var tableClass = printMode ? "print-table" : "table table-dark table-bordered table-sm app-table";
 }
 
+@helper NarrativeBlock(System.Collections.Generic.IList<string> lines)
+{
+    var blocks = new System.Collections.Generic.List<string[]>();
+    string kind = null;
+    var buf = new System.Text.StringBuilder();
+    foreach (var raw in lines)
+    {
+        var trimmed = Squash(raw);
+        if (trimmed.Length == 0)
+        {
+            continue;
+        }
+        var rule = true;
+        for (var i = 0; i < trimmed.Length; i++)
+        {
+            if (trimmed[i] != '=' && trimmed[i] != '-')
+            {
+                rule = false;
+                break;
+            }
+        }
+        if (rule)
+        {
+            continue;
+        }
+        if (string.Equals(trimmed, "MANGLIK MATCHING", StringComparison.OrdinalIgnoreCase))
+        {
+            continue;
+        }
+        string nextKind;
+        if (trimmed.IndexOf("BEING DISCUSSED", StringComparison.OrdinalIgnoreCase) >= 0)
+        {
+            nextKind = "sub";
+        }
+        else if (trimmed.Length > 1 && char.IsDigit(trimmed[0]) && trimmed.IndexOf('.') > 0 && trimmed.IndexOf('.') < 3)
+        {
+            nextKind = "point";
+        }
+        else if (IsShlok(trimmed))
+        {
+            nextKind = "shlok";
+        }
+        else
+        {
+            nextKind = "prose";
+        }
+        if (kind == null)
+        {
+            kind = nextKind;
+            buf.Append(trimmed);
+        }
+        else if (kind == "prose" && nextKind == "prose")
+        {
+            buf.Append(' ');
+            buf.Append(trimmed);
+        }
+        else if ((kind == "shlok" && nextKind == "shlok") || (kind == "point" && nextKind == "shlok"))
+        {
+            buf.Append('\n');
+            buf.Append(trimmed);
+        }
+        else
+        {
+            blocks.Add(new[] { kind, buf.ToString() });
+            buf.Clear();
+            kind = nextKind;
+            buf.Append(trimmed);
+        }
+    }
+    if (kind != null && buf.Length > 0)
+    {
+        blocks.Add(new[] { kind, buf.ToString() });
+    }
+    <div class="match-narrative-card">
+        @foreach (var block in blocks)
+        {
+            var text = block[1];
+            if (block[0] == "sub")
+            {
+                <p class="match-subhead">@text</p>
+            }
+            else if (block[0] == "prose")
+            {
+                <p class="match-prose">@text</p>
+            }
+            else
+            {
+                <div class="match-shlok">
+                    @foreach (var verse in text.Split('\n'))
+                    {
+                        <div>@verse</div>
+                    }
+                </div>
+            }
+        }
+    </div>
+}
+
+@functions {
+    private static string Squash(string value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return "";
+        }
+        var buf = new System.Text.StringBuilder();
+        var pending = false;
+        for (var i = 0; i < value.Length; i++)
+        {
+            if (char.IsWhiteSpace(value[i]))
+            {
+                pending = buf.Length > 0;
+            }
+            else
+            {
+                if (pending)
+                {
+                    buf.Append(' ');
+                    pending = false;
+                }
+                buf.Append(value[i]);
+            }
+        }
+        return buf.ToString();
+    }
+
+    private static bool IsShlok(string text)
+    {
+        var letters = 0;
+        var upper = 0;
+        for (var i = 0; i < text.Length; i++)
+        {
+            if (char.IsLetter(text[i]))
+            {
+                letters++;
+                if (char.IsUpper(text[i]))
+                {
+                    upper++;
+                }
+            }
+        }
+        return letters >= 10 && upper * 100 / letters >= 75;
+    }
+}
+
+<style>
+    #matchReport, #matchReport > section, .match-result-grid, .match-manglik-bar, .match-narrative-card { width: 100%; max-width: 100%; }
+    .match-result-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.65rem; }
+    .match-manglik-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.65rem; }
+    .match-stat-card { background: #fff; border: 1px solid rgba(91, 21, 27, 0.14); border-radius: 10px; padding: 0.7rem 0.85rem; min-width: 0; }
+    .match-stat-card .label { display: block; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: #5B151B; }
+    .match-stat-card .value { display: block; margin-top: 0.15rem; font-weight: 700; font-size: 1.02rem; line-height: 1.35; color: #2A1A12; }
+    .match-narrative-card { background: #fff; border: 1px solid rgba(91, 21, 27, 0.14); border-radius: 10px; padding: 0.85rem 1rem; }
+    .match-subhead { margin: 0 0 0.45rem; font-weight: 700; color: #5B151B; }
+    .match-prose { margin: 0.35rem 0 0.4rem; line-height: 1.5; }
+    .match-shlok { margin: 0 0 0.75rem; padding: 0.55rem 0.75rem; background: #FFF8E7; border-left: 4px solid #C62828; border-radius: 0 8px 8px 0; line-height: 1.45; font-weight: 600; }
+    @@media (max-width: 991px) {
+        .match-result-grid, .match-manglik-bar { grid-template-columns: 1fr 1fr; }
+    }
+</style>
+
 @if (canSee(MatchMakingSectionCatalog.Keys.BirthParticulars) && m != null && f != null)
 {
     <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.BirthParticulars">
@@ -118,7 +279,7 @@
                                 <td>@p.Name</td>
                                 <td>@p.RashiName</td>
                                 <td>@p.House</td>
-                                <td>@AstroMath.FormatRakv(p.TotalDegrees)</td>
+                                <td>@AstroMath.FormatDms(p.TotalDegrees)</td>
                                 <td>@(p.IsRetrograde ? "R" : "D")</td>
                             </tr>
                         }
@@ -138,7 +299,7 @@
                                 <td>@p.Name</td>
                                 <td>@p.RashiName</td>
                                 <td>@p.House</td>
-                                <td>@AstroMath.FormatRakv(p.TotalDegrees)</td>
+                                <td>@AstroMath.FormatDms(p.TotalDegrees)</td>
                                 <td>@(p.IsRetrograde ? "R" : "D")</td>
                             </tr>
                         }
@@ -260,52 +421,41 @@
 
 @if (canSee(MatchMakingSectionCatalog.Keys.TotalsVerdict))
 {
-    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.TotalsVerdict">
-        <h2 class="@(printMode ? "" : "h5 text-gold")">Result</h2>
-        <p>Normal gunas: <strong>@r.TotalNormal.ToString("0.##")</strong> / 36 &nbsp;|&nbsp; After parihar: <strong>@r.TotalModified.ToString("0.##")</strong></p>
-        <p>Verdict: <strong>@r.Verdict</strong> &nbsp;|&nbsp; Manglik maitri: <strong>@r.ManglikMaitri</strong></p>
-        <p class="small">Rashish maitri: @r.RashiMaitri &nbsp;|&nbsp; Navamsa maitri: @r.NavamsaMaitri &nbsp;|&nbsp; Bhakoot: @r.BhakootName &nbsp;|&nbsp; Tara M/F: @r.MaleTara / @r.FemaleTara</p>
+    <section class="@(printMode ? "print-section" : "mb-3")" data-section="@MatchMakingSectionCatalog.Keys.TotalsVerdict">
+        <h2 class="@(printMode ? "" : "h6 text-gold mb-2")">Result</h2>
+        <div class="row g-2 w-100">
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Normal gunas</div><div class="value">@r.TotalNormal.ToString("0.##") / 36</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">After parihar</div><div class="value">@r.TotalModified.ToString("0.##") / 36</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Verdict</div><div class="value">@r.Verdict</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Manglik maitri</div><div class="value">@r.ManglikMaitri</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Rashish maitri</div><div class="value">@r.RashiMaitri</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Navamsa maitri</div><div class="value">@r.NavamsaMaitri</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Bhakoot</div><div class="value">@r.BhakootName</div></div></div>
+            <div class="col-6 col-lg-3"><div class="match-stat-card h-100"><div class="label">Tara M / F</div><div class="value">@r.MaleTara / @r.FemaleTara</div></div></div>
+        </div>
     </section>
 }
 
 @if (canSee(MatchMakingSectionCatalog.Keys.ManglikSummary))
 {
-    <section class="@(printMode ? "print-section" : "mb-4")" data-section="@MatchMakingSectionCatalog.Keys.ManglikSummary">
-        <h2 class="@(printMode ? "" : "h5 text-gold")">MANGLIK MATCHING</h2>
-        <p class="mb-2">
-            Male: <strong>@(m != null && m.IsManglik ? "Manglik (Hs " + m.MarsHouse + ")" : "Non-Manglik")</strong>
-            &nbsp;|&nbsp;
-            Female: <strong>@(f != null && f.IsManglik ? "Manglik (Hs " + f.MarsHouse + ")" : "Non-Manglik")</strong>
-            &nbsp;|&nbsp;
-            Maitri: <strong>@(string.IsNullOrEmpty(r.ManglikMaitri) ? "-" : r.ManglikMaitri)</strong>
-            @if (r.ManglikBhangYes)
-            {
-                <span>(dosha cancelled)</span>
-            }
-        </p>
+    <section class="@(printMode ? "print-section" : "mb-3")" data-section="@MatchMakingSectionCatalog.Keys.ManglikSummary">
+        <h2 class="@(printMode ? "" : "h6 text-gold mb-2")">MANGLIK MATCHING</h2>
+        <div class="row g-2 w-100 mb-2">
+            <div class="col-md-4"><div class="match-stat-card h-100"><div class="label">Male</div><div class="value">@(m != null && m.IsManglik ? "Manglik (Hs " + m.MarsHouse + ")" : "Non-Manglik")</div></div></div>
+            <div class="col-md-4"><div class="match-stat-card h-100"><div class="label">Female</div><div class="value">@(f != null && f.IsManglik ? "Manglik (Hs " + f.MarsHouse + ")" : "Non-Manglik")</div></div></div>
+            <div class="col-md-4"><div class="match-stat-card h-100"><div class="label">Maitri</div><div class="value">@(string.IsNullOrEmpty(r.ManglikMaitri) ? "-" : r.ManglikMaitri)@(r.ManglikBhangYes ? " (dosha cancelled)" : "")</div></div></div>
+        </div>
         @if (r.ManglikLines != null && r.ManglikLines.Count > 0)
         {
-            <div class="match-narrative @(printMode ? "print-reading-card" : "")">
-                @foreach (var line in r.ManglikLines)
-                {
-                    if (string.IsNullOrEmpty(line))
-                    {
-                        <br />
-                    }
-                    else
-                    {
-                        <div class="match-narrative-line">@line</div>
-                    }
-                }
-            </div>
+            @NarrativeBlock(r.ManglikLines)
         }
         else if (!string.IsNullOrWhiteSpace(r.ManglikNote))
         {
-            <p>@r.ManglikNote</p>
+            <div class="match-narrative-card"><p class="match-narrative-line mb-0">@r.ManglikNote</p></div>
         }
         else
         {
-            <p class="text-warning">Manglik analysis was not generated. Recalculate the match.</p>
+            <p class="text-warning mb-0">Manglik analysis was not generated. Recalculate the match.</p>
         }
     </section>
 }
@@ -326,20 +476,8 @@
 @if (showGuna || showOther)
 {
     <section class="@(printMode ? "print-section print-reading-stack" : "mb-4")" data-section="@(showGuna ? MatchMakingSectionCatalog.Keys.GunaNarratives : MatchMakingSectionCatalog.Keys.OtherMatchingTerms)">
-        <h2 class="@(printMode ? "" : "h5 text-gold")">Detailed readings (legacy text)</h2>
-        <div class="match-narrative @(printMode ? "print-reading-card" : "")">
-            @foreach (var line in narratives)
-            {
-                if (string.IsNullOrEmpty(line))
-                {
-                    <br />
-                }
-                else
-                {
-                    <div class="match-narrative-line">@line</div>
-                }
-            }
-        </div>
+        <h2 class="@(printMode ? "" : "h6 text-gold mb-2")">Detailed readings</h2>
+        @NarrativeBlock(narratives)
     </section>
 }
 

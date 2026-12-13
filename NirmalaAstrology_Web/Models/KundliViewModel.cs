@@ -21,6 +21,8 @@ namespace NirmalaAstrology_Web.Models
         [Required(ErrorMessage = "Minute is required")]
         public int Minute { get; set; }
 
+        public int Second { get; set; }
+
         public string Place { get; set; }
         public double? Latitude { get; set; }
         public double? Longitude { get; set; }
@@ -37,8 +39,8 @@ namespace NirmalaAstrology_Web.Models
             Year = 1981;
             Hour = 7;
             Minute = 47;
-            Latitude = 30.19;
-            Longitude = 76.25;
+            Latitude = 30.326944444444;
+            Longitude = 76.400277777778;
             Timezone = 5.30;
         }
     }

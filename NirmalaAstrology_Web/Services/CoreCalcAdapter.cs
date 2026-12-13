@@ -242,21 +242,12 @@ namespace NirmalaAstrology_Web.Services
                 request.Longitude,
                 request.TimezoneOffset == 0 ? 5.5 : request.TimezoneOffset);
 
-            // Desktop DETAILED order (oYogas %): Basic → Graha_Bala (recomputes iVM) → Astrology_Math.
-            // Seed planetary longitudes from PanchangCore so yoga-bal uses the same engine as Kundli.
-            AstronomyFunctions.Basic_Astronomy_Calc(ctx);
-            try
-            {
-                var chart = new KundliCalculator().CalculateKundli(
-                    request.Day, request.Month, request.Year, request.Hour, request.Minute,
-                    request.Longitude, request.Latitude,
-                    request.TimezoneOffset == 0 ? 5.5 : request.TimezoneOffset);
-                PanchangCoreKundliMapper.ApplyToAstroContext(ctx, chart);
-            }
-            catch (Exception ex)
-            {
-                System.Diagnostics.Trace.WriteLine("[ComputeYogaBalPercents] PanchangCore seed: " + ex.Message);
-            }
+            // Yoga percentages use the same Astrolog 32 longitudes as the kundli.
+            var chart = new KundliCalculator().CalculateKundli(
+                request.Day, request.Month, request.Year, request.Hour, request.Minute,
+                request.Longitude, request.Latitude,
+                request.TimezoneOffset == 0 ? 5.5 : request.TimezoneOffset, request.Second);
+            PanchangCoreKundliMapper.ApplyToAstroContext(ctx, chart);
             try
             {
                 GrahBalaModule.Graha_Bala_Calc_Printing(ctx);

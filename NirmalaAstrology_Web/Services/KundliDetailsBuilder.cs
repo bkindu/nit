@@ -97,7 +97,7 @@ namespace NirmalaAstrology_Web.Services
                     DailyMotion = p.DailyMotion,
                     Gati = GatiText(p),
                     NakshatraDevta = NakshatraDevta(nak),
-                    PositionRakv = AstroMath.FormatRakv(p.TotalDegrees),
+                    PositionRakv = AstroMath.FormatDms(p.TotalDegrees),
                     Rashi0 = rakv.Rashi0
                 };
             }).ToList();

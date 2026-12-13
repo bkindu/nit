@@ -198,6 +198,9 @@
                 </div>
 
                 <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+                    <a href="/Appointment" class="btn btn-gold btn-sm">
+                        <i class="bi bi-calendar-check-fill me-1"></i>@(isHi ? "अपॉइंटमेंट" : "Appointment")
+                    </a>
                     @if (access.DailyCalcLimit > 0 && !access.IsAdmin && !access.IsPaid)
                     {
                         <span class="badge rounded-pill portal-quota-badge d-none d-md-inline-flex align-items-center gap-1" title="Daily calculation quota">
@@ -287,6 +290,7 @@
                     <div class="d-flex flex-wrap gap-3 small">
                         <a href="/Panchang">Panchang</a>
                         <a href="/Panchang/Monthly">Monthly Panchang</a>
+                        <a href="/Panchang/Yearly">Yearly Panchang</a>
                         @if (access.IsAdmin)
                         {
                             <a href="/BirthData">Kundli Generation</a>
@@ -302,6 +306,7 @@
                         {
                             <a href="/Pricing">Pricing</a>
                         }
+                        <a href="/Appointment">Appointment</a>
                         <a href="/Contact">Contact</a>
                     </div>
                 </div>

@@ -12,6 +12,7 @@ namespace NirmalaAstrology_Web.Models
         public int Year { get; set; }
         public int Hours { get; set; }
         public int Minutes { get; set; }
+        public int Seconds { get; set; }
         public double Latitude { get; set; }
         public double Longitude { get; set; }
         public double Timezone { get; set; }

@@ -61,7 +61,7 @@
     }
 
     string dob = birth == null ? "—" : string.Format(CultureInfo.InvariantCulture, "{0:00}.{1:00}.{2}", birth.Day, birth.Month, birth.Year);
-    string tob = birth == null ? "—" : string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", birth.Hours, birth.Minutes);
+    string tob = birth == null ? "—" : string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}", birth.Hours, birth.Minutes, birth.Seconds);
 
     var planetJson = "[]";
     if (calc != null && calc.PlanetPositions != null)
@@ -130,7 +130,7 @@
                         <tr><th scope="row">Yoga</th><td>@(p != null ? (p.Yoga ?? "—") : "—")</td></tr>
                         <tr><th scope="row">Karan</th><td>@(p != null ? (p.Karan ?? "—") : "—")</td></tr>
                         <tr><th scope="row">Vaar</th><td>@(p != null ? (!string.IsNullOrWhiteSpace(p.VaarHindu) ? p.VaarHindu : (p.VaarEnglish ?? "—")) : "—")</td></tr>
-                        <tr><th scope="row">Sun Sign</th><td>@(p != null && !string.IsNullOrWhiteSpace(p.SunSign) ? p.SunSign : (details != null ? (details.SunSignName ?? "—") : "—"))</td></tr>
+                        <tr><th scope="row">Sun Sign</th><td>@(details != null && !string.IsNullOrWhiteSpace(details.SunSignName) ? details.SunSignName.ToUpperInvariant() : (p != null ? (p.SunSign ?? "—") : "—"))</td></tr>
                         <tr><th scope="row">Samvatsar</th><td>@(p != null ? (p.Samvatsar ?? "—") : "—")</td></tr>
                         <tr><th scope="row">Sunrise / Sunset</th><td>@(p != null ? ((p.Sunrise ?? "—") + " / " + (p.Sunset ?? "—")) : "—")</td></tr>
                         <tr><th scope="row">Ishtakal</th><td>@(p != null ? (p.Ishtakal ?? "—") : "—")</td></tr>

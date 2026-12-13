@@ -163,16 +163,23 @@ html, body {
 }
 
 .match-narrative {
-  font-family: 'Noto Sans', 'Noto Sans Devanagari', monospace;
-  white-space: pre-wrap;
+  font-family: 'Noto Sans', 'Noto Sans Devanagari', sans-serif;
+  white-space: normal;
   font-size: 8.5pt;
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .match-narrative-line {
-  margin: 0;
+  margin: 0 0 1pt;
+  white-space: normal;
   orphans: 3;
   widows: 3;
+}
+
+.match-narrative-line.is-title {
+  text-align: center;
+  font-weight: 700;
+  margin: 6pt 0 2pt;
 }
 
 .print-page-footer {

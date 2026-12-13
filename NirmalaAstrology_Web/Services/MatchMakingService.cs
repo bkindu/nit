@@ -42,8 +42,8 @@ namespace NirmalaAstrology_Web.Services
             if (male == null) throw new ArgumentNullException("male");
             if (female == null) throw new ArgumentNullException("female");
 
-            var maleChart = _calculator.CalculateKundli(male.Day, male.Month, male.Year, male.Hour, male.Minute, male.Longitude, male.Latitude, male.Timezone);
-            var femaleChart = _calculator.CalculateKundli(female.Day, female.Month, female.Year, female.Hour, female.Minute, female.Longitude, female.Latitude, female.Timezone);
+            var maleChart = _calculator.CalculateKundli(male.Day, male.Month, male.Year, male.Hour, male.Minute, male.Longitude, male.Latitude, male.Timezone, male.Second);
+            var femaleChart = _calculator.CalculateKundli(female.Day, female.Month, female.Year, female.Hour, female.Minute, female.Longitude, female.Latitude, female.Timezone, female.Second);
             var maleProfile = Profile(male, maleChart);
             var femaleProfile = Profile(female, femaleChart);
             return MilanCalc(maleProfile, femaleProfile);
@@ -110,7 +110,7 @@ namespace NirmalaAstrology_Web.Services
             {
                 Name = input.Name,
                 BirthDateText = new DateTime(input.Year, input.Month, input.Day).ToString("dd.MM.yyyy", CultureInfo.InvariantCulture),
-                BirthTimeText = new TimeSpan(input.Hour, input.Minute, 0).ToString(@"hh\:mm"),
+                BirthTimeText = new TimeSpan(input.Hour, input.Minute, input.Second).ToString(@"hh\:mm\:ss"),
                 Place = input.Place,
                 MoonLongitude = moon.TotalDegrees,
                 MoonRashi = hora.RashiNumber,

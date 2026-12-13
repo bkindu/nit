@@ -34,7 +34,8 @@
     </div>
     <div class="d-flex flex-wrap gap-2">
         <a class="btn btn-sm btn-outline-secondary" href="/Panchang"><i class="bi bi-calendar2-week me-1"></i>@(isHi ? "दैनिक पंचांग" : "Daily Panchang")</a>
-        <a class="btn btn-sm btn-success" href="/Panchang/Monthly?@(baseQuery)&format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel (.xlsx)</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/Panchang/Yearly?year=@Model.From.Year"><i class="bi bi-calendar-range me-1"></i>@(isHi ? "वार्षिक एक्सेल" : "Yearly Excel")</a>
+        <a class="btn btn-sm btn-success" href="/Panchang/Monthly?@(baseQuery)&format=xlsx" title="@(isHi ? "९ शीट वाली पुस्तिका शैली एक्सेल" : "9-sheet booklet-style Excel")"><i class="bi bi-file-earmark-excel me-1"></i>@(isHi ? "एक्सेल (९ शीट)" : "Excel (9 sheets)")</a>
         <a class="btn btn-sm btn-outline-success" href="/Panchang/Monthly?@(baseQuery)&format=csv"><i class="bi bi-filetype-csv me-1"></i>CSV</a>
         <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>@Html.T("common.print", "Print")</button>
     </div>
@@ -167,4 +168,27 @@ else
             </table>
         </div>
     </div>
+}
+
+@{
+    string kitDataUrl = "/Panchang/KitData?" + baseQuery;
+}
+<div class="portal-card mb-4" id="panchangKitRoot"
+     data-kit-url="@kitDataUrl"
+     data-kit-loading="@(isHi ? "सटीक पंचांग शीट लोड हो रही हैं…" : "Loading accurate panchang sheets…")"
+     data-kit-error="@(isHi ? "पंचांग किट डेटा लोड नहीं हो सका।" : "Could not load panchang kit data.")">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-journal-richtext text-danger me-2"></i>@(isHi ? "विस्तृत पंचांग शीट (किताब शैली)" : "Detailed booklet sheets")</h2>
+            <div class="small text-muted d-none" data-kit-meta></div>
+        </div>
+        <a class="btn btn-sm btn-success" href="/Panchang/Monthly?@(baseQuery)&amp;format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>@(isHi ? "एक्सेल (९ शीट)" : "Excel (9 sheets)")</a>
+    </div>
+    <div class="small text-muted mb-2" data-kit-status>@(isHi ? "लोड हो रहा है…" : "Loading…")</div>
+    <ul class="nav nav-tabs flex-nowrap overflow-auto mb-3" id="panchangKitTabs" role="tablist"></ul>
+    <div class="tab-content" id="panchangKitPanels"></div>
+</div>
+
+@section scripts {
+    <script src="~/Scripts/Custom/panchang-kit-tabs.js"></script>
 }

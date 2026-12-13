@@ -62,9 +62,9 @@ namespace NirmalaAstrology_Web.Controllers
             model.HasBirthSession = true;
             model.NativeName = birth.Name;
             model.BirthSummary = string.Format(CultureInfo.InvariantCulture,
-                "{0} · {1:00}.{2:00}.{3} {4:00}:{5:00} · {6}",
+                "{0} · {1:00}.{2:00}.{3} {4:00}:{5:00}:{6:00} · {7}",
                 birth.Name ?? "Native", birth.Day, birth.Month, birth.Year,
-                birth.Hours, birth.Minutes, birth.Place ?? "");
+                birth.Hours, birth.Minutes, birth.Seconds, birth.Place ?? "");
             if (!model.TransitDate.HasValue)
                 model.TransitDate = DateTime.Today;
         }

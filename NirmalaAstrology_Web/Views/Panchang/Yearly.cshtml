@@ -1,0 +1,55 @@
+@using NirmalaAstrology_Web.Helpers
+@using NirmalaAstrology_Web.Models
+@{
+    ViewBag.Title = "Yearly Panchang";
+    Layout = "~/Views/Shared/_PortalLayout.cshtml";
+    var isHi = Html.IsHindi();
+    int year = ViewBag.Year != null ? (int)ViewBag.Year : DateTime.Today.Year;
+    int minYear = ViewBag.MinYear != null ? (int)ViewBag.MinYear : 2000;
+    int maxYear = ViewBag.MaxYear != null ? (int)ViewBag.MaxYear : 2050;
+    var loc = ViewBag.SelectedLocation as PlaceModel;
+    string placeName = (loc != null && !string.IsNullOrWhiteSpace(loc.PlaceName)) ? loc.PlaceName : "Muktsar";
+}
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h1 class="h4 fw-bold mb-0" style="color: var(--maroon);"><i class="bi bi-calendar-range text-danger me-2"></i>@(isHi ? "वार्षिक पंचांग" : "Yearly Panchang")</h1>
+        <small class="text-muted">@placeName &bull; @(isHi ? "1 जनवरी से 31 दिसंबर" : "1 January – 31 December")</small>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-sm btn-outline-secondary" href="/Panchang"><i class="bi bi-calendar2-week me-1"></i>@(isHi ? "दैनिक पंचांग" : "Daily Panchang")</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/Panchang/Monthly"><i class="bi bi-calendar3 me-1"></i>@(isHi ? "मासिक पंचांग" : "Monthly Panchang")</a>
+    </div>
+</div>
+
+<div class="portal-card mb-3">
+    <form method="get" action="/Panchang/Yearly" class="row g-2 align-items-end">
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small mb-1" for="ypYear">@(isHi ? "वर्ष" : "Year")</label>
+            <select id="ypYear" name="year" class="form-select form-select-sm">
+                @for (int y = minYear; y <= maxYear; y++)
+                {
+                    <option value="@y" @(y == year ? "selected" : null)>@y</option>
+                }
+            </select>
+        </div>
+        <div class="col-12 col-md-auto">
+            <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#globalLocationModal">
+                <i class="bi bi-geo-alt-fill text-danger me-1"></i>@placeName
+            </button>
+        </div>
+        @foreach (var k in new[] { "lat", "lon", "tz", "place" })
+        {
+            var qv = Request.QueryString[k];
+            if (!string.IsNullOrEmpty(qv))
+            {
+                <input type="hidden" name="@k" value="@qv" />
+            }
+        }
+        <input type="hidden" name="format" value="xlsx" />
+        <div class="col-12 col-md-auto">
+            <button type="submit" class="btn btn-sm btn-success"><i class="bi bi-file-earmark-excel me-1"></i>@(isHi ? "एक्सेल डाउनलोड (९ शीट)" : "Download Excel (9 sheets)")</button>
+        </div>
+    </form>
+    <div class="small text-muted mt-2">@(isHi ? "पूरे वर्ष की पुस्तिका शैली एक्सेल। वर्ष 2000 से 2050 तक। स्क्रीन पर तालिका नहीं है; फ़ाइल बनने में एक-दो मिनट लग सकते हैं।" : "Full-year booklet Excel only. Years 2000 through 2050. There is no on-screen table; the file can take a minute or two to build.")</div>
+</div>

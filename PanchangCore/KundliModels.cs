@@ -9,9 +9,9 @@ namespace PanchangCore
 
     public sealed class KundliOptions
     {
-        /// <summary>Apparent = Swiss default (light-time + aberration). True = geometric positions (Jagannatha Hora style).</summary>
+        /// <summary>Apparent positions (light-time + aberration), matching Astrolog 32 / Swiss.</summary>
         public PositionMode Positions = PositionMode.Apparent;
-        public NodeMode Nodes = NodeMode.Mean;
+        public NodeMode Nodes = NodeMode.True;
         /// <summary>System used for the Bhava (house) column of the planet table.</summary>
         public BhavaSystem Bhava = BhavaSystem.Sripati;
         /// <summary>Days in a dasha year (365.25 is the usual Vimshottari convention; 360 is also used).</summary>
@@ -22,7 +22,7 @@ namespace PanchangCore
         public bool MercuryByCompany = true;
 
         public static KundliOptions Swiss() { return new KundliOptions(); }
-        public static KundliOptions JHora() { return new KundliOptions { Positions = PositionMode.True, Nodes = NodeMode.True }; }
+        public static KundliOptions JHora() { return Swiss(); }
     }
 
     public sealed class KundliPlanet

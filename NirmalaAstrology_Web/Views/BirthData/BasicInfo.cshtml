@@ -6,7 +6,7 @@
     var b = Model.Birth;
     var choice = Model.ReportChoice ?? "DETAILED";
     string dob = b == null ? "" : string.Format(CultureInfo.InvariantCulture, "{0:00}.{1:00}.{2}", b.Day, b.Month, b.Year);
-    string tob = b == null ? "" : string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}", b.Hours, b.Minutes);
+    string tob = b == null ? "" : string.Format(CultureInfo.InvariantCulture, "{0:00}:{1:00}:{2:00}", b.Hours, b.Minutes, b.Seconds);
 }
 
 <div class="page-header suite-result-header d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">

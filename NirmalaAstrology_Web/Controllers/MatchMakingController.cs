@@ -85,7 +85,9 @@ namespace NirmalaAstrology_Web.Controllers
             catch (Exception ex)
             {
                 System.Diagnostics.Trace.WriteLine("[MatchMaking] " + ex);
-                ModelState.AddModelError("", "Match making could not be completed. Confirm tbl_match_det has been migrated.");
+                var detail = ex.GetBaseException().Message ?? "";
+                if (detail.Length > 180) detail = detail.Substring(0, 180);
+                ModelState.AddModelError("", "Match making could not be completed. " + detail);
             }
             return View(model);
         }
@@ -227,6 +229,7 @@ namespace NirmalaAstrology_Web.Controllers
                 DateOfBirth = dob,
                 Hour = hour12,
                 Minute = session.Minutes,
+                Second = session.Seconds,
                 Meridiem = meridiem,
                 PlaceId = session.PlaceId,
                 PlaceName = session.Place,
@@ -250,6 +253,7 @@ namespace NirmalaAstrology_Web.Controllers
                 Year = dob.Year,
                 Hours = time.Hours,
                 Minutes = time.Minutes,
+                Seconds = time.Seconds,
                 Latitude = Convert.ToDouble(model.Latitude.GetValueOrDefault()),
                 Longitude = Convert.ToDouble(model.Longitude.GetValueOrDefault()),
                 Timezone = model.Timezone == 0 ? 5.5 : model.Timezone,
@@ -272,6 +276,7 @@ namespace NirmalaAstrology_Web.Controllers
                 Year = dob.Year,
                 Hour = time.Hours,
                 Minute = time.Minutes,
+                Second = time.Seconds,
                 Latitude = Convert.ToDouble(model.Latitude.GetValueOrDefault()),
                 Longitude = Convert.ToDouble(model.Longitude.GetValueOrDefault()),
                 Timezone = model.Timezone == 0 ? 5.5 : model.Timezone,
@@ -289,6 +294,7 @@ namespace NirmalaAstrology_Web.Controllers
                 Year = session.Year,
                 Hour = session.Hours,
                 Minute = session.Minutes,
+                Second = session.Seconds,
                 Latitude = session.Latitude,
                 Longitude = session.Longitude,
                 Timezone = session.Timezone == 0 ? 5.5 : session.Timezone,

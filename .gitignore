@@ -361,3 +361,8 @@ MigrationBackup/
 
 # Local SMTP secrets — never commit
 **/App_Data/smtp.local.config
+
+# JPL ephemeris kernels (large binary; do not commit)
+*.bsp
+NirmalaAstrology_Web/App_Data/de421.bsp
+NirmalaAstrology_Web/App_Data/ephe/

@@ -37,6 +37,8 @@ namespace NirmalaAstrology_Web.ViewModels
         [Range(0, 59)]
         public int Minute { get; set; }
 
+        public int Second { get; set; }
+
         [Required]
         public string Meridiem { get; set; }
 
@@ -73,9 +75,9 @@ namespace NirmalaAstrology_Web.ViewModels
             // Patiala fallback until portal location / GPS fills the form
             PlaceName = "PATIALA";
             CountryName = "INDIA";
-            // Atlas packed DD.MM (Patiala) — KundliCalculator accepts packed or decimal.
-            Latitude = 30.19m;
-            Longitude = 76.25m;
+            // Astrolog 32 Patiala: 30°19'37" N, 76°24'01" E.
+            Latitude = 30.326944444444m;
+            Longitude = 76.400277777778m;
             // Decimal hours IST (also accept packed 5.30 at calc boundary)
             Timezone = 5.5;
             AllowGeoAutofill = true;
@@ -90,6 +92,7 @@ namespace NirmalaAstrology_Web.ViewModels
             if (hour12 == 0) hour12 = 12;
             Hour = hour12;
             Minute = when.Minute;
+            Second = when.Second;
         }
 
         public void ApplyPlace(PlaceModel place)
@@ -111,7 +114,10 @@ namespace NirmalaAstrology_Web.ViewModels
         {
             var hour = Hour % 12;
             if (String.Equals(Meridiem, "PM", StringComparison.OrdinalIgnoreCase)) hour += 12;
-            return new TimeSpan(hour, Minute, 0);
+            var second = Second;
+            if (second < 0) { second = 0; }
+            if (second > 59) { second = 59; }
+            return new TimeSpan(hour, Minute, second);
         }
     }
 }

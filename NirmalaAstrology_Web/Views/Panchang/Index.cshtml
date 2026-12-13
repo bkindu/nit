@@ -31,6 +31,7 @@
             <i class="bi bi-geo-alt-fill text-danger me-1"></i>@Model.PlaceName
         </button>
         <a class="btn btn-sm btn-outline-secondary" href="/Panchang/Monthly@(ViewBag.MonthFirstIso != null ? "?from=" + ViewBag.MonthFirstIso + "&to=" + ViewBag.MonthLastIso : "")"><i class="bi bi-calendar3 me-1"></i>@(isHi ? "मासिक पंचांग / एक्सपोर्ट" : "Monthly / Export")</a>
+        <a class="btn btn-sm btn-outline-secondary" href="/Panchang/Yearly?year=@DateTime.Today.Year"><i class="bi bi-calendar-range me-1"></i>@(isHi ? "वार्षिक एक्सेल" : "Yearly Excel")</a>
         <button type="button" class="btn btn-sm btn-outline-danger" onclick="window.print()"><i class="bi bi-printer me-1"></i>@Html.T("common.print", "Print")</button>
     </form>
 </div>
@@ -313,13 +314,22 @@
 
 @{
     var monthEvents = ViewBag.MonthEvents as System.Collections.Generic.List<Core.Calculations.Swiss.PanchangEvent>;
+    string kitFrom = ViewBag.MonthFirstIso as string;
+    string kitTo = ViewBag.MonthLastIso as string;
+    if (string.IsNullOrEmpty(kitFrom))
+    {
+        var mf = new DateTime(DateTime.Today.Year, DateTime.Today.Month, 1);
+        kitFrom = mf.ToString("yyyy-MM-dd");
+        kitTo = mf.AddMonths(1).AddDays(-1).ToString("yyyy-MM-dd");
+    }
+    string kitUrl = "/Panchang/KitData?from=" + kitFrom + "&to=" + kitTo;
 }
 @if (swiss != null && monthEvents != null && monthEvents.Count > 0)
 {
     <div class="portal-card mt-4">
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-stars text-warning me-2"></i>@(isHi ? "इस माह की ग्रह घटनाएँ" : "Planetary events this month") &ndash; @swiss.Date.ToString("MMMM yyyy")</h2>
-            <a class="btn btn-sm btn-outline-success" href="/Panchang/Monthly?from=@ViewBag.MonthFirstIso&amp;to=@ViewBag.MonthLastIso&amp;format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
+            <a class="btn btn-sm btn-outline-success" href="/Panchang/Monthly?from=@kitFrom&amp;to=@kitTo&amp;format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>Excel</a>
         </div>
         <div class="table-responsive">
             <table class="table table-sm align-middle mb-0 small">
@@ -342,4 +352,24 @@
             </table>
         </div>
     </div>
+}
+
+<div class="portal-card mt-4" id="panchangKitRoot"
+     data-kit-url="@kitUrl"
+     data-kit-loading="@(isHi ? "सटीक पंचांग शीट लोड हो रही हैं…" : "Loading accurate panchang sheets…")"
+     data-kit-error="@(isHi ? "पंचांग किट डेटा लोड नहीं हो सका।" : "Could not load panchang kit data.")">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h2 class="h6 fw-bold mb-0" style="color:var(--maroon);"><i class="bi bi-journal-richtext text-danger me-2"></i>@(isHi ? "विस्तृत पंचांग (किताब शैली)" : "Detailed Panchang (booklet sheets)")</h2>
+            <div class="small text-muted d-none" data-kit-meta></div>
+        </div>
+        <a class="btn btn-sm btn-success" href="/Panchang/Monthly?from=@kitFrom&amp;to=@kitTo&amp;format=xlsx"><i class="bi bi-file-earmark-excel me-1"></i>@(isHi ? "एक्सेल (९ शीट)" : "Excel (9 sheets)")</a>
+    </div>
+    <div class="small text-muted mb-2" data-kit-status>@(isHi ? "लोड हो रहा है…" : "Loading…")</div>
+    <ul class="nav nav-tabs flex-nowrap overflow-auto mb-3" id="panchangKitTabs" role="tablist"></ul>
+    <div class="tab-content" id="panchangKitPanels"></div>
+</div>
+
+@section scripts {
+    <script src="~/Scripts/Custom/panchang-kit-tabs.js"></script>
 }

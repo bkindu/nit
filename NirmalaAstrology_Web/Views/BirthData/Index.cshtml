@@ -55,6 +55,10 @@
                         <label class="form-label">Min</label>
                         @Html.TextBoxFor(m => m.Minute, new { @class = "form-control glass-input js-birth-field", type = "number", min = "0", max = "59", required = "required" })
                     </div>
+                    <div class="col-4 col-md-2">
+                        <label class="form-label">Sec</label>
+                        @Html.TextBoxFor(m => m.Second, new { @class = "form-control glass-input js-birth-field", type = "number", min = "0", max = "59", required = "required" })
+                    </div>
                     <div class="col-4 col-md-4">
                         <label class="form-label">AM / PM</label>
                         <div class="d-flex gap-3 mt-2">

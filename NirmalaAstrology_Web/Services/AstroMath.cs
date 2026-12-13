@@ -84,6 +84,31 @@ namespace NirmalaAstrology_Web.Services
             };
         }
 
+        /// <summary>Within-rashi display: 6° 14' 36.41"</summary>
+        public static string FormatDms(double longitudeDegrees)
+        {
+            double lon = FnR(longitudeDegrees, 360.0);
+            int rashi0 = (int)Math.Floor(lon / 30.0);
+            if (rashi0 > 11) { rashi0 = 11; }
+            double inRashi = lon - rashi0 * 30.0;
+            int ansha = (int)Math.Floor(inRashi);
+            double minuteExact = (inRashi - ansha) * 60.0;
+            int kala = (int)Math.Floor(minuteExact);
+            double vikala = (minuteExact - kala) * 60.0;
+            if (vikala >= 59.995)
+            {
+                vikala = 0;
+                kala++;
+                if (kala >= 60)
+                {
+                    kala = 0;
+                    ansha++;
+                    if (ansha >= 30) { ansha = 0; }
+                }
+            }
+            return string.Format(CultureInfo.InvariantCulture, "{0}° {1}' {2:0.00}\"", ansha, kala, vikala);
+        }
+
         /// <summary>VB6 Format_RAKV(FNQ(lon)) — 0-based rashi display "RR:DD:MM:SS" (can show :60).</summary>
         public static string FormatRakv(double longitudeDegrees)
         {

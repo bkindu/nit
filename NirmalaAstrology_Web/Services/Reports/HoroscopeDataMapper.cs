@@ -69,12 +69,14 @@ namespace NirmalaAstrology_Web.Services.Reports
             string name = string.IsNullOrWhiteSpace(birth.Name) ? "Native" : birth.Name.Trim();
             h.Name = name;
             h.Gender = string.IsNullOrWhiteSpace(birth.Gender) ? "" : birth.Gender.Trim();
-            int hour = birth.Hours, minute = birth.Minutes;
+            int hour = birth.Hours, minute = birth.Minutes, second = birth.Seconds;
             if (hour < 0) hour = 0;
             if (hour > 23) hour = 23;
             if (minute < 0) minute = 0;
             if (minute > 59) minute = 59;
-            h.BirthDateTime = new DateTime(birth.Year, birth.Month, birth.Day, hour, minute, 0);
+            if (second < 0) second = 0;
+            if (second > 59) second = 59;
+            h.BirthDateTime = new DateTime(birth.Year, birth.Month, birth.Day, hour, minute, second);
             h.BirthPlace = string.IsNullOrWhiteSpace(birth.Place) ? "—" : birth.Place.Trim();
             h.Latitude = FormatCoord(birth.Latitude, true);
             h.Longitude = FormatCoord(birth.Longitude, false);
@@ -510,7 +512,7 @@ namespace NirmalaAstrology_Web.Services.Reports
         {
             var inv = CultureInfo.InvariantCulture;
             string dob = h.BirthDateTime.ToString("dd MMM yyyy (dddd)", inv);
-            string tob = h.BirthDateTime.ToString("hh:mm tt", inv);
+            string tob = h.BirthDateTime.ToString("hh:mm:ss tt", inv);
             h.BirthDetails.Add(new KeyValue("Name", h.Name));
             h.BirthDetails.Add(new KeyValue("Gender", string.IsNullOrEmpty(h.Gender) ? "—" : h.Gender));
             h.BirthDetails.Add(new KeyValue("Date of Birth", dob));

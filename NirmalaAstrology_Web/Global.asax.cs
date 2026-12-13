@@ -24,10 +24,21 @@ namespace NirmalaAstrology_Web
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Portal bootstrap] " + ex.Message); }
             try { new AdminPanelSchemaService().EnsureSchema(); }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[AdminPanel bootstrap] " + ex.Message); }
+            try { new MatchDetRepository().EnsureReady(); }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[MatchDet bootstrap] " + ex.Message); }
             try { new PlaceRepository().NormalizePlaceNames(); }
             catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[Place normalize] " + ex.Message); }
             try
             {
+                bool veOk = EphemerisService.WarmUp();
+                System.Diagnostics.Trace.WriteLine(veOk
+                    ? "[VedicEphem] WarmUp OK: " + EphemerisService.EphemerisPath
+                    : "[VedicEphem] WarmUp FAILED: " + EphemerisService.LastError);
+            }
+            catch (Exception ex) { System.Diagnostics.Trace.WriteLine("[VedicEphem] WarmUp exception: " + ex); }
+            try
+            {
+                // Sunrise / daily panchang / events still use PanchangCore until Phase-2.
                 bool ok = PanchangCoreHost.WarmUp();
                 System.Diagnostics.Trace.WriteLine(ok
                     ? "[PanchangCore] WarmUp OK: " + PanchangCoreHost.EphemerisPath
